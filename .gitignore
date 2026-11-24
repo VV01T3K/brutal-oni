@@ -1,0 +1,25 @@
+# Build outputs
+bin/
+obj/
+out/
+dist/
+*.dll
+*.exe
+*.so
+*.pdb
+
+# Cloned upstream dependencies & downloaded releases
+vendor/
+tools/
+
+# Local benchmark saves & raw logs (do not commit player/Patreon saves)
+saves/
+benchmarks/raw/
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
