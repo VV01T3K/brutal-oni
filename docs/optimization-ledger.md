@@ -276,3 +276,17 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
 - **Matched-Game-Time Integrity Soak (`ice-city.sav`, ~165s game time, back-to-back on warm laptop):**
   - **Vanilla Moono + stock `libSimDLL.so` @ 3×:** `3.000×` @ `36.83 FPS` (`p95 37.09 ms`) — `21` dupes, `0–2` idle, `0.00%` stress, `11,344,098` kcal, `158` critters, `1,220.7 t` gas, `16,487.3 t` liquid, `233,619 t` solid, `360.36 K` avg temp.
   - **Full `OPT-0001..0025` stack @ 6×:** **`6.003×` @ `38.59 FPS` (`p95 34.27 ms`)** — `21` dupes, `0–2` idle, `0.00%` stress, `11,342,153` kcal (`0.017%` diff), `159` critters (`-2` same net delta), `1,220.8 t` gas (`0.008%` diff), `16,489.7 t` liquid (`0.015%` diff), `233,619 t` solid (`0.000%` diff), `360.31 K` avg temp (`0.05 K` diff), `69,610` `OPT-0018` shadow checks with `0` divergences.
+
+---
+
+## `OPT-0026` — 2-Phase Red-Black 4-Stripe `rayon::join` Sub-Region Parallelism for Large Planetoids (`SimDLL_Rust`)
+- **Problem:** `[simdll-packs]` on `ice-city.sav` showed `15` Rayon threads serving `11` regions (`4` threads idle) with a `2.92×` imbalance (`43,840`-cell home planetoid vs `128,096` total cells).
+- **Patch:** [patches/simdll-rust-opt0006-0026.patch](../patches/simdll-rust-opt0006-0026.patch) (`c2_physics/mod.rs`, `c2_physics/region_events.rs`).
+- **Implementation:** For large regions (`area >= 24,000` and `height >= 64` — home planetoid only, leaving smaller planetoids and memory-bandwidth-bound `CellSOA::copy_from` untouched):
+  - `temperature` and `pp_disease` (write stencil radius `0`): 2-half `rayon::join` with local `RegionEvents` merged via `merge_into_region` into the parent region's buffer.
+  - `gas_pressure` (`run_gas_pressure_task` + `run_gas_displacement_task`) and `pp_loop` (`post_process_loop`, stencil radius `≤ 2`): 2-phase Red-Black 4-stripe `rayon::join` (`S0 || S2`, then `S1 || S3`, separated by `≥ 16` rows → 100% race-free), with deterministic forked `RegionRng` and local `RegionEvents` for `pp_loop`.
+- **Verification & Results (`ice-city.sav`, warm laptop back-to-back vs `OPT-0025`):**
+  - All `c2_physics::` (`209/209`), `c_simulation::`, and `d3_rayon::` (`24/24`) Rust unit tests pass; integrity digest conserved (`21/21` dupes, `0.00%` stress, `233,619 t` solid, `360.35 K`).
+  - **Native `update_data` wall-clock (`simdll_perf.log`):** **`15.00 → 13.67 ms/step`** avg (**`-8.9%`**, broke `<14 ms`!), max **`21.90 → 18.84 ms`** (broke `<19 ms`!).
+  - **@ 10× ceiling (`opt0026-icecity-10x`):** **`9.431×` avg / `9.601×` peak** (new all-time peak! Up from `9.290×` avg / `9.401×` peak on same warm laptop), `StepTheSim` **9.07 → 8.54 ms/step (-5.8%)**, `p95` **73.11 → 71.36 ms**.
+  - **@ 6× with `--hotspots` (`opt0026-icecity-stages`):** **36.00 → 37.48 FPS (+4.1%)**, `SimEveryTick` **11.38 → 10.55 ms (-7.3%)**, `StepTheSim` **4.70 → 4.51 ms (-4.0%)**.
