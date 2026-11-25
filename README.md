@@ -14,7 +14,7 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `src/BrutalOni.TurboSpeed/` — Optional 4×–10× speed mod with multi-substep `SimEveryTick` (keeps each step `≤ 0.20s` so `SimDLL`, `GameClock`, and `Time.deltaTime` stay in lockstep) and proportional Duplicant/Critter `BrainScheduler` quota scaling. In-game hotkeys: `Alt+3/4/5/6/8/0` (3×, 4×, 5×, 6×, 8×, 10×).
 - `scripts/bench-moono.sh` — Automated offline benchmark runner.
 - `docs/research/` — Archived Phase 0 feasibility research and engine-replacement notes.
-- `docs/my-mods.md` / `docs/my-mods.json` — Exported list of subscribed Workshop mods.
+- `docs/my-mods.md` / `docs/my-mods.json` / `docs/my-mods-u60-audit.md` — Exported list of subscribed Workshop mods and U60 + Moono compatibility audit.
 - `vendor/`, `saves/`, `backups/`, `benchmarks/raw/` — Gitignored local dependencies, read-only benchmark saves, profile backups, and raw logs.
 
 ## Quick Start
@@ -55,13 +55,17 @@ Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel 
 | Configuration | Effective Speed | Peak | FPS (p95) | `SimEveryTick` | `StepTheSim` (native) |
 | --- | --- | --- | --- | --- | --- |
 | Moono baseline (Speed 3, tiled 2880×1568) | 2.967× | 2.983× | 18.7 FPS (62.1 ms) | 12.51 ms | 3.19 ms |
-| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 10× (tiled) | 8.546×–9.558× | 9.672× | 14.3–16.1 FPS (69.6 ms) | 48.2–54.9 ms | 9.86–11.31 ms |
-| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 10× (`--float` 2560×1440) | **9.085×** | **9.593×** | **15.30 FPS** (`gpu` 32.7 ms vs 48 ms) | 49.88 ms | 9.81 ms |
+| **Moono + `SimDLL_Rust (d3-rayon)` (Speed 3, 1280×720 phys)** | **3.000×** | **3.004×** | **82.47 FPS (16.2 ms)** | **1.62 ms** | **1.69 ms** |
+| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 10× (tiled 2880×1568) | 8.546×–9.558× | 9.672× | 14.3–16.1 FPS (69.6 ms) | 48.2–54.9 ms | 9.86–11.31 ms |
+| **Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 10× (1280×720 phys, 1-cycle soak)** | **9.931×** | **10.029×** | **39.05 FPS (34.1 ms)** | **10.45 ms** | **4.25 ms** |
+
+*(1-cycle soak Cycle 340→341 at 10×: 9/9 dupes alive, 0.0% stress, 0–5 idle, ~282k kcal stable, 205→209 critters.)*
 
 ### `ice-city.sav` (Cycle 1126, 14 MB, 9-planetoid megabase)
 | Configuration | Effective Speed | Peak | FPS (p95) | `SimEveryTick` | `StepTheSim` (native) |
 | --- | --- | --- | --- | --- | --- |
-| Moono + stock `libSimDLL.so` (Speed 3, tiled) | 2.438× | 2.557× | 12.2 FPS (108.5 ms) | 46.47 ms | 25.02 ms |
-| Moono + `SimDLL_Rust (d3-rayon)` (Speed 3, tiled) | 2.917× | 2.943× | 16.8 FPS (68.3 ms) | 22.09 ms | **8.31 ms** *(3.0× faster)* |
-| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (tiled) | 5.791× | 5.963× | 10.25 FPS (115.5 ms) | 74.28 ms | 14.17 ms |
-| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (`--float` + `--live-stress`) | **5.882×** | **5.991×** | **12.57 FPS (101.7 ms)** | **54.84 ms** | **12.44 ms** |
+| Moono + stock `libSimDLL.so` (Speed 3, tiled 2880×1568) | 2.438× | 2.557× | 12.2 FPS (108.5 ms) | 46.47 ms | 25.02 ms |
+| Moono + `SimDLL_Rust (d3-rayon)` (Speed 3, tiled 2880×1568) | 2.917× | 2.943× | 16.8 FPS (68.3 ms) | 22.09 ms | **8.31 ms** *(3.0× faster)* |
+| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (tiled 2880×1568) | 5.791× | 5.963× | 10.25 FPS (115.5 ms) | 74.28 ms | 14.17 ms |
+| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (2560×1440 + `--live-stress`) | 5.882× | 5.991× | 12.57 FPS (101.7 ms) | 54.84 ms | 12.44 ms |
+| **Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (1280×720 phys)** | **6.006×** | **6.026×** | **29.27 FPS (46.3 ms)** | **14.23 ms** | **5.90 ms** |
