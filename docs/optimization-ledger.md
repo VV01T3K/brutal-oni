@@ -290,3 +290,17 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - **Native `update_data` wall-clock (`simdll_perf.log`):** **`15.00 → 13.67 ms/step`** avg (**`-8.9%`**, broke `<14 ms`!), max **`21.90 → 18.84 ms`** (broke `<19 ms`!).
   - **@ 10× ceiling (`opt0026-icecity-10x`):** **`9.431×` avg / `9.601×` peak** (new all-time peak! Up from `9.290×` avg / `9.401×` peak on same warm laptop), `StepTheSim` **9.07 → 8.54 ms/step (-5.8%)**, `p95` **73.11 → 71.36 ms**.
   - **@ 6× with `--hotspots` (`opt0026-icecity-stages`):** **36.00 → 37.48 FPS (+4.1%)**, `SimEveryTick` **11.38 → 10.55 ms (-7.3%)**, `StepTheSim` **4.70 → 4.51 ms (-4.0%)**.
+
+---
+
+## `OPT-0027` + `OPT-0028` — `radiation.rs` Underground Fast-Path / Scratch Reuse & Fresh PGO v4 (`SimDLL_Rust`)
+- **Patch:** [patches/simdll-rust-opt0006-0027.patch](../patches/simdll-rust-opt0006-0027.patch) + [scripts/build-all.sh](../scripts/build-all.sh) (`simdll-pgo-v4/merged.profdata`).
+- **Implementation:**
+  - `OPT-0027` (`radiation.rs`): Thread-local `occlusion` scratch buffer (eliminates 11×/step heap alloc+free), `above_occ == 0.0` fast-skip for ~85% of underground cells (zero element/property/mass lookups), skip zero-radiation decay/clamp writebacks, hoist `cosmic_intensity / linger`, and defer `u.mass.get(cell)` to the ~0.5% radioactive elements.
+  - `OPT-0028` (PGO v4): Fresh `-C profile-generate` training on `ice-city.sav` @ 6× covering `OPT-0025 + OPT-0026 + OPT-0027` → `llvm-profdata merge` (`4.5 MB`) → full reproducible [scripts/build-all.sh](../scripts/build-all.sh) build + test pass.
+- **Verification & Final Records (`ice-city.sav`, Cycle 1126, 14 MB, 9 planetoids, 1280×720 phys):**
+  - All `c2_physics::` (`209/209`), `c_simulation::`, and `d3_rayon::` (`24/24`) Rust unit tests pass.
+  - **Native stages (`simdll_perf.log`):** `radiation` **2.38 → 1.87 ms (-21.4%)**; `update_data` avg **`13.35 ms/step`** (max **`18.26 ms`** — all-time low!).
+  - **@ 10× ceiling (`opt0028-icecity-10x`):** **`9.565×` avg / `9.614×` peak** (all-time record!), **`16.39 FPS`** (`p95 70.08 ms`, `SimEveryTick 43.51 ms`, `StepTheSim 8.49 ms/step`, `BrainScheduler 3.13 ms`).
+  - **@ 6× steady warm (`opt0028-icecity-6x`):** **`38.82 FPS @ 6.001×`** (+4.5% warm vs `opt0026` `37.15 FPS`; `StepTheSim` **4.98 → 4.41 ms/step (-11.4%)**, `SimEveryTick 9.32 ms`, `BrainScheduler 2.42 ms`).
+  - **@ 6× `--hotspots` (`opt0028-icecity-stages`):** **`38.78 FPS @ 6.000×`** (`p95 33.83 ms`, `StepTheSim 4.16 ms/step`, `BrainScheduler 2.31 ms/frame`).
