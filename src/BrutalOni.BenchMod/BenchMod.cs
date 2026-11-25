@@ -543,6 +543,7 @@ namespace BrutalOni.BenchMod
         private struct Acc { public long Ticks; public long Calls; public long Items; }
         private static readonly Dictionary<string, Acc> _buckets = new Dictionary<string, Acc>(256);
         private static readonly Dictionary<string, Acc> _jobs = new Dictionary<string, Acc>(64);
+        private static readonly Dictionary<string, Acc> _brainParts = new Dictionary<string, Acc>(64);
         private static long _totalFrames;
         private static int _lastFc = -1;
 
@@ -568,6 +569,15 @@ namespace BrutalOni.BenchMod
             a.Calls++;
             a.Items += items;
             _jobs[key] = a;
+        }
+
+        internal static void AddBrainPart(string key, long ticks)
+        {
+            _brainParts.TryGetValue(key, out var a);
+            a.Ticks += ticks;
+            a.Calls++;
+            a.Items++;
+            _brainParts[key] = a;
         }
 
         internal static void Dump(string outPath)
@@ -599,6 +609,21 @@ namespace BrutalOni.BenchMod
                 sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
                     "  {0,2}. {1,6:F2} ms/frame | {2,7} calls | {3,7:F0} avg items | {4}",
                     i + 1, msPerFrame, kv.Value.Calls, avgItems, kv.Key));
+            }
+            if (_brainParts.Count > 0)
+            {
+                sb.AppendLine("--- TOP 20 BRAINSCHEDULER SENSORS & CHORE PARTS (ms/frame) ---");
+                var sList = new List<KeyValuePair<string, Acc>>(_brainParts);
+                sList.Sort((x, y) => y.Value.Ticks.CompareTo(x.Value.Ticks));
+                for (int i = 0; i < Math.Min(20, sList.Count); i++)
+                {
+                    var kv = sList[i];
+                    double msPerFrame = (kv.Value.Ticks * ticksToMs) / frames;
+                    double usPerCall = kv.Value.Calls > 0 ? (kv.Value.Ticks * ticksToMs * 1000.0) / kv.Value.Calls : 0;
+                    sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                        "  {0,2}. {1,6:F2} ms/frame | {2,8} calls | {3,7:F1} us/call | {4}",
+                        i + 1, msPerFrame, kv.Value.Calls, usPerCall, kv.Key));
+                }
             }
             string text = sb.ToString();
             if (!string.IsNullOrWhiteSpace(outPath))
@@ -658,6 +683,57 @@ namespace BrutalOni.BenchMod
                 return;
             HotspotTracker.NoteFrame();
             HotspotTracker.AddJob(work_items.GetType().FullName, Stopwatch.GetTimestamp() - __state, work_items.Count);
+        }
+    }
+
+    [HarmonyPatch(typeof(Sensors), "UpdateSensors")]
+    internal static class SensorHotspotPatch
+    {
+        private static readonly AccessTools.FieldRef<Sensors, List<Sensor>> FSensors =
+            AccessTools.FieldRefAccess<Sensors, List<Sensor>>("sensors");
+
+        private static bool Prefix(Sensors __instance)
+        {
+            if (!BenchState.HotspotsEnabled)
+                return true;
+            if (SpeedControlScreen.Instance != null && SpeedControlScreen.Instance.IsPaused)
+                return true;
+            var list = FSensors(__instance);
+            if (list == null) return false;
+            HotspotTracker.NoteFrame();
+            for (int i = 0; i < list.Count; i++)
+            {
+                var s = list[i];
+                if (s != null && s.IsEnabled)
+                {
+                    long t0 = Stopwatch.GetTimestamp();
+                    s.Update();
+                    HotspotTracker.AddBrainPart("Sensor:" + s.GetType().Name, Stopwatch.GetTimestamp() - t0);
+                }
+            }
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(ChoreConsumer), "FindNextChore")]
+    internal static class ChoreFindHotspotPatch
+    {
+        private static void Prefix(out long __state)
+        {
+            __state = BenchState.HotspotsEnabled ? Stopwatch.GetTimestamp() : 0;
+        }
+
+        private static void Postfix(ChoreConsumer __instance, long __state)
+        {
+            if (!BenchState.HotspotsEnabled || __state == 0)
+                return;
+            if (SpeedControlScreen.Instance != null && SpeedControlScreen.Instance.IsPaused)
+                return;
+            HotspotTracker.NoteFrame();
+            string tag = __instance.GetComponent<MinionIdentity>() != null
+                ? "Chore:FindNextChore(Dupe)"
+                : "Chore:FindNextChore(Critter)";
+            HotspotTracker.AddBrainPart(tag, Stopwatch.GetTimestamp() - __state);
         }
     }
 }

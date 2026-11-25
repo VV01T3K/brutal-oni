@@ -80,3 +80,7 @@ Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel 
 | **Full stack `OPT-0001..0012` @ 10× ceiling (1280×720 phys)** | **7.903×** | **8.118×** | **13.20 FPS (84.9 ms)** | **54.79 ms** | **11.13 ms** |
 | **Full stack `OPT-0001..0015` @ 6× steady (1280×720 phys)** | **6.000×** | **6.009×** | **37.08 FPS (34.6 ms)** | **9.69 ms** | **4.40 ms** *(5.7× faster)* |
 | **Full stack `OPT-0001..0015` @ 10× ceiling (1280×720 phys)** | **8.784×** | **8.902×** | **14.65 FPS (76.8 ms)** | **49.30 ms** | **9.88 ms** |
+| **Full stack `OPT-0001..0023` @ 6× steady (1280×720 phys)** | **5.999×** | **6.006×** | **40.08 FPS (31.9 ms)** | **8.37 ms** | **4.07 ms** *(6.15× faster)* |
+| **Full stack `OPT-0001..0023` @ 10× ceiling (1280×720 phys)** | **9.502×** | **9.574×** | **16.07 FPS (71.4 ms)** | **43.91 ms** | **8.95 ms** |
+
+*(With `OPT-0024` adding Moono's opt-in `fetch-by-cell`, `off-screen-conveyors`, `off-world-fallers`, and `critter-needs-first` tweaks, `Sensor:PickupableSensor` drops a further **-30.6%** (`3.27 → 2.27 ms/frame`), `BrainScheduler` drops **-24.2%** (`4.50 → 3.41 ms/frame`), and back-to-back warm 6× FPS improves **+6.5%** (`35.54 → 37.85 FPS`).)*

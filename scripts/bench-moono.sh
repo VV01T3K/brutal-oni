@@ -156,6 +156,22 @@ if [ "$PERF_MOD" = "1" ]; then
       "reinstall_path": null,
       "staticID": "BrutalOni.Perf"
     }'
+  # OPT-0024: enable Moono's safe opt-in fetch-by-cell & off-screen tweaks unless caller already passed --game-tweak
+  HAS_TWEAK=0
+  for a in "${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}"; do
+    if [ "$a" = "--game-tweak" ]; then HAS_TWEAK=1; break; fi
+  done
+  if [ "$HAS_TWEAK" = "0" ]; then
+    EXTRA_ARGS+=(
+      --game-tweak all
+      --game-tweak fetch-by-cell
+      --game-tweak off-screen-conveyors
+      --game-tweak off-world-fallers
+      --game-tweak critter-needs-first
+      --game-tweak -brain-rate
+      --game-tweak -low-fps-timing
+    )
+  fi
 fi
 
 cat > "$ONI_CFG/mods/mods.json" <<JSON

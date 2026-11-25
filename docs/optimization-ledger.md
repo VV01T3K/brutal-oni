@@ -226,3 +226,35 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - `OPT-0020c`: Off-screen critter idle wander throttle (`IdleStates.MoveToNewCell` / `BuzzStates.MoveToNewCell` 90% skip outside visible camera area at `>3x`; patched lazily in `Game.OnSpawn`).
 - **Measured (`ice-city.sav` @ 6×, 1280×720 phys, back-to-back vs `opt0019` `34.62 FPS`):**
   - **FPS:** **34.62 → 36.67 FPS (+5.9%)**, **`p95 34.52 ms`** (new best `p95`), **`SimEveryTick 9.79 ms/frame`**, locked **`6.002×`** (`5.996×–6.005×`), 10× peak **`8.854×`**.
+  - *(Bugfix applied in `OPT-0024`: `ColonyAchievementTracker.TriggerNewAchievementCompleted` takes `(string, GameObject)` in U60-764025; fixed delegate signature so `OPT-0020b` runs with 0 exceptions.)*
+
+---
+
+## `OPT-0021` + `OPT-0022` + `OPT-0023` — Native `SimDLL_Rust` Table Inlining / Dead `flow` Copy Elimination, `KAnim` Static Loop Optimizer & PGO v3
+- **Patch:** [patches/simdll-rust-opt0006-0021.patch](../patches/simdll-rust-opt0006-0021.patch) + [src/BrutalOni.Perf/PerfMod.cs](../src/BrutalOni.Perf/PerfMod.cs)
+- **Implementation:**
+  - `OPT-0021` (`SimDLL_Rust`):
+    - `#[inline(always)]` on `elements_table::with_table` and `#[inline]` on hot `get_element_*` getters so LLVM hoists element-table access out of hot physics loops.
+    - 1-byte `get_element_state_by_idx` entry & neighbor fast-path in `liquid_flow::do_sublimation`.
+    - Gated dead `game_data.flow` 3.2 MB/step serial copy behind `#[cfg(test)]` in `sim_data_ops.rs` after verifying **0 C# readers** of `GameDataUpdate.flow` via `Turbo.Atlas field-readers`.
+  - `OPT-0022` (`BrutalOni.Perf`):
+    - `OPT-0022a`: Ported FastTrack's `KAnimSynchronizedController.Dirty` change-guard (avoids redundant dirty/re-registration when `Offset`/`Pivot`/`Rotation`/`Flip` are unchanged).
+    - `OPT-0022b`: Ported FastTrack's `KAnimStaticLoopOptimizer` — indexed **8,051** static idle animations at startup and switches `PlayMode.Loop → PlayMode.Once` in `KAnimControllerBase.StartQueuedAnim`, cutting idle animation updates & Vulkan batch uploads at all speeds.
+  - `OPT-0023` (PGO v3): Fresh `-C profile-generate` training on `ice-city.sav` @ 6× → `llvm-profdata merge` → `-C target-cpu=native -C profile-use` (`scripts/build-all.sh` updated to `simdll-pgo-v3/merged.profdata`).
+- **Verification:** All `c2_physics::` (209/209), `c_simulation::`, and `d3_rayon::` (24/24) Rust unit tests passed.
+- **Measured (`ice-city.sav`, Cycle 1126, 14 MB, 9 planetoids, 1280×720 phys):**
+  - **@ 6× steady (`opt0023-icecity-6x`):** **`40.08 FPS`** (broke 40 FPS! `frame avg 24.95 ms`, **`p95 31.91 ms`**), **`5.999×`** locked (`5.994×–6.006×`), **`SimEveryTick 8.37 ms/frame`** (**5.55× faster** than Moono Speed-3 baseline `46.47 ms`), **`StepTheSim 4.07 ms/step`** (**6.15× faster** than stock `libSimDLL.so` `25.02 ms`).
+  - **@ 10× ceiling (`opt0023-icecity-10x`):** **`9.502×`** effective speed (**peak `9.574×`** — up from `8.784×` avg / `8.902×` peak!), `16.07 FPS` (`p95 71.36 ms`), `StepTheSim 8.95 ms/step`.
+  - **Native stages (`simdll_perf.log`):** `sim_to_game` **6.54 → 4.88 ms/step (-25.4%)**, `update_data` avg **16.08 → 15.29 ms/step** (max **22.34 → 20.76 ms**).
+
+---
+
+## `OPT-0024` — `BrainScheduler` Sensor Sub-Profiler + Enabling Moono Opt-In `fetch-by-cell` & Off-Screen Tweaks
+- **Sub-profiler discovery ([src/BrutalOni.BenchMod/BenchMod.cs](../src/BrutalOni.BenchMod/BenchMod.cs)):** Added per-sensor timing (`Sensors.UpdateSensors`) and `ChoreConsumer.FindNextChore` (Dupe vs Critter) to `--hotspots`. On `ice-city.sav` @ 6×, **`Sensor:PickupableSensor` alone was `3.27 ms/frame` (75% of `BrainScheduler`'s `4.38 ms/frame`, `1,640.6 µs/call` × 2 calls/frame)**.
+- **Root cause:** Moono's `--game-tweak all` omits 4 safe opt-in performance tweaks (`fetch-by-cell`, `off-screen-conveyors`, `off-world-fallers`, `critter-needs-first`), leaving `FetchManager.UpdatePickups` running the unbatched vanilla scan on every Duplicant brain tick.
+- **Fix:** Pass `--game-tweak all --game-tweak fetch-by-cell --game-tweak off-screen-conveyors --game-tweak off-world-fallers --game-tweak critter-needs-first --game-tweak -brain-rate --game-tweak -low-fps-timing` (preserving our `TurboSpeed` brain/timing controls).
+- **Back-to-back A/B on warm laptop (`ice-city.sav` @ 6×, 1280×720 phys, `opt0023-fixed-6x` vs `opt0024-all-plus-optin-6x`):**
+  - **`Sensor:PickupableSensor`:** **3.27 → 2.27 ms/frame (-30.6%)** (`1,640.6 → 1,138.1 µs/call`)
+  - **`BrainScheduler` total:** **4.50 → 3.41 ms/frame (-24.2%, -1.09 ms/frame)**
+  - **`SimEveryTick`:** **10.15 → 9.34 ms/frame (-8.0%)**
+  - **FPS:** **35.54 → 37.85 FPS (+6.5%)**, `p95` **36.06 → 34.09 ms** (and 0 `ColonyAchievementTracker` exceptions).

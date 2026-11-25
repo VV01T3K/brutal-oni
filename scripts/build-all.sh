@@ -9,7 +9,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SIMDLL_DIR="$ROOT/vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS"
-PGO_PROF="${PGO_PROFDATA:-$ROOT/benchmarks/raw/simdll-pgo-v2/merged.profdata}"
+PGO_PROF="${PGO_PROFDATA:-$ROOT/benchmarks/raw/simdll-pgo-v3/merged.profdata}"
 
 echo "=== [1/4] Building C# Harmony mods (.NET 10 via mise) ==="
 for proj in \

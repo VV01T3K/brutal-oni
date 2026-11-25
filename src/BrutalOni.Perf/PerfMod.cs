@@ -149,6 +149,7 @@ namespace BrutalOni.Perf
         private static void Postfix()
         {
             OffscreenIdleMovePatch.InstallDeferred(PerfMod.HarmonyInstance);
+            KAnimStaticLoopOptimizer.BuildIndex();
             try
             {
                 if (GCSettings.LatencyMode != GCLatencyMode.SustainedLowLatency)
@@ -411,8 +412,8 @@ namespace BrutalOni.Perf
             AccessTools.FieldRefAccess<ColonyAchievementTracker, List<string>>("completedAchievementsToDisplay");
         private static readonly Action<string> MUnlockPlatform =
             AccessTools.MethodDelegate<Action<string>>(AccessTools.Method(typeof(ColonyAchievementTracker), "UnlockPlatformAchievement"));
-        private static readonly Action<ColonyAchievementTracker, string> MTriggerCompleted =
-            AccessTools.MethodDelegate<Action<ColonyAchievementTracker, string>>(AccessTools.Method(typeof(ColonyAchievementTracker), "TriggerNewAchievementCompleted"));
+        private static readonly Action<ColonyAchievementTracker, string, GameObject> MTriggerCompleted =
+            AccessTools.MethodDelegate<Action<ColonyAchievementTracker, string, GameObject>>(AccessTools.Method(typeof(ColonyAchievementTracker), "TriggerNewAchievementCompleted"));
 
         private static bool Prefix(ColonyAchievementTracker __instance)
         {
@@ -437,7 +438,7 @@ namespace BrutalOni.Perf
                 {
                     MUnlockPlatform?.Invoke(key);
                     FCompleted(__instance)?.Add(key);
-                    MTriggerCompleted?.Invoke(__instance, key);
+                    MTriggerCompleted?.Invoke(__instance, key, null);
                     RetireColonyUtility.SaveColonySummaryData();
                 }
             }
@@ -495,6 +496,138 @@ namespace BrutalOni.Perf
                 return false;
             }
             return true;
+        }
+    }
+
+    // OPT-0022a (ported from FastTrack, MIT): Avoid unconditionally dirtying/re-registering
+    // synchronized KAnim controllers (rockets, dupe overlays, etc.) when Offset/Pivot/Rotation/Flip
+    // have not changed.
+    [HarmonyPatch(typeof(KAnimSynchronizedController), "Dirty")]
+    internal static class KAnimSyncDirtyPatch
+    {
+        private static readonly AccessTools.FieldRef<KAnimSynchronizedController, KAnimControllerBase> FSync =
+            AccessTools.FieldRefAccess<KAnimSynchronizedController, KAnimControllerBase>("synchronizedController");
+        private static readonly AccessTools.FieldRef<KAnimSynchronizedController, KAnimControllerBase> FBase =
+            AccessTools.FieldRefAccess<KAnimSynchronizedController, KAnimControllerBase>("controller");
+
+        private static bool Prefix(KAnimSynchronizedController __instance)
+        {
+            var sync = FSync(__instance);
+            var ctrl = FBase(__instance);
+            if (sync != null && ctrl != null)
+            {
+                if (sync.Offset != ctrl.Offset) sync.Offset = ctrl.Offset;
+                if (sync.Pivot != ctrl.Pivot) sync.Pivot = ctrl.Pivot;
+                if (!Mathf.Approximately(sync.Rotation, ctrl.Rotation)) sync.Rotation = ctrl.Rotation;
+                if (sync.FlipX != ctrl.FlipX) sync.FlipX = ctrl.FlipX;
+                if (sync.FlipY != ctrl.FlipY) sync.FlipY = ctrl.FlipY;
+            }
+            return false;
+        }
+    }
+
+    // OPT-0022b (ported from FastTrack KAnimLoopOptimizer, MIT): Index static "idle" animations
+    // whose frames are visually identical and switch PlayMode.Loop -> PlayMode.Once when no other
+    // anims are queued, eliminating needless per-frame KAnim updates & Vulkan uploads at ALL speeds.
+    internal static class KAnimStaticLoopOptimizer
+    {
+        private const int LongThreshold = 30;
+        private static readonly Dictionary<HashedString, KAnim.Anim> StaticAnims = new Dictionary<HashedString, KAnim.Anim>(256);
+        private static bool _indexed;
+
+        internal static void BuildIndex()
+        {
+            if (_indexed) return;
+            _indexed = true;
+            try
+            {
+                var mgr = KAnimBatchManager.Instance();
+                if (mgr == null || Assets.Anims == null) return;
+                StaticAnims.Clear();
+                foreach (var file in Assets.Anims)
+                {
+                    var data = file != null ? file.GetData() : null;
+                    if (data == null || data.build == null) continue;
+                    var bgd = mgr.GetBatchGroupData(data.build.batchTag);
+                    if (bgd == null) continue;
+                    bool hasFg = false;
+                    var symbols = data.build.symbols;
+                    if (symbols != null)
+                    {
+                        for (int s = 0; s < symbols.Length; s++)
+                        {
+                            if ((symbols[s].flags & (int)KAnim.SymbolFlags.FG) != 0) { hasFg = true; break; }
+                        }
+                    }
+                    if (hasFg) continue;
+
+                    int n = data.animCount;
+                    for (int i = 0; i < n; i++)
+                    {
+                        var anim = data.GetAnim(i);
+                        if (anim == null || anim.numFrames >= LongThreshold) continue;
+                        bool trivial = true;
+                        if (anim.numFrames > 1)
+                        {
+                            int start = anim.firstFrameIdx;
+                            int end = start + anim.numFrames;
+                            if (!bgd.TryGetFrame(start, out var first)) { trivial = false; }
+                            else
+                            {
+                                for (int j = start + 1; j < end && trivial; j++)
+                                {
+                                    if (!bgd.TryGetFrame(j, out var next) || !FramesEqual(bgd, ref first, ref next))
+                                        trivial = false;
+                                }
+                            }
+                        }
+                        if (trivial && !StaticAnims.ContainsKey(anim.id))
+                            StaticAnims[anim.id] = anim;
+                    }
+                }
+                UnityEngine.Debug.Log($"[BrutalOni.Perf] OPT-0022b KAnimStaticLoopOptimizer indexed {StaticAnims.Count} static idle animations.");
+            }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogWarning($"[BrutalOni.Perf] KAnimStaticLoopOptimizer failed: {ex.Message}");
+            }
+        }
+
+        private static bool FramesEqual(KBatchGroupData bgd, ref KAnim.Anim.Frame a, ref KAnim.Anim.Frame b)
+        {
+            int ne = a.numElements;
+            if (ne != b.numElements) return false;
+            int sa = a.firstElementIdx, sb = b.firstElementIdx;
+            if (sa == sb) return true;
+            for (int i = 0; i < ne; i++)
+            {
+                var ea = bgd.GetFrameElement(sa + i);
+                var eb = bgd.GetFrameElement(sb + i);
+                if (ea.symbol != eb.symbol || ea.frame != eb.frame ||
+                    !Mathf.Approximately(ea.multAlpha, eb.multAlpha) || ea.transform != eb.transform)
+                    return false;
+            }
+            return true;
+        }
+
+        internal static bool IsStatic(KAnim.Anim anim) =>
+            anim != null && StaticAnims.TryGetValue(anim.id, out var found) && found == anim;
+    }
+
+    [HarmonyPatch(typeof(KAnimControllerBase), "StartQueuedAnim")]
+    internal static class KAnimStartQueuedAnimPatch
+    {
+        private static readonly AccessTools.FieldRef<KAnimControllerBase, KAnim.PlayMode> FMode =
+            AccessTools.FieldRefAccess<KAnimControllerBase, KAnim.PlayMode>("mode");
+
+        private static void Postfix(KAnimControllerBase __instance)
+        {
+            if (FMode(__instance) == KAnim.PlayMode.Loop &&
+                __instance.GetCurrentAnim() is KAnim.Anim anim &&
+                KAnimStaticLoopOptimizer.IsStatic(anim))
+            {
+                FMode(__instance) = KAnim.PlayMode.Once;
+            }
         }
     }
 }
