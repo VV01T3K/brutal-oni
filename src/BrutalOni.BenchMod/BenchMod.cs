@@ -35,6 +35,7 @@ namespace BrutalOni.BenchMod
         internal static bool LiveStress;
         internal static bool HotspotsEnabled;
         internal static string HotspotsOutPath;
+        internal static string PatchDumpOutPath;
 
         internal static bool AutoLoadTriggered;
         internal static bool AutoSpeedApplied;
@@ -90,6 +91,7 @@ namespace BrutalOni.BenchMod
             LiveStress = Environment.GetEnvironmentVariable("BRUTAL_ONI_LIVE_STRESS") == "1";
             HotspotsEnabled = Environment.GetEnvironmentVariable("BRUTAL_ONI_HOTSPOTS") == "1";
             HotspotsOutPath = Environment.GetEnvironmentVariable("BRUTAL_ONI_HOTSPOTS_OUT");
+            PatchDumpOutPath = Environment.GetEnvironmentVariable("BRUTAL_ONI_PATCH_DUMP");
 
             ResetAll();
         }
@@ -387,6 +389,62 @@ namespace BrutalOni.BenchMod
                 {
                     UnityEngine.Debug.Log($"[BrutalOni.BenchMod] RS_SetLogEnabled skipped: {ex.GetType().Name}");
                 }
+            }
+            if (!string.IsNullOrWhiteSpace(BenchState.PatchDumpOutPath))
+            {
+                PatchGraphDumper.Dump(BenchState.PatchDumpOutPath);
+            }
+        }
+    }
+
+    // OPT-0017: Runtime Harmony patch-graph dumper (Harmony.GetAllPatchedMethods + GetPatchInfo).
+    internal static class PatchGraphDumper
+    {
+        private static bool _dumped;
+
+        internal static void Dump(string outPath)
+        {
+            if (_dumped) return;
+            _dumped = true;
+            try
+            {
+                var methods = new List<System.Reflection.MethodBase>(Harmony.GetAllPatchedMethods());
+                methods.Sort((a, b) => string.CompareOrdinal(
+                    (a.DeclaringType?.FullName ?? "") + "." + a.Name,
+                    (b.DeclaringType?.FullName ?? "") + "." + b.Name));
+
+                var sb = new StringBuilder();
+                int multiOwner = 0;
+                sb.AppendLine($"=== RUNTIME HARMONY PATCH GRAPH ({methods.Count} patched methods) ===");
+                foreach (var m in methods)
+                {
+                    var info = Harmony.GetPatchInfo(m);
+                    if (info == null) continue;
+                    var owners = new HashSet<string>(info.Owners);
+                    if (owners.Count > 1) multiOwner++;
+                    string tag = owners.Count > 1 ? "[OVERLAP] " : "";
+                    sb.AppendLine($"{tag}{m.DeclaringType?.FullName}.{m.Name} (owners={owners.Count}: {string.Join(", ", owners)})");
+                    AppendGroup(sb, "prefix", info.Prefixes);
+                    AppendGroup(sb, "postfix", info.Postfixes);
+                    AppendGroup(sb, "transpiler", info.Transpilers);
+                    AppendGroup(sb, "finalizer", info.Finalizers);
+                }
+                sb.AppendLine($"=== SUMMARY: {methods.Count} methods, {multiOwner} multi-owner overlaps ===");
+                File.WriteAllText(outPath, sb.ToString(), Encoding.UTF8);
+                UnityEngine.Debug.Log($"[BrutalOni.BenchMod] Wrote Harmony patch graph ({methods.Count} methods, {multiOwner} overlaps) -> {outPath}");
+            }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogWarning($"[BrutalOni.BenchMod] PatchGraphDumper failed: {ex.Message}");
+            }
+        }
+
+        private static void AppendGroup(StringBuilder sb, string kind, IReadOnlyCollection<Patch> patches)
+        {
+            if (patches == null || patches.Count == 0) return;
+            foreach (var p in patches)
+            {
+                sb.AppendLine($"    {kind} prio={p.priority} owner={p.owner} -> {p.PatchMethod?.DeclaringType?.Name}.{p.PatchMethod?.Name}");
             }
         }
     }

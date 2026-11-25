@@ -177,3 +177,24 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - **`animus-cycle-730.sav` (Cycle 729, 7 MB) @ 6×:** **`6.001×`** locked (`5.997×–6.009×`), **`64.24 FPS`** (`p95 20.50 ms`), `SimEveryTick` **`4.19 ms`**, `StepTheSim` **`2.62 ms/step`**.
   - **`ice-city.sav` (Cycle 1126, 14 MB, 9 planetoids) @ 6× / 10×:** **`37.08 FPS @ 6.000×`** (`p95 34.62 ms`, `StepTheSim 4.40 ms/step`) and **`8.784×` (peak `8.902×`)** ceiling.
 - **Reproducible build:** [scripts/build-all.sh](../scripts/build-all.sh) builds all 3 C# mods, Steam stub, runs Rust tests, and compiles PGO `libSimDLL.so`.
+
+---
+
+## `OPT-0017` — Runtime Harmony Patch-Graph Dumper (`BrutalOni.BenchMod`)
+- **Subsystem:** Mod/tweak compatibility observability (`Harmony.GetAllPatchedMethods` + `Harmony.GetPatchInfo`)
+- **Implementation:** [src/BrutalOni.BenchMod/BenchMod.cs](../src/BrutalOni.BenchMod/BenchMod.cs) + [scripts/bench-moono.sh](../scripts/bench-moono.sh). When `--hotspots` (or `BRUTAL_ONI_PATCH_DUMP=<path>`) is set, dumps all patched methods sorted alphabetically with owners, priorities, and `[OVERLAP]` flags (`268` patched methods captured on `ice-city.sav`).
+
+---
+
+## `OPT-0018` — `RequireInputs.Sim200ms` 9-Bit Read-Only SoA Mirror + Shadow-Execution Verification Oracle (`BrutalOni.Perf`)
+- **Subsystem:** Managed building input/power/conduit polling (`RequireInputs.Sim200ms`, IL hash `08fe4166b3ea247c`, #3 heaviest managed bucket at `0.65 ms/frame`, 741 buildings)
+- **Implementation:** [src/BrutalOni.Perf/PerfMod.cs](../src/BrutalOni.Perf/PerfMod.cs). Packs all 9 boolean inputs of `CheckRequirements()` (`enabled`, `requirePower`, `requireConduit`, `requireConduitHasMass`, `button.IsEnabled`, `energy.IsConnected/IsPowered`, `conduitConsumer.IsConnected/IsSatisfied`) into a 9-bit `int` mask in a flat dense-slot SoA array (`int[] _lastMask`), skipping redundant `ToggleStatusItem` / `Operational.SetFlag` / `RoomProber` calls when unchanged.
+- **Shadow-Execution Verification (`BRUTAL_ONI_SHADOW_VERIFY=1` on `ice-city.sav` @ 6×):**
+  - `calls = 368,277`, `skipped = 320,749` (`87.1%` with 1/8 sampling), **`shadowChecked = 45,819`**, **`divergences = 0` (0.000% divergence!)**.
+  - `SIM_200ms:RequireInputs` bucket: **0.65 → 0.43 ms/frame (-33.8%)** even with 1/8 shadow verification active.
+- **Clean Run (`ice-city.sav` @ 6×):** `calls = 533,520`, **`skipped = 531,759 (99.7% hit rate)`**, `divergences = 0`.
+
+---
+
+## Asset Optimization Audit (RimPy / RimSort / `todds`)
+- Audited ONI's on-disk assets (`4.0 GiB`) and live Moono Vulkan VRAM telemetry (`3,789` textures, `3,471 MiB`) in [docs/asset-optimization-audit.md](./asset-optimization-audit.md): **93.8% of ONI textures (`3,554 / 3,789`) are already GPU block-compressed (`DXT5`/`DXT1`)**, and Moono already caches assembly conversions, type probes, and background-decompresses DLC bundles. `todds`-style preprocessing offers **zero simulation TPS gain** and is formally classified `VERIFIED / REJECTED` for vanilla + DLC ONI Turbo.
