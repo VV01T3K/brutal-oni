@@ -78,7 +78,27 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
 
 ---
 
-## Queued Candidates (Next Targets)
-- `OPT-0006` — **Noita-style active-cell / dirty-chunk skipping in `SimDLL_Rust`** (skip settled gas/liquid/solid cells so single-planetoid colonies also get 2–3× native sim speedups).
-- `OPT-0007` — **Background `RoomProber.Sim1000ms`** (IL hash `5b50d3b1f9c576c2`) & **Async `BrainScheduler`** (Fast Track's biggest wins not yet in Moono).
-- `OPT-0008` — **Profile-Guided Optimization (PGO)** on `SimDLL_Rust` trained on `ice-city.sav`.
+## `OPT-0006` — Exact Vacuum Fast-Skip + Single ETD Lookup in `SimDLL_Rust`
+- **Subsystem:** Native thermal loop (`src/c2_physics/temperature.rs::run_temperature_band`)
+- **Patch:** [patches/simdll-rust-opt0006-vacuum-skip.patch](../patches/simdll-rust-opt0006-vacuum-skip.patch)
+- **Implementation:** Early-continue on `mass <= 0.0` (vacuum has no backwall exchange, zero TC, and no state transition) and cache `get_element_temperature_data(self_elem)` once per non-vacuum cell instead of up to 3×.
+- **Verification:** `cargo test --lib c2_physics::temperature` — **31/31 passed in 0.00s** (bit-exact parity).
+
+---
+
+## `OPT-0007` — `BrutalOni.Perf` (`RoomProber` Real-Time Debounce + Adaptive Critter Brain Pacing)
+- **Subsystem:** Room cavity refresh & high-speed critter brain scheduling
+- **Patched methods & U60-764025 IL hashes:**
+  - `System.Void RoomProber::Sim1000ms(System.Single)` — `5b50d3b1f9c576c2` (15 B)
+  - `System.Int32 BrainScheduler/CreatureBrainGroup::InitialProbeCount()` — `107b82b6e2d6b6ca` (11 B)
+- **Implementation:** [src/BrutalOni.Perf/PerfMod.cs](../src/BrutalOni.Perf/PerfMod.cs). Debounces dirty `RoomProber.Sim1000ms` refreshes to at most once per 0.5 real seconds when `timeScale > 3x`, and trims non-priority critter probe bursts on heavy frames (>24ms/32ms) while keeping Duplicant & priority brains at full throughput.
+
+---
+
+## `OPT-0008` — Profile-Guided Optimization (PGO) on `SimDLL_Rust` (`llvm-profdata`)
+- **Subsystem:** Native simulation binary (`libSimDLL.so`)
+- **Implementation:** Built instrumented `libSimDLL.so` (`-C target-cpu=native -C profile-generate`), trained on 20s of `ice-city.sav` @ 6×, merged `.profraw` via `/usr/bin/llvm-profdata`, and rebuilt with `-C profile-use`.
+- **Measured gain (`ice-city.sav` @ 6×, 1280×720 physical):**
+  - PGO alone vs `OPT-0004`: **23.05 → 25.23 FPS** (+9.5%), `p95` **63.4 → 54.5 ms** (-14.2%), `SimEveryTick` **23.2 → 19.2 ms** (-17.6%).
+  - **Full combined stack (`OPT-0001..0008`) @ 6×:** **`5.984×`** effective speed, **`28.10 FPS`** (`p95 49.68 ms`), **`SimEveryTick 15.98 ms`** (2.91× faster than baseline `46.47 ms`), **`StepTheSim 6.69 ms/step`** (3.74× faster than stock `25.02 ms`), **`BrainScheduler 3.10 ms`** (-36%).
+  - **Full combined stack (`OPT-0001..0008`) @ 10× ceiling test (`ice-city.sav`):** **`7.622×`** effective speed (peak **`7.712×`**) on a 14 MB, 9-planetoid Cycle 1126 megabase!

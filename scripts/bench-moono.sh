@@ -40,6 +40,7 @@ WIDTH=1280
 HEIGHT=720
 FLOAT=0
 LIVE_STRESS=0
+PERF_MOD=0
 SIMDLL=""
 EXTRA_ARGS=()
 
@@ -56,6 +57,7 @@ while [ $# -gt 0 ]; do
     --height) HEIGHT="$2"; shift 2 ;;
     --float) FLOAT=1; shift ;;
     --live-stress) LIVE_STRESS=1; shift ;;
+    --perf) PERF_MOD=1; shift ;;
     --simdll) SIMDLL="$2"; shift 2 ;;
     --extra-arg) EXTRA_ARGS+=("$2"); shift 2 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
@@ -122,6 +124,34 @@ if [ -n "$TURBO_SPEED" ]; then
   TURBO_ENV="BRUTAL_ONI_TURBO_SPEED=$TURBO_SPEED"
 fi
 
+PERF_JSON=""
+if [ "$PERF_MOD" = "1" ]; then
+  PERF_DLL="$ROOT/src/BrutalOni.Perf/bin/Release/netstandard2.1/BrutalOni.Perf.dll"
+  if [ ! -f "$PERF_DLL" ]; then
+    (cd "$ROOT" && mise exec -- dotnet build src/BrutalOni.Perf/BrutalOni.Perf.csproj -c Release)
+  fi
+  PERF_MOD_DIR="$ONI_CFG/mods/Local/BrutalOni.Perf"
+  mkdir -p "$PERF_MOD_DIR"
+  cp "$PERF_DLL" "$PERF_MOD_DIR/"
+  cp "$ROOT/src/BrutalOni.Perf/bin/Release/netstandard2.1/mod.yaml" "$PERF_MOD_DIR/"
+  cp "$ROOT/src/BrutalOni.Perf/bin/Release/netstandard2.1/mod_info.yaml" "$PERF_MOD_DIR/"
+  PERF_JSON=',
+    {
+      "label": {
+        "distribution_platform": 0,
+        "id": "BrutalOni.Perf",
+        "title": "BrutalOni Perf (U60-764025)",
+        "version": 1
+      },
+      "status": 1,
+      "enabled": true,
+      "enabledForDlc": ["", "EXPANSION1_ID"],
+      "crash_count": 0,
+      "reinstall_path": null,
+      "staticID": "BrutalOni.Perf"
+    }'
+fi
+
 cat > "$ONI_CFG/mods/mods.json" <<JSON
 {
   "version": 1,
@@ -139,7 +169,7 @@ cat > "$ONI_CFG/mods/mods.json" <<JSON
       "crash_count": 0,
       "reinstall_path": null,
       "staticID": "BrutalOni.BenchMod"
-    }${TURBO_JSON}
+    }${TURBO_JSON}${PERF_JSON}
   ]
 }
 JSON

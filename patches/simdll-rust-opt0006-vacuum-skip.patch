@@ -1,0 +1,88 @@
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/temperature.rs w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/temperature.rs
+index 0cb99a3..5764eb9 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/temperature.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/temperature.rs
+@@ -910,56 +910,51 @@ pub(crate) fn run_temperature_band(
+                 continue;
+             }
+             let cell = row * w + col;
++            // OPT-0006: exact vacuum/zero-mass fast-skip (no backwall exchange, no neighbor TC, no state transition).
++            let self_mass = {
++                let c = unsafe { &*sim.cells.ptr };
++                if cell < c.mass.len() { c.mass.get(cell) } else { 0.0 }
++            };
++            if self_mass <= 0.0 {
++                continue;
++            }
+             // 1. 背墙换热（cells.mass>0 且 backwall.mass>0，原版 L144222-144234）
+             {
+-                let c = unsafe { &*sim.cells.ptr };
+                 let bw = unsafe { &*sim.backwall.ptr };
+-                if cell < c.mass.len()
+-                    && cell < bw.mass.len()
+-                    && c.mass.get(cell) > 0.0
+-                    && bw.mass.get(cell) > 0.0
+-                {
++                if cell < bw.mass.len() && bw.mass.get(cell) > 0.0 {
+                     update_temperature_for_backwall(sim, cell);
+                 }
+             }
+             // 2/3. 右/下邻换热（门控：|ΔT|≥1、双方 TC>0、无 TemperatureInsulated）
+-            let (t_self, t_right, t_below) = {
++            let (t_self, t_right, t_below, self_elem) = {
+                 let c = unsafe { &*sim.cells.ptr };
+                 (
+                     c.temperature.get(cell),
+                     c.temperature.get(cell + 1),
+                     c.temperature.get(cell + w),
++                    c.element_idx.get(cell),
+                 )
+             };
+-            // #13 查表复用：|ΔT| 门控通过后才查 ETD（保持惰性——温差小的格零查表），
+-            // 每方向查到的 ETD 同时用于 pair_allowed_etd 判定与 update_temperature_pair_with，
+-            // 消除原 update_temperature_pair 内部的 2 次重复查表。
+-            if col + 1 < w - 1 && (t_self - t_right).abs() >= 1.0 {
+-                let c = unsafe { &*sim.cells.ptr };
+-                if let (Some(ea), Some(eb)) = (
+-                    get_element_temperature_data(c.element_idx.get(cell)),
+-                    get_element_temperature_data(c.element_idx.get(cell + 1)),
+-                ) {
+-                    if pair_allowed_etd(&ea, &eb) {
+-                        update_temperature_pair_with(sim, cell, cell + 1, &ea, &eb);
++            let self_etd = get_element_temperature_data(self_elem);
++            if let Some(ref ea) = self_etd {
++                if col + 1 < w - 1 && (t_self - t_right).abs() >= 1.0 {
++                    let right_elem = unsafe { (*sim.cells.ptr).element_idx.get(cell + 1) };
++                    if let Some(eb) = get_element_temperature_data(right_elem) {
++                        if pair_allowed_etd(ea, &eb) {
++                            update_temperature_pair_with(sim, cell, cell + 1, ea, &eb);
++                        }
+                     }
+                 }
+-            }
+-            if row + 1 < below_limit && (t_self - t_below).abs() >= 1.0 {
+-                let c = unsafe { &*sim.cells.ptr };
+-                if let (Some(ea), Some(eb)) = (
+-                    get_element_temperature_data(c.element_idx.get(cell)),
+-                    get_element_temperature_data(c.element_idx.get(cell + w)),
+-                ) {
+-                    if pair_allowed_etd(&ea, &eb) {
+-                        update_temperature_pair_with(sim, cell, cell + w, &ea, &eb);
++                if row + 1 < below_limit && (t_self - t_below).abs() >= 1.0 {
++                    let below_elem = unsafe { (*sim.cells.ptr).element_idx.get(cell + w) };
++                    if let Some(eb) = get_element_temperature_data(below_elem) {
++                        if pair_allowed_etd(ea, &eb) {
++                            update_temperature_pair_with(sim, cell, cell + w, ea, &eb);
++                        }
+                     }
+                 }
+-            }
+-            // 4. DoStateTransition（每格，原版 L144293-144306）
+-            let elem = unsafe { (*sim.cells.ptr).element_idx.get(cell) };
+-            if let Some(etd) = get_element_temperature_data(elem) {
+-                do_state_transition(sim, cell, &etd);
++                // 4. DoStateTransition（每格，原版 L144293-144306）
++                do_state_transition(sim, cell, ea);
+             }
+         }
+     }
