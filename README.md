@@ -69,3 +69,6 @@ Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel 
 | Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (tiled 2880×1568) | 5.791× | 5.963× | 10.25 FPS (115.5 ms) | 74.28 ms | 14.17 ms |
 | Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (2560×1440 + `--live-stress`) | 5.882× | 5.991× | 12.57 FPS (101.7 ms) | 54.84 ms | 12.44 ms |
 | **Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (1280×720 phys)** | **6.006×** | **6.026×** | **29.27 FPS (46.3 ms)** | **14.23 ms** | **5.90 ms** |
+| **Full stack `OPT-0001..0012` @ 6× (1280×720 phys)** | **6.002×** | **6.017×** | **30.31 FPS (45.0 ms)** | **14.41 ms** | **6.11 ms** *(4.1× faster)* |
+| **Full stack `OPT-0001..0012` @ 6× `--live-stress` (1280×720 phys)** | **6.010×** | **6.031×** | **26.20 FPS (63.9 ms)** | **18.86 ms** | **6.92 ms** |
+| **Full stack `OPT-0001..0012` @ 10× ceiling (1280×720 phys)** | **7.903×** | **8.118×** | **13.20 FPS (84.9 ms)** | **54.79 ms** | **11.13 ms** |

@@ -120,3 +120,34 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - PGO alone vs `OPT-0004`: **23.05 → 25.23 FPS** (+9.5%), `p95` **63.4 → 54.5 ms** (-14.2%), `SimEveryTick` **23.2 → 19.2 ms** (-17.6%).
   - **Full combined stack (`OPT-0001..0008`) @ 6×:** **`5.984×`** effective speed, **`28.10 FPS`** (`p95 49.68 ms`), **`SimEveryTick 15.98 ms`** (2.91× faster than baseline `46.47 ms`), **`StepTheSim 6.69 ms/step`** (3.74× faster than stock `25.02 ms`), **`BrainScheduler 3.10 ms`** (-36%).
   - **Full combined stack (`OPT-0001..0008`) @ 10× ceiling test (`ice-city.sav`):** **`7.622×`** effective speed (peak **`7.712×`**) on a 14 MB, 9-planetoid Cycle 1126 megabase!
+
+---
+
+## `OPT-0010` — Native `SimDLL_Rust` 1-Byte Raw-State Fast-Paths & Zero-Copy Melt/Heat Fast-Reject
+- **Subsystem:** Native Stage C `post_process_loop`, Stage A `gas_flow` (`run_gas_pressure_task` + `run_gas_displacement_task`), and `temperature.rs` (`do_partial_melt` + `do_partial_heat_transition`)
+- **Patch:** [patches/simdll-rust-opt0006-0009-0010.patch](../patches/simdll-rust-opt0006-0009-0010.patch)
+- **Implementation:**
+  - Added 1-byte `get_element_raw_state` and lightweight by-reference `get_element_partial_melt_info` / `get_element_partial_heat_info` in `elements_table.rs`.
+  - `post_process_loop`: 1-byte `raw_state` fast-skip for stable solids (`(raw_state & 0xb) != 0xb`, ~60% of map) and vacuum cells with no solid neighbors (cannot sublimate, zero RNG consumption).
+  - `do_partial_melt` / `do_partial_heat_transition`: fast-reject on cheap cell fields + 8–12B element info before copying 2×–3× 164-byte `Element` structs.
+  - `gas_flow.rs`: 1-byte `get_element_state_by_idx` fast-reject for solids/liquids and check `gas_pair_ok` before diagonal `corner_blocked` lookups.
+- **Verification:** `cargo test --features d3-rayon --lib c2_physics::` (**209/209 passed**, 0 failed).
+- **Isolated A/B (`ice-city.sav` @ 6×, with `--hotspots` enabled):**
+  - `pp_loop`: **12.27 ms → 10.28 ms/step** (**-16.2%**)
+  - `StepTheSim` wait: **7.60 → 7.03 ms/step** (-7.5%)
+  - `SimEveryTick`: **21.61 → 19.16 ms/frame** (-11.3%)
+  - FPS: **24.41 → 25.76 FPS** (+5.5%, `p95` **58.49 → 54.62 ms**)
+
+---
+
+## `OPT-0011` + `OPT-0012` — `BrutalOni.Perf` `PropertyTextures` Half-Rate Throttling, `ColonyDiagnostic` Debounce & `SustainedLowLatency` GC
+- **Subsystem:** Visual property-texture uploads (`PropertyTextures.UpdateProperty`), UI diagnostics (`ColonyDiagnosticUtility.Sim1000ms`), and .NET 10 CoreCLR GC latency (`GCSettings.LatencyMode`)
+- **Patched methods & U60-764025 IL hashes:**
+  - `System.Void PropertyTextures::UpdateProperty(PropertyTextures/TextureProperties&,System.Int32,System.Int32,System.Int32,System.Int32)` — `f3818952536e32f1` (650 B)
+  - `System.Void ColonyDiagnosticUtility::Sim1000ms(System.Single)` — public `Sim1000ms`
+  - `System.Void Game::OnSpawn()` / `Game::OnDestroy()` — `GCLatencyMode.SustainedLowLatency` during active gameplay, restored to `Interactive` on destroy
+- **Implementation:** [src/BrutalOni.Perf/PerfMod.cs](../src/BrutalOni.Perf/PerfMod.cs). At `>3x` speed, skips odd-frame `PropertyTextures.UpdateProperty` CPU/GPU uploads when camera rect and overlay mode are unchanged (immediate refresh on any pan/zoom/overlay switch; zero flicker because `Texture2D` retains previous frame on GPU), debounces UI-only `ColonyDiagnosticUtility.Sim1000ms` to 1.0 real second, and enables `SustainedLowLatency` GC.
+- **Measured full combined stack (`OPT-0001..0012`, `ice-city.sav`, 1280×720 physical):**
+  - **@ 6× steady:** **`30.31 FPS`** (`frame avg 33.03 ms`, **`p95 44.97 ms`**), **`6.002×`** effective speed, `SimEveryTick` **`14.41 ms`**, `StepTheSim` **`6.11 ms/step`** (**4.09× faster** than stock `25.02 ms`).
+  - **@ 6× `--live-stress` (camera pan/zoom + overlay cycling):** **`26.20 FPS`**, **`6.010×`** effective speed, `StepTheSim` **`6.92 ms/step`**, `BrainScheduler` **`3.06 ms`**.
+  - **@ 10× ceiling:** **`7.903×`** effective speed (**peak `8.118×`** — broke 8× peak on a 14 MB, 9-planetoid Cycle 1126 megabase!).
