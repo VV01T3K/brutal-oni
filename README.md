@@ -1,0 +1,67 @@
+# brutal-oni
+
+Measurement-first performance harness, 4×–10× multi-substep speed mod, and native Linux `SimDLL_Rust` benchmark setup for **Oxygen Not Included** (build `U60-764025`) running on **ONI Moono** (.NET 10 CoreCLR + BRUTAL).
+
+Every benchmark runs **100% detached from Steam and your personal profile**:
+- Overrides `libsteam_api.so` with Moono's offline `--dlc` test stub (`vendor/oni-moono/out/steamstub-dlc/libsteam_api.so`) — zero Steam IPC, zero achievement unlocks, zero Cloud/Workshop sync.
+- Uses an isolated `--run-home` under `benchmarks/raw/` — never writes to `~/.config/unity3d/Klei/Oxygen Not Included`.
+- Launches silently on an empty Hyprland workspace (default: workspace `9`) with `--vsync-count 0`.
+
+## Layout
+
+- `mise.toml` — Pins `.NET 10` and `rust@stable` locally via `mise`.
+- `src/BrutalOni.BenchMod/` — Runtime-agnostic Harmony mod (works on both Moono and vanilla ONI) logging JSONL windows with `effective_speed_x` (from `GameClock`), rendered FPS, frame-time percentiles (`p50`/`p95`/`p99`), `SimEveryTick`, `UnsafeSim200ms`, `StepTheSim`, and `BrainScheduler` times. Includes optional `--live-stress` camera panning/zooming + overlay cycling.
+- `src/BrutalOni.TurboSpeed/` — Optional 4×–10× speed mod with multi-substep `SimEveryTick` (keeps each step `≤ 0.20s` so `SimDLL`, `GameClock`, and `Time.deltaTime` stay in lockstep) and proportional Duplicant/Critter `BrainScheduler` quota scaling. In-game hotkeys: `Alt+3/4/5/6/8/0` (3×, 4×, 5×, 6×, 8×, 10×).
+- `scripts/bench-moono.sh` — Automated offline benchmark runner.
+- `docs/research/` — Archived Phase 0 feasibility research and engine-replacement notes.
+- `docs/my-mods.md` / `docs/my-mods.json` — Exported list of subscribed Workshop mods.
+- `vendor/`, `saves/`, `backups/`, `benchmarks/raw/` — Gitignored local dependencies, read-only benchmark saves, profile backups, and raw logs.
+
+## Quick Start
+
+### 1. Build the Harmony mods
+```bash
+mise exec -- dotnet build src/BrutalOni.BenchMod/BrutalOni.BenchMod.csproj -c Release
+mise exec -- dotnet build src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj -c Release
+```
+
+### 2. Build the offline `--dlc` Steam stub & native Linux `SimDLL_Rust` (`d3-rayon`)
+```bash
+vendor/oni-moono/tools/SteamStub/build.sh --dlc
+(cd vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS && RUSTUP_TOOLCHAIN=stable mise exec -- cargo build --release --features d3-rayon)
+```
+
+### 3. Run an isolated benchmark
+```bash
+# Baseline Moono (Speed 3)
+scripts/bench-moono.sh saves/benchmark/ice-city.sav --name moono-icecity --speed 2
+
+# Moono + multithreaded SimDLL_Rust + TurboSpeed 6x + floating window + live camera/overlay stress
+scripts/bench-moono.sh saves/benchmark/ice-city.sav \
+  --name icecity-720p-6x-stress \
+  --speed 2 --turbo-speed 6 \
+  --simdll vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS/target/release/libSimDLL.so \
+  --float --width 1280 --height 720 --live-stress \
+  --warmup 5 --duration 20 --workspace 9
+```
+
+*(Note: on a 2× HiDPI Hyprland monitor, `--width 1280 --height 720` creates a `2560×1440` physical swapchain; pass `--width 960 --height 540` for `1920×1080` physical pixels or `--width 640 --height 360` for `1280×720` physical pixels.)*
+
+## Verified Benchmark Results
+
+Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel Iris Xe (Mesa 26.2.5 / Vulkan 1.4.354)**, ONI `U60-764025`, Moono `v2026.11.22.01`.
+
+### `lumas-shadow-cycle-341.sav` (Cycle 340 colony)
+| Configuration | Effective Speed | Peak | FPS (p95) | `SimEveryTick` | `StepTheSim` (native) |
+| --- | --- | --- | --- | --- | --- |
+| Moono baseline (Speed 3, tiled 2880×1568) | 2.967× | 2.983× | 18.7 FPS (62.1 ms) | 12.51 ms | 3.19 ms |
+| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 10× (tiled) | 8.546×–9.558× | 9.672× | 14.3–16.1 FPS (69.6 ms) | 48.2–54.9 ms | 9.86–11.31 ms |
+| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 10× (`--float` 2560×1440) | **9.085×** | **9.593×** | **15.30 FPS** (`gpu` 32.7 ms vs 48 ms) | 49.88 ms | 9.81 ms |
+
+### `ice-city.sav` (Cycle 1126, 14 MB, 9-planetoid megabase)
+| Configuration | Effective Speed | Peak | FPS (p95) | `SimEveryTick` | `StepTheSim` (native) |
+| --- | --- | --- | --- | --- | --- |
+| Moono + stock `libSimDLL.so` (Speed 3, tiled) | 2.438× | 2.557× | 12.2 FPS (108.5 ms) | 46.47 ms | 25.02 ms |
+| Moono + `SimDLL_Rust (d3-rayon)` (Speed 3, tiled) | 2.917× | 2.943× | 16.8 FPS (68.3 ms) | 22.09 ms | **8.31 ms** *(3.0× faster)* |
+| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (tiled) | 5.791× | 5.963× | 10.25 FPS (115.5 ms) | 74.28 ms | 14.17 ms |
+| Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 6× (`--float` + `--live-stress`) | **5.882×** | **5.991×** | **12.57 FPS (101.7 ms)** | **54.84 ms** | **12.44 ms** |

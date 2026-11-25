@@ -31,10 +31,15 @@ fi
 SAVE_SRC="$1"; shift
 NAME="$(basename "$SAVE_SRC" .sav)"
 SPEED=2
+TURBO_SPEED=""
 WARMUP=5
 DURATION=20
 INTERVAL=5
 WORKSPACE=9
+WIDTH=1280
+HEIGHT=720
+FLOAT=0
+LIVE_STRESS=0
 SIMDLL=""
 EXTRA_ARGS=()
 
@@ -42,10 +47,15 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --name) NAME="$2"; shift 2 ;;
     --speed) SPEED="$2"; shift 2 ;;
+    --turbo-speed) TURBO_SPEED="$2"; shift 2 ;;
     --warmup) WARMUP="$2"; shift 2 ;;
     --duration) DURATION="$2"; shift 2 ;;
     --interval) INTERVAL="$2"; shift 2 ;;
     --workspace) WORKSPACE="$2"; shift 2 ;;
+    --width) WIDTH="$2"; shift 2 ;;
+    --height) HEIGHT="$2"; shift 2 ;;
+    --float) FLOAT=1; shift ;;
+    --live-stress) LIVE_STRESS=1; shift ;;
     --simdll) SIMDLL="$2"; shift 2 ;;
     --extra-arg) EXTRA_ARGS+=("$2"); shift 2 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
@@ -63,10 +73,16 @@ if [ ! -f "$BENCH_DLL" ]; then
   (cd "$ROOT" && mise exec -- dotnet build src/BrutalOni.BenchMod/BrutalOni.BenchMod.csproj -c Release)
 fi
 
+TURBO_DLL="$ROOT/src/BrutalOni.TurboSpeed/bin/Release/netstandard2.1/BrutalOni.TurboSpeed.dll"
+if [ -n "$TURBO_SPEED" ] && [ ! -f "$TURBO_DLL" ]; then
+  (cd "$ROOT" && mise exec -- dotnet build src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj -c Release)
+fi
+
 RUN_DIR="$ROOT/benchmarks/raw/run-$NAME"
 HOME_DIR="$RUN_DIR/home"
 ONI_CFG="$HOME_DIR/config/unity3d/Klei/Oxygen Not Included"
 MOD_DIR="$ONI_CFG/mods/Local/BrutalOni.BenchMod"
+TURBO_MOD_DIR="$ONI_CFG/mods/Local/BrutalOni.TurboSpeed"
 SAVE_DST="$ONI_CFG/save_files/bench/$NAME.sav"
 OUT_JSONL="$ROOT/benchmarks/raw/$NAME.jsonl"
 LOG_FILE="$ROOT/benchmarks/raw/$NAME.log"
@@ -81,7 +97,32 @@ cp "$ROOT/src/BrutalOni.BenchMod/bin/Release/netstandard2.1/mod_info.yaml" "$MOD
 cp "$SAVE_SRC" "$SAVE_DST"
 chmod 644 "$SAVE_DST"
 
-cat > "$ONI_CFG/mods/mods.json" <<'JSON'
+TURBO_JSON=""
+TURBO_ENV=""
+if [ -n "$TURBO_SPEED" ]; then
+  mkdir -p "$TURBO_MOD_DIR"
+  cp "$TURBO_DLL" "$TURBO_MOD_DIR/"
+  cp "$ROOT/src/BrutalOni.TurboSpeed/bin/Release/netstandard2.1/mod.yaml" "$TURBO_MOD_DIR/"
+  cp "$ROOT/src/BrutalOni.TurboSpeed/bin/Release/netstandard2.1/mod_info.yaml" "$TURBO_MOD_DIR/"
+  TURBO_JSON=',
+    {
+      "label": {
+        "distribution_platform": 0,
+        "id": "BrutalOni.TurboSpeed",
+        "title": "BrutalOni Turbo Speed (4x-10x)",
+        "version": 1
+      },
+      "status": 1,
+      "enabled": true,
+      "enabledForDlc": ["", "EXPANSION1_ID"],
+      "crash_count": 0,
+      "reinstall_path": null,
+      "staticID": "BrutalOni.TurboSpeed"
+    }'
+  TURBO_ENV="BRUTAL_ONI_TURBO_SPEED=$TURBO_SPEED"
+fi
+
+cat > "$ONI_CFG/mods/mods.json" <<JSON
 {
   "version": 1,
   "mods": [
@@ -98,16 +139,21 @@ cat > "$ONI_CFG/mods/mods.json" <<'JSON'
       "crash_count": 0,
       "reinstall_path": null,
       "staticID": "BrutalOni.BenchMod"
-    }
+    }${TURBO_JSON}
   ]
 }
 JSON
 
-printf 'strings: {}\nints:\n  ResolutionWidth: 1280\n  ResolutionHeight: 720\n  RefreshRateNumerator: 60\n  RefreshRateDenominator: 1\n  FullScreen: 0\nfloats: {}\n' > "$ONI_CFG/kplayerprefs.yaml"
+printf 'strings: {}\nints:\n  ResolutionWidth: %s\n  ResolutionHeight: %s\n  RefreshRateNumerator: 60\n  RefreshRateDenominator: 1\n  FullScreen: 0\nfloats: {}\n' "$WIDTH" "$HEIGHT" > "$ONI_CFG/kplayerprefs.yaml"
 
 OVERRIDE_ARGS=(--native-override "steam_api=$STUB")
 if [ -n "$SIMDLL" ]; then
   OVERRIDE_ARGS+=(--native-override "SimDLL=$SIMDLL")
+fi
+
+STRESS_ENV=""
+if [ "$LIVE_STRESS" = "1" ]; then
+  STRESS_ENV="BRUTAL_ONI_LIVE_STRESS=1"
 fi
 
 WRAPPER="$RUN_DIR/launch.sh"
@@ -115,6 +161,8 @@ cat > "$WRAPPER" <<EOF
 #!/usr/bin/env bash
 unset SteamAppId SteamGameId STEAM_COMPAT_DATA_PATH SteamOverlayGameId
 env \
+  ${TURBO_ENV} \
+  ${STRESS_ENV} \
   BRUTAL_ONI_AUTO_LOAD="$SAVE_DST" \
   BRUTAL_ONI_AUTO_SPEED="$SPEED" \
   BRUTAL_ONI_BENCH_WARMUP_SEC="$WARMUP" \
@@ -126,7 +174,7 @@ env \
     --game "$ONI_GAME" \
     --run-home "$HOME_DIR" \
     --no-focus --vsync-count 0 --frame-stats --splash none --log-paths full \
-    -screen-width 1280 -screen-height 720 -screen-fullscreen 0 \
+    -screen-width "$WIDTH" -screen-height "$HEIGHT" -screen-fullscreen 0 \
     ${OVERRIDE_ARGS[@]+"$(printf '%q ' "${OVERRIDE_ARGS[@]}")"} \
     ${EXTRA_ARGS[@]+"$(printf '%q ' "${EXTRA_ARGS[@]}")"} \
     --log "$LOG_FILE" \
@@ -135,8 +183,13 @@ echo \$? > "$DONE_FILE"
 EOF
 chmod +x "$WRAPPER"
 
-echo "[bench-moono] Launching '$NAME' (offline Steam stub, isolated home) silently on workspace $WORKSPACE..."
-hyprctl eval "hl.dispatch(hl.dsp.exec_cmd(\"[workspace ${WORKSPACE} silent] $WRAPPER\"))" >/dev/null
+HYPR_RULES="workspace ${WORKSPACE} silent"
+if [ "$FLOAT" = "1" ]; then
+  HYPR_RULES="${HYPR_RULES}; float; size ${WIDTH} ${HEIGHT}"
+fi
+
+echo "[bench-moono] Launching '$NAME' (${WIDTH}x${HEIGHT}, float=${FLOAT}, stress=${LIVE_STRESS}) on workspace $WORKSPACE..."
+hyprctl eval "hl.dispatch(hl.dsp.exec_cmd(\"[${HYPR_RULES}] $WRAPPER\"))" >/dev/null
 
 for _ in $(seq 1 185); do
   [ -f "$DONE_FILE" ] && break
