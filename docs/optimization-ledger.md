@@ -215,3 +215,14 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
 ## Tooling Milestones (`Turbo.Atlas` v2 + `Turbo.Patcher`)
 - **`Turbo.Atlas` v2** ([tools/TurboAtlas/Program.cs](../tools/TurboAtlas/Program.cs), [build_atlas.py](../tools/TurboAtlas/build_atlas.py)): Upgraded SQLite index (`220.8 MB`) with **208,399 field read/write edges** (`field-writers` / `field-readers`) and **28,316 allocation sites** (`allocs`).
 - **`Turbo.Patcher`** ([tools/TurboPatcher/Program.cs](../tools/TurboPatcher/Program.cs)): Standalone Mono.Cecil pre-patcher/verifier that validates `Assembly-CSharp.dll` SHA-256 (`39dc204f...`) and 6/6 pinned U60-764025 IL hashes, emitting [docs/u60-patch-manifest.json](./u60-patch-manifest.json).
+
+---
+
+## `OPT-0020` — Non-Overlapping `FastTrack` Ports (`SafeCellQuery`, O(1) `ColonyAchievementTracker`, Off-Screen Critter Idle Throttle)
+- **Audit:** [docs/fasttrack-audit.md](./fasttrack-audit.md) — cross-referenced `peterhaneve/ONIMods/FastTrack` (MIT) against our 268-method Moono runtime patch graph and `OPT-0001..0019`.
+- **Implementation:** [src/BrutalOni.Perf/PerfMod.cs](../src/BrutalOni.Perf/PerfMod.cs)
+  - `OPT-0020a`: `SafeCellQuery.IsMatch` early-exit once all `SafeFlags` are met at `<= cost` (100% exact).
+  - `OPT-0020b`: `ColonyAchievementTracker.RenderEveryTick` O(1) `Db.ColonyAchievements.resources` indexed lookup (replaces O(N) dictionary scan).
+  - `OPT-0020c`: Off-screen critter idle wander throttle (`IdleStates.MoveToNewCell` / `BuzzStates.MoveToNewCell` 90% skip outside visible camera area at `>3x`; patched lazily in `Game.OnSpawn`).
+- **Measured (`ice-city.sav` @ 6×, 1280×720 phys, back-to-back vs `opt0019` `34.62 FPS`):**
+  - **FPS:** **34.62 → 36.67 FPS (+5.9%)**, **`p95 34.52 ms`** (new best `p95`), **`SimEveryTick 9.79 ms/frame`**, locked **`6.002×`** (`5.996×–6.005×`), 10× peak **`8.854×`**.

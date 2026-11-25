@@ -10,14 +10,17 @@ namespace BrutalOni.Perf
 {
     public sealed class PerfMod : UserMod2
     {
+        internal static Harmony HarmonyInstance;
+
         public override void OnLoad(Harmony harmony)
         {
+            HarmonyInstance = harmony;
             base.OnLoad(harmony);
             AdaptiveBrainBudgetPatch.Install(harmony);
             PropertyTexturesThrottlePatch.Install(harmony);
             AnimUpdaterThrottlePatch.Install(harmony);
             RequireInputsMirrorPatch.Init();
-            UnityEngine.Debug.Log($"[BrutalOni.Perf] Loaded (RoomProber + ColonyDiagnostic debounce, adaptive critter brain pacing, PropertyTextures + KAnim half-rate >3x, SustainedLowLatency GC, RequireInputs SoA mirror [shadow={RequireInputsMirrorPatch.ShadowVerify}]).");
+            UnityEngine.Debug.Log($"[BrutalOni.Perf] Loaded (OPT-0007..0020: RoomProber + ColonyDiagnostic debounce, adaptive critter brain pacing, PropertyTextures + KAnim half-rate >3x, SustainedLowLatency GC, RequireInputs SoA mirror [shadow={RequireInputsMirrorPatch.ShadowVerify}], SafeCellQuery early-exit, O(1) AchievementTracker, off-screen critter idle throttle).");
         }
     }
 
@@ -145,6 +148,7 @@ namespace BrutalOni.Perf
     {
         private static void Postfix()
         {
+            OffscreenIdleMovePatch.InstallDeferred(PerfMod.HarmonyInstance);
             try
             {
                 if (GCSettings.LatencyMode != GCLatencyMode.SustainedLowLatency)
@@ -374,6 +378,121 @@ namespace BrutalOni.Perf
             {
                 dt += acc;
                 _accDt[list] = 0f;
+            }
+            return true;
+        }
+    }
+
+    // OPT-0020a (ported from FastTrack, MIT): Cancel SafeCellQuery BFS as soon as a cell
+    // meets all SafeFlags criteria at <= current cost, instead of scanning the entire NavGrid.
+    [HarmonyPatch(typeof(SafeCellQuery), "IsMatch")]
+    internal static class SafeCellQueryEarlyExitPatch
+    {
+        private const SafeCellQuery.SafeFlags MaxFlags =
+            (SafeCellQuery.SafeFlags)(((int)SafeCellQuery.SafeFlags.IsNotLiquid * 2) - 1);
+        private static readonly AccessTools.FieldRef<SafeCellQuery, int> FTargetCost =
+            AccessTools.FieldRefAccess<SafeCellQuery, int>("targetCost");
+
+        private static void Postfix(SafeCellQuery __instance, ref bool __result, int cost)
+        {
+            if (cost >= FTargetCost(__instance) && __instance.targetCellFlags >= MaxFlags)
+                __result = true;
+        }
+    }
+
+    // OPT-0020b (ported from FastTrack, MIT): Replace ColonyAchievementTracker.RenderEveryTick's
+    // O(N) dictionary-by-index linear scan with O(1) indexed Db resource lookup.
+    [HarmonyPatch(typeof(ColonyAchievementTracker), "RenderEveryTick")]
+    internal static class AchievementTrackerO1Patch
+    {
+        private static readonly AccessTools.FieldRef<ColonyAchievementTracker, int> FUpdating =
+            AccessTools.FieldRefAccess<ColonyAchievementTracker, int>("updatingAchievement");
+        private static readonly AccessTools.FieldRef<ColonyAchievementTracker, List<string>> FCompleted =
+            AccessTools.FieldRefAccess<ColonyAchievementTracker, List<string>>("completedAchievementsToDisplay");
+        private static readonly Action<string> MUnlockPlatform =
+            AccessTools.MethodDelegate<Action<string>>(AccessTools.Method(typeof(ColonyAchievementTracker), "UnlockPlatformAchievement"));
+        private static readonly Action<ColonyAchievementTracker, string> MTriggerCompleted =
+            AccessTools.MethodDelegate<Action<ColonyAchievementTracker, string>>(AccessTools.Method(typeof(ColonyAchievementTracker), "TriggerNewAchievementCompleted"));
+
+        private static bool Prefix(ColonyAchievementTracker __instance)
+        {
+            var db = Db.Get();
+            if (db == null || db.ColonyAchievements == null)
+                return true;
+            var all = db.ColonyAchievements.resources;
+            var achievements = __instance.achievements;
+            if (all == null || all.Count == 0 || achievements == null || achievements.Count == 0)
+                return false;
+
+            int idx = FUpdating(__instance);
+            if (idx < 0 || idx >= all.Count)
+                idx = 0;
+            string key = all[idx].Id;
+            FUpdating(__instance) = idx + 1;
+
+            if (achievements.TryGetValue(key, out var status) && !status.success && !status.failed)
+            {
+                status.UpdateAchievement();
+                if (status.success && !status.failed)
+                {
+                    MUnlockPlatform?.Invoke(key);
+                    FCompleted(__instance)?.Add(key);
+                    MTriggerCompleted?.Invoke(__instance, key);
+                    RetireColonyUtility.SaveColonySummaryData();
+                }
+            }
+            return false;
+        }
+    }
+
+    // OPT-0020c (ported from FastTrack, MIT): Throttle random idle wandering of OFF-SCREEN
+    // critters (90% skip when outside visible camera area; 100% normal on-screen or for real
+    // chores like eating/laying eggs). Patched lazily in Game.OnSpawn to avoid IdleStates .cctor.
+    internal static class OffscreenIdleMovePatch
+    {
+        private static bool _installed;
+
+        internal static void InstallDeferred(Harmony harmony)
+        {
+            if (_installed || harmony == null) return;
+            _installed = true;
+            try
+            {
+                var ground = AccessTools.Method(typeof(IdleStates), "MoveToNewCell");
+                if (ground != null)
+                    harmony.Patch(ground, prefix: new HarmonyMethod(typeof(OffscreenIdleMovePatch), nameof(GroundPrefix)));
+                var air = AccessTools.Method(typeof(BuzzStates), "MoveToNewCell");
+                if (air != null)
+                    harmony.Patch(air, prefix: new HarmonyMethod(typeof(OffscreenIdleMovePatch), nameof(AirPrefix)));
+            }
+            catch (Exception ex)
+            {
+                UnityEngine.Debug.LogWarning($"[BrutalOni.Perf] OffscreenIdleMovePatch skipped: {ex.Message}");
+            }
+        }
+
+        private static bool GroundPrefix(IdleStates.Instance smi, IdleStates.State ___loop)
+        {
+            if (Time.timeScale <= 3.01f)
+                return true;
+            if (!GridVisibleArea.GetVisibleArea().Contains(Grid.PosToCell(smi)) &&
+                UnityEngine.Random.Range(0, 10) != 0)
+            {
+                smi.GoTo(___loop);
+                return false;
+            }
+            return true;
+        }
+
+        private static bool AirPrefix(BuzzStates.Instance smi)
+        {
+            if (Time.timeScale <= 3.01f)
+                return true;
+            if (!GridVisibleArea.GetVisibleArea().Contains(Grid.PosToCell(smi)) &&
+                UnityEngine.Random.Range(0, 10) != 0)
+            {
+                smi.GoTo(smi.sm.idle);
+                return false;
             }
             return true;
         }
