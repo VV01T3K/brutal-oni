@@ -166,3 +166,14 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - **@ 6× steady:** **`37.08 FPS`** (+22.3% vs `OPT-0012` `30.31 FPS`; `frame avg 26.97 ms`, **`p95 34.62 ms`**), **`6.000×`** locked (`5.992×–6.009×`), `SimEveryTick` **`9.69 ms/frame`** (**4.80× faster** than Moono Speed-3 baseline `46.47 ms`), `StepTheSim` **`4.40 ms/step`** (**5.69× faster** than stock `libSimDLL.so` `25.02 ms`).
   - **@ 10× ceiling:** **`8.784×`** effective speed (**peak `8.902×`** — up from `7.903×` avg / `8.118×` peak!).
   - **Native stages (`simdll_perf.log`):** `emitters` **5.52 → 4.37 ms/step (-20.8%)**, `sim_to_game` **7.25 → 6.54 ms/step (-9.8%)**, `update_data` avg **17.69 → 16.08 ms/step** (max **28.70 → 22.34 ms**).
+
+---
+
+## `OPT-0016` — Single-Pass `process_element_consumers_regions` + 3-Save Verification Sweep (and Nested-Rayon Rejection)
+- **Kept:** `process_element_consumers_regions` in `frame_processor.rs` + `run_all_regions_emitters` (clones `element_consumer.registry` once per step instead of 11× across 11 regions).
+- **Rejected by A/B measurement:** Nested `d3_rayon::pool().scope(...)` inside `CellSOA::copy_from`, `copy_rows_from_stripped`, and `run_region_physics_a` temperature 2-band split regressed `ice-city.sav` @ 6× from **37.08 → 35.55 FPS** (`10×` ceiling `8.784× → 8.571×`) due to memory-bandwidth saturation and nested Rayon thread-pool contention; cleanly reverted.
+- **3-Save Verified Sweep (`OPT-0001..0016`, 1280×720 physical):**
+  - **`lumas-shadow-cycle-341.sav` (Cycle 340) @ 10×:** **`10.000×`** locked (`9.970×–10.025×`), **`45.28 FPS`** (`p95 29.91 ms`), `SimEveryTick` **`7.84 ms`**, `StepTheSim` **`3.29 ms/step`**.
+  - **`animus-cycle-730.sav` (Cycle 729, 7 MB) @ 6×:** **`6.001×`** locked (`5.997×–6.009×`), **`64.24 FPS`** (`p95 20.50 ms`), `SimEveryTick` **`4.19 ms`**, `StepTheSim` **`2.62 ms/step`**.
+  - **`ice-city.sav` (Cycle 1126, 14 MB, 9 planetoids) @ 6× / 10×:** **`37.08 FPS @ 6.000×`** (`p95 34.62 ms`, `StepTheSim 4.40 ms/step`) and **`8.784×` (peak `8.902×`)** ceiling.
+- **Reproducible build:** [scripts/build-all.sh](../scripts/build-all.sh) builds all 3 C# mods, Steam stub, runs Rust tests, and compiles PGO `libSimDLL.so`.

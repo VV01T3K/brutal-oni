@@ -58,8 +58,14 @@ Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel 
 | **Moono + `SimDLL_Rust (d3-rayon)` (Speed 3, 1280×720 phys)** | **3.000×** | **3.004×** | **82.47 FPS (16.2 ms)** | **1.62 ms** | **1.69 ms** |
 | Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 10× (tiled 2880×1568) | 8.546×–9.558× | 9.672× | 14.3–16.1 FPS (69.6 ms) | 48.2–54.9 ms | 9.86–11.31 ms |
 | **Moono + `SimDLL_Rust (d3-rayon)` + `TurboSpeed` 10× (1280×720 phys, 1-cycle soak)** | **9.931×** | **10.029×** | **39.05 FPS (34.1 ms)** | **10.45 ms** | **4.25 ms** |
+| **Full stack `OPT-0001..0016` @ 10× (1280×720 phys)** | **10.000×** | **10.025×** | **45.28 FPS (29.9 ms)** | **7.84 ms** | **3.29 ms** |
 
 *(1-cycle soak Cycle 340→341 at 10×: 9/9 dupes alive, 0.0% stress, 0–5 idle, ~282k kcal stable, 205→209 critters.)*
+
+### `animus-cycle-730.sav` (Cycle 729, 7 MB mid-late colony)
+| Configuration | Effective Speed | Peak | FPS (p95) | `SimEveryTick` | `StepTheSim` (native) |
+| --- | --- | --- | --- | --- | --- |
+| **Full stack `OPT-0001..0016` @ 6× (1280×720 phys)** | **6.001×** | **6.009×** | **64.24 FPS (20.5 ms)** | **4.19 ms** | **2.62 ms** |
 
 ### `ice-city.sav` (Cycle 1126, 14 MB, 9-planetoid megabase)
 | Configuration | Effective Speed | Peak | FPS (p95) | `SimEveryTick` | `StepTheSim` (native) |
