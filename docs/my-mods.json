@@ -1,0 +1,620 @@
+{
+  "total": 68,
+  "enabled_count": 0,
+  "disabled_count": 68,
+  "enabled": [],
+  "disabled": [
+    {
+      "title": "Raincheck (Printing Pod Time Refund)",
+      "id": "1872801058",
+      "staticID": "1872801058.Steam",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1872801058"
+    },
+    {
+      "title": "Airlock Door",
+      "id": "2094698134",
+      "staticID": "PeterHan.AirlockDoor",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2094698134"
+    },
+    {
+      "title": "Duplicant Status Bar",
+      "id": "3682732647",
+      "staticID": "DuplicantStatusBar",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3682732647"
+    },
+    {
+      "title": "[Vanilla + DLC] Configurable Build Menus",
+      "id": "2669076399",
+      "staticID": "pether-pg.ConfigurableBuildMenus",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2669076399"
+    },
+    {
+      "title": "Lightning fast Menus",
+      "id": "1852077143",
+      "staticID": "1852077143.Steam",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1852077143"
+    },
+    {
+      "title": "Thermo Sensor Tile",
+      "id": "1974008313",
+      "staticID": "PeterHan.TileTempSensor",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1974008313"
+    },
+    {
+      "title": "Resource Sensor",
+      "id": "2911545239",
+      "staticID": "Rubacava.ResourceSensor",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2911545239"
+    },
+    {
+      "title": "No Sensor Limits",
+      "id": "2277619848",
+      "staticID": "PeterHan.NoSensorLimits",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2277619848"
+    },
+    {
+      "title": "Element Capture Capsule",
+      "id": "2781902332",
+      "staticID": "Element Capture Capsule",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2781902332"
+    },
+    {
+      "title": "Traffic Overlay",
+      "id": "2208398090",
+      "staticID": "asquared31415.TrafficVisualizer",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2208398090"
+    },
+    {
+      "title": "Todo List",
+      "id": "3503958913",
+      "staticID": "CameraListMod",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3503958913"
+    },
+    {
+      "title": "Transit Tubes Expanded",
+      "id": "3430960564",
+      "staticID": "Sanchozz.ONIMods.TravelTubesExpanded",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3430960564"
+    },
+    {
+      "title": "Sweepy Tweaks",
+      "id": "2837727153",
+      "staticID": "SweepyTweaks",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2837727153"
+    },
+    {
+      "title": "Buildable Dirt Tile",
+      "id": "1837883076",
+      "staticID": "BuildableDirtTile",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1837883076"
+    },
+    {
+      "title": "Simpler Pip Plant Rule (Vanilla/DLC)",
+      "id": "1859560108",
+      "staticID": "1859560108.Steam",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1859560108"
+    },
+    {
+      "title": "Pip Plant Overlay",
+      "id": "2493100777",
+      "staticID": "PeterHan.PipPlantOverlay",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2493100777"
+    },
+    {
+      "title": "Insulated Joint Plate [FIXED]",
+      "id": "3434920353",
+      "staticID": "3434920353.Steam",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3434920353"
+    },
+    {
+      "title": "Stock Bug Fix",
+      "id": "1967921388",
+      "staticID": "PeterHan.StockBugFix",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1967921388"
+    },
+    {
+      "title": "Bionics Access Control",
+      "id": "3438001141",
+      "staticID": "DupeModelAccessPermissions",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3438001141"
+    },
+    {
+      "title": "True Spices",
+      "id": "3303976854",
+      "staticID": "TrueSpices",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3303976854"
+    },
+    {
+      "title": "Visual Fixes and Tweaks",
+      "id": "3455710156",
+      "staticID": "VisualFixesNTweaks",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3455710156"
+    },
+    {
+      "title": "Mod Profile Manager [MPM]",
+      "id": "2854869130",
+      "staticID": "SaveGameModLoader",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2854869130"
+    },
+    {
+      "title": "Blueprints Expanded",
+      "id": "3468585385",
+      "staticID": "BlueprintsV2",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3468585385"
+    },
+    {
+      "title": "Overjoy Chance Rebalanced",
+      "id": "3207798260",
+      "staticID": "OverJoy_NuclearManul",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3207798260"
+    },
+    {
+      "title": "Better Multitool Animations",
+      "id": "2219686881",
+      "staticID": "asquared31415.BetterAnimations",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2219686881"
+    },
+    {
+      "title": "[Vanilla + DLC] Biobot Upgrades",
+      "id": "3089113205",
+      "staticID": "pether-pg.BiobotUpgrades",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3089113205"
+    },
+    {
+      "title": "Rover's Recharger",
+      "id": "2761462871",
+      "staticID": "Sanchozz.ONIMods.RoverRefueling",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2761462871"
+    },
+    {
+      "title": "Batteries Charge Sensor",
+      "id": "2449847174",
+      "staticID": "BatteriesChargeSensor",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2449847174"
+    },
+    {
+      "title": "Better Info Cards",
+      "id": "1960947963",
+      "staticID": "Aze.BetterInfoCards",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1960947963"
+    },
+    {
+      "title": "Nuclear Processing",
+      "id": "2614715953",
+      "staticID": "Ronivan.NuclearProcessing",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2614715953"
+    },
+    {
+      "title": "Shinebug Reactor",
+      "id": "2699868121",
+      "staticID": "shelena_malk.ShinebugReactor",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2699868121"
+    },
+    {
+      "title": "Dumping Sign",
+      "id": "2794010196",
+      "staticID": "DumpingSign",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2794010196"
+    },
+    {
+      "title": "Bio-Inks: Rechargeable Printing Pods",
+      "id": "2869608898",
+      "staticID": "PrintingPodRecharge",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2869608898"
+    },
+    {
+      "title": "Automatic Geyser Calculation",
+      "id": "2631833478",
+      "staticID": "AutomaticGeyserCalculation",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2631833478"
+    },
+    {
+      "title": "Analyzer Doors",
+      "id": "2841162578",
+      "staticID": "Castrolol.AnalyzerDoors",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2841162578"
+    },
+    {
+      "title": "Schedule Master // by @Ony \ud83d\udc7e",
+      "id": "1865119054",
+      "staticID": "ScheduleMaster",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1865119054"
+    },
+    {
+      "title": "No Long Commutes",
+      "id": "1725950119",
+      "staticID": "Cairath.NoLongCommutes",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1725950119"
+    },
+    {
+      "title": "No Drop // by @Ony \ud83d\udc7e",
+      "id": "1868454866",
+      "staticID": "NoDrop",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1868454866"
+    },
+    {
+      "title": "Colorful Shinebugs",
+      "id": "1702980293",
+      "staticID": "Cairath.ColorfulShinebugs",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1702980293"
+    },
+    {
+      "title": "Lumos Maxima",
+      "id": "1793933820",
+      "staticID": "1793933820.Steam",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1793933820"
+    },
+    {
+      "title": "Better Farming Effects and Tweaks",
+      "id": "2778941969",
+      "staticID": "Sanchozz.ONIMods.BetterPlantTending",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2778941969"
+    },
+    {
+      "title": "\u81ea\u7136\u79cd\u690d\u76d2\uff08Natural Plant Box\uff09",
+      "id": "3243440327",
+      "staticID": "piapiNaturalPlantBox",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3243440327"
+    },
+    {
+      "title": "Thermal Tooltips",
+      "id": "1983504552",
+      "staticID": "PeterHan.ThermalTooltips",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1983504552"
+    },
+    {
+      "title": "Customizable Speed",
+      "id": "2002421412",
+      "staticID": "CustomizableSpeed",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2002421412"
+    },
+    {
+      "title": "Fast Save",
+      "id": "1867707267",
+      "staticID": "PeterHan.FastSave",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1867707267"
+    },
+    {
+      "title": "Suit Docks Stores 75kg Oxygen",
+      "id": "1706161210",
+      "staticID": "Cairath.SuitDockStores75Kg",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1706161210"
+    },
+    {
+      "title": "Sealed Pitcher Pump",
+      "id": "2732419691",
+      "staticID": "SolidWaterPump",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2732419691"
+    },
+    {
+      "title": "Smart Pumps",
+      "id": "1887986467",
+      "staticID": "PeterHan.SmartPumps",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1887986467"
+    },
+    {
+      "title": "More Plants",
+      "id": "2819853217",
+      "staticID": "sthmoreplants",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2819853217"
+    },
+    {
+      "title": "More Small Sculptures",
+      "id": "2875363453",
+      "staticID": "MoreSmallSculptures",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2875363453"
+    },
+    {
+      "title": "More Marble Sculptures",
+      "id": "2789182100",
+      "staticID": "MoreMarbleSculptures",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2789182100"
+    },
+    {
+      "title": "Fluid Shipping",
+      "id": "1794548334",
+      "staticID": "1794548334.Steam",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1794548334"
+    },
+    {
+      "title": "Bigger Camera Zoom Out",
+      "id": "1717463209",
+      "staticID": "Cairath.BiggerCameraZoomOut",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1717463209"
+    },
+    {
+      "title": "Custom Reservoirs",
+      "id": "2407398520",
+      "staticID": "Ronivan.CustomReservoirs",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2407398520"
+    },
+    {
+      "title": "Achievement Enabler",
+      "id": "1830166724",
+      "staticID": "ONIAchievementEnabler",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1830166724"
+    },
+    {
+      "title": "Waste Not, Want Not",
+      "id": "2567122431",
+      "staticID": "PeterHan.NoWasteWant",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2567122431"
+    },
+    {
+      "title": "Deodorizers Drop Canisters",
+      "id": "2972215569",
+      "staticID": "artorp.deodorizercanister",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2972215569"
+    },
+    {
+      "title": "Scaffolds",
+      "id": "3103376569",
+      "staticID": "Scaffolds",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3103376569"
+    },
+    {
+      "title": "Mod Updater",
+      "id": "2018291283",
+      "staticID": "PeterHan.ModUpdateDate",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2018291283"
+    },
+    {
+      "title": "Sweep By Type",
+      "id": "1863428350",
+      "staticID": "PeterHan.SweepByType",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1863428350"
+    },
+    {
+      "title": "Falling Sand",
+      "id": "1855163252",
+      "staticID": "PeterHan.FallingSand",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1855163252"
+    },
+    {
+      "title": "No Manual Delivery",
+      "id": "2047308624",
+      "staticID": "Sanchozz.ONIMods.NoManualDelivery",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=2047308624"
+    },
+    {
+      "title": "Plan Buildings Without Materials",
+      "id": "1717526174",
+      "staticID": "Cairath.PlanBuildingsWithoutMaterials",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1717526174"
+    },
+    {
+      "title": "Queue For Sinks",
+      "id": "1881925531",
+      "staticID": "PeterHan.QueueForSink",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1881925531"
+    },
+    {
+      "title": "ChainedDeconstruction",
+      "id": "1737893485",
+      "staticID": "1737893485.Steam",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1737893485"
+    },
+    {
+      "title": "Show Building Ranges",
+      "id": "1960996649",
+      "staticID": "PeterHan.ShowRange",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1960996649"
+    },
+    {
+      "title": "Research Queue",
+      "id": "1893887916",
+      "staticID": "PeterHan.ResearchQueue",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1893887916"
+    },
+    {
+      "title": "Suppress Notifications",
+      "id": "1832319118",
+      "staticID": "Aze.SuppressNotifications",
+      "platform": "Steam",
+      "enabled": false,
+      "enabledForDlc": [],
+      "steamUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=1832319118"
+    }
+  ]
+}

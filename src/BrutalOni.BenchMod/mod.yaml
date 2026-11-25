@@ -1,0 +1,3 @@
+title: "BrutalOni Benchmark Harness"
+description: "Measures game-seconds per real-second, frame percentiles, SimDLL step time, and brain scheduler time across vanilla ONI and Moono."
+staticID: "BrutalOni.BenchMod"
