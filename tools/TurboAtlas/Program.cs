@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Mono.Cecil;
+using Mono.Cecil.Cil;
 
 // Deterministic bulk indexer for frozen ONI U60-764025 managed assemblies.
 // Emits NDJSON records (types, methods with normalized IL hashes, call edges, P/Invokes)
@@ -23,7 +24,7 @@ using var asm = AssemblyDefinition.ReadAssembly(asmPath, new ReaderParameters { 
 string asmName = asm.Name.Name;
 
 using var writer = new StreamWriter(outPath, false, Encoding.UTF8, 1 << 16);
-int typeCount = 0, methodCount = 0, edgeCount = 0, pinvokeCount = 0;
+int typeCount = 0, methodCount = 0, edgeCount = 0, pinvokeCount = 0, fieldEdgeCount = 0, allocSiteCount = 0;
 
 static string ComputeIlHash(MethodDefinition m)
 {
@@ -100,10 +101,19 @@ void VisitType(TypeDefinition t)
         if (m.HasBody)
         {
             var seen = new HashSet<string>();
+            var seenFields = new HashSet<string>();
+            var allocCounts = new Dictionary<(string typeName, bool isArray), int>();
             foreach (var ins in m.Body.Instructions)
             {
+                var code = ins.OpCode.Code;
                 if (ins.Operand is MethodReference callee)
                 {
+                    if (code == Code.Newobj)
+                    {
+                        var key = (callee.DeclaringType?.FullName ?? "", false);
+                        allocCounts.TryGetValue(key, out int c);
+                        allocCounts[key] = c + 1;
+                    }
                     string calleeFull = callee.FullName;
                     if (seen.Add(calleeFull))
                     {
@@ -118,6 +128,43 @@ void VisitType(TypeDefinition t)
                         }));
                     }
                 }
+                else if (code == Code.Newarr && ins.Operand is TypeReference arrElem)
+                {
+                    var key = (arrElem.FullName + "[]", true);
+                    allocCounts.TryGetValue(key, out int c);
+                    allocCounts[key] = c + 1;
+                }
+                else if (ins.Operand is FieldReference field &&
+                         (code == Code.Ldfld || code == Code.Ldflda || code == Code.Ldsfld || code == Code.Ldsflda ||
+                          code == Code.Stfld || code == Code.Stsfld))
+                {
+                    bool isWrite = code == Code.Stfld || code == Code.Stsfld;
+                    string fKey = (isWrite ? "W:" : "R:") + field.FullName;
+                    if (seenFields.Add(fKey))
+                    {
+                        fieldEdgeCount++;
+                        writer.WriteLine(JsonSerializer.Serialize(new
+                        {
+                            kind = "field_access",
+                            method = m.FullName,
+                            field_type = field.DeclaringType?.FullName ?? "",
+                            field_name = field.Name,
+                            is_write = isWrite
+                        }));
+                    }
+                }
+            }
+            foreach (var kv in allocCounts)
+            {
+                allocSiteCount++;
+                writer.WriteLine(JsonSerializer.Serialize(new
+                {
+                    kind = "alloc",
+                    method = m.FullName,
+                    alloc_type = kv.Key.typeName,
+                    is_array = kv.Key.isArray,
+                    count = kv.Value
+                }));
             }
         }
     }
@@ -129,5 +176,5 @@ void VisitType(TypeDefinition t)
 foreach (var t in asm.MainModule.Types)
     VisitType(t);
 
-Console.WriteLine($"Indexed {asmName}: {typeCount} types, {methodCount} methods, {edgeCount} call edges, {pinvokeCount} P/Invokes -> {outPath}");
+Console.WriteLine($"Indexed {asmName}: {typeCount} types, {methodCount} methods, {edgeCount} calls, {fieldEdgeCount} field accesses, {allocSiteCount} alloc sites, {pinvokeCount} P/Invokes -> {outPath}");
 return 0;

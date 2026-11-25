@@ -43,6 +43,12 @@ def build():
         CREATE TABLE calls (
             caller TEXT, callee TEXT, callee_type TEXT, callee_name TEXT
         );
+        CREATE TABLE field_access (
+            method TEXT, field_type TEXT, field_name TEXT, is_write INTEGER
+        );
+        CREATE TABLE allocs (
+            method TEXT, alloc_type TEXT, is_array INTEGER, count INTEGER
+        );
         CREATE VIRTUAL TABLE methods_fts USING fts5(full_name, type_name, name, content='methods', content_rowid='rowid');
         """
     )
@@ -52,7 +58,7 @@ def build():
         ndjson = os.path.join(ROOT, "atlas", f"{dll}.ndjson")
         subprocess.run([exe, src, ndjson], check=True)
 
-        types_batch, methods_batch, calls_batch = [], [], []
+        types_batch, methods_batch, calls_batch, fields_batch, allocs_batch = [], [], [], [], []
         with open(ndjson, "r", encoding="utf-8-sig") as f:
             for line in f:
                 rec = json.loads(line)
@@ -63,9 +69,15 @@ def build():
                     methods_batch.append((rec["full_name"], rec["asm"], rec["type_name"], rec["name"], rec["il_hash"], rec["il_bytes"], rec["ins_count"], int(rec["is_public"]), int(rec["is_static"]), int(rec["is_pinvoke"]), rec["pinvoke_module"], rec["pinvoke_entry"]))
                 elif k == "call":
                     calls_batch.append((rec["caller"], rec["callee"], rec["callee_type"], rec["callee_name"]))
+                elif k == "field_access":
+                    fields_batch.append((rec["method"], rec["field_type"], rec["field_name"], int(rec["is_write"])))
+                elif k == "alloc":
+                    allocs_batch.append((rec["method"], rec["alloc_type"], int(rec["is_array"]), rec["count"]))
         cur.executemany("INSERT OR REPLACE INTO types VALUES (?,?,?,?,?,?,?,?,?)", types_batch)
         cur.executemany("INSERT OR REPLACE INTO methods VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", methods_batch)
         cur.executemany("INSERT INTO calls VALUES (?,?,?,?)", calls_batch)
+        cur.executemany("INSERT INTO field_access VALUES (?,?,?,?)", fields_batch)
+        cur.executemany("INSERT INTO allocs VALUES (?,?,?,?)", allocs_batch)
         conn.commit()
         os.remove(ndjson)
 
@@ -76,6 +88,10 @@ def build():
         CREATE INDEX idx_calls_caller ON calls(caller);
         CREATE INDEX idx_calls_callee ON calls(callee);
         CREATE INDEX idx_calls_callee_type ON calls(callee_type, callee_name);
+        CREATE INDEX idx_field_target ON field_access(field_type, field_name, is_write);
+        CREATE INDEX idx_field_method ON field_access(method);
+        CREATE INDEX idx_allocs_method ON allocs(method);
+        CREATE INDEX idx_allocs_type ON allocs(alloc_type);
         INSERT INTO methods_fts(methods_fts) VALUES('rebuild');
         """
     )
@@ -83,10 +99,12 @@ def build():
     t = cur.execute("SELECT COUNT(*) FROM types").fetchone()[0]
     m = cur.execute("SELECT COUNT(*) FROM methods").fetchone()[0]
     c = cur.execute("SELECT COUNT(*) FROM calls").fetchone()[0]
+    fa = cur.execute("SELECT COUNT(*) FROM field_access").fetchone()[0]
+    al = cur.execute("SELECT COUNT(*) FROM allocs").fetchone()[0]
     p = cur.execute("SELECT COUNT(*) FROM methods WHERE is_pinvoke = 1").fetchone()[0]
     conn.close()
     mb = os.path.getsize(DB_PATH) / (1024 * 1024)
-    print(f"Built {DB_PATH} ({mb:.1f} MB): {t} types, {m} methods, {c} call edges, {p} P/Invokes")
+    print(f"Built {DB_PATH} ({mb:.1f} MB): {t} types, {m} methods, {c} calls, {fa} field accesses, {al} alloc sites, {p} P/Invokes")
 
 
 def query(cmd, arg):
@@ -120,8 +138,23 @@ def query(cmd, arg):
         ).fetchall()
         for mod, entry, fn in rows:
             print(f"{mod}::{entry}  <-  {fn}")
+    elif cmd in ("field-writers", "field-readers"):
+        is_w = 1 if cmd == "field-writers" else 0
+        rows = cur.execute(
+            "SELECT method, field_type, field_name FROM field_access WHERE is_write = ? AND (field_type || '.' || field_name) LIKE ? LIMIT 50",
+            (is_w, f"%{arg}%"),
+        ).fetchall()
+        for m, ft, fn in rows:
+            print(f"{m}  ({'W' if is_w else 'R'} {ft}.{fn})")
+    elif cmd == "allocs":
+        rows = cur.execute(
+            "SELECT method, alloc_type, count FROM allocs WHERE method LIKE ? ORDER BY count DESC LIMIT 50",
+            (f"%{arg}%",),
+        ).fetchall()
+        for m, at, cnt in rows:
+            print(f"{cnt:3d}x  {at}  in  {m}")
     else:
-        print("usage: build_atlas.py build | search <fts> | callers <substr> | callees <substr> | pinvokes <module>")
+        print("usage: build_atlas.py build | search <fts> | callers <substr> | callees <substr> | pinvokes <module> | field-writers <Type.Field> | field-readers <Type.Field> | allocs <method-substr>")
     conn.close()
 
 

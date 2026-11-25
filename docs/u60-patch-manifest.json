@@ -1,0 +1,50 @@
+{
+  "oni_build": "U60-764025-SCRPAN",
+  "source_sha256": "39dc204f0ec52e9e6af2f2c65fec27b6b928fa6d362e041c6592501f4925ae07",
+  "verified_utc": "2026-11-25T12:39:31.8921151Z",
+  "mismatches": 0,
+  "targets": [
+    {
+      "opt_id": "OPT-0002",
+      "target": "Game.SimEveryTick",
+      "il_hash": "03cff73a2854c311",
+      "expected": "03cff73a2854c311",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0002",
+      "target": "SpeedControlScreen.OnChanged",
+      "il_hash": "cf68443434899f26",
+      "expected": "cf68443434899f26",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0007",
+      "target": "RoomProber.Sim1000ms",
+      "il_hash": "5b50d3b1f9c576c2",
+      "expected": "5b50d3b1f9c576c2",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0011",
+      "target": "PropertyTextures.UpdateProperty",
+      "il_hash": "f3818952536e32f1",
+      "expected": "f3818952536e32f1",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0018",
+      "target": "RequireInputs.Sim200ms",
+      "il_hash": "08fe4166b3ea247c",
+      "expected": "08fe4166b3ea247c",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0019",
+      "target": "KBatchedAnimUpdater.UpdateRegisteredAnims",
+      "il_hash": "93ac3ae92f161a8e",
+      "expected": "93ac3ae92f161a8e",
+      "ok": true
+    }
+  ]
+}

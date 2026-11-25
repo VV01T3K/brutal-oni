@@ -198,3 +198,20 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
 
 ## Asset Optimization Audit (RimPy / RimSort / `todds`)
 - Audited ONI's on-disk assets (`4.0 GiB`) and live Moono Vulkan VRAM telemetry (`3,789` textures, `3,471 MiB`) in [docs/asset-optimization-audit.md](./asset-optimization-audit.md): **93.8% of ONI textures (`3,554 / 3,789`) are already GPU block-compressed (`DXT5`/`DXT1`)**, and Moono already caches assembly conversions, type probes, and background-decompresses DLC bundles. `todds`-style preprocessing offers **zero simulation TPS gain** and is formally classified `VERIFIED / REJECTED` for vanilla + DLC ONI Turbo.
+
+---
+
+## `OPT-0019` — `KBatchedAnimUpdater.UpdateRegisteredAnims` Half-Rate `dt`-Accumulating Throttle (`BrutalOni.Perf`)
+- **Subsystem:** Animation update + Vulkan batch texture upload pipeline (`KBatchedAnimUpdater::UpdateRegisteredAnims`, IL hash `93ac3ae92f161a8e`)
+- **Implementation:** [src/BrutalOni.Perf/PerfMod.cs](../src/BrutalOni.Perf/PerfMod.cs). At `>3x` speed, accumulates `dt` per controller list on odd frames and advances the exact accumulated `dt` on even frames (100% vanilla at `<=3x`, preserving exact animation speed).
+- **Back-to-back A/B (`ice-city.sav` @ 6×, 1280×720 phys, vs `opt0018-icecity-6x-clean`):**
+  - **Vulkan texture uploads:** **138.4 → 75.9 uploads/frame (-45.2%)**
+  - **`Global.LateUpdate`:** **1.20 → 0.93 ms/frame (-22.5%)**
+  - **`World.LateUpdate`:** **1.46 → 1.18 ms/frame (-19.2%)**
+  - **FPS:** **31.62 → 34.62 FPS (+9.5%)**, `p95` **42.81 → 39.68 ms**
+
+---
+
+## Tooling Milestones (`Turbo.Atlas` v2 + `Turbo.Patcher`)
+- **`Turbo.Atlas` v2** ([tools/TurboAtlas/Program.cs](../tools/TurboAtlas/Program.cs), [build_atlas.py](../tools/TurboAtlas/build_atlas.py)): Upgraded SQLite index (`220.8 MB`) with **208,399 field read/write edges** (`field-writers` / `field-readers`) and **28,316 allocation sites** (`allocs`).
+- **`Turbo.Patcher`** ([tools/TurboPatcher/Program.cs](../tools/TurboPatcher/Program.cs)): Standalone Mono.Cecil pre-patcher/verifier that validates `Assembly-CSharp.dll` SHA-256 (`39dc204f...`) and 6/6 pinned U60-764025 IL hashes, emitting [docs/u60-patch-manifest.json](./u60-patch-manifest.json).

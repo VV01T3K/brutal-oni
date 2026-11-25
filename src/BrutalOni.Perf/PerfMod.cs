@@ -15,8 +15,9 @@ namespace BrutalOni.Perf
             base.OnLoad(harmony);
             AdaptiveBrainBudgetPatch.Install(harmony);
             PropertyTexturesThrottlePatch.Install(harmony);
+            AnimUpdaterThrottlePatch.Install(harmony);
             RequireInputsMirrorPatch.Init();
-            UnityEngine.Debug.Log($"[BrutalOni.Perf] Loaded (RoomProber + ColonyDiagnostic debounce, adaptive critter brain pacing, PropertyTextures half-rate >3x, SustainedLowLatency GC, RequireInputs SoA mirror [shadow={RequireInputsMirrorPatch.ShadowVerify}]).");
+            UnityEngine.Debug.Log($"[BrutalOni.Perf] Loaded (RoomProber + ColonyDiagnostic debounce, adaptive critter brain pacing, PropertyTextures + KAnim half-rate >3x, SustainedLowLatency GC, RequireInputs SoA mirror [shadow={RequireInputsMirrorPatch.ShadowVerify}]).");
         }
     }
 
@@ -327,6 +328,54 @@ namespace BrutalOni.Perf
                 _settled[__state.Slot] = 0;
                 _lastMask[__state.Slot] = -1;
             }
+        }
+    }
+
+    // OPT-0019: At >3x speed, half-rate KBatchedAnimUpdater.UpdateRegisteredAnims with exact
+    // dt accumulation per controller list (updates on even frames with dt_prev + dt_curr).
+    // Preserves exact animation speed while cutting Global.LateUpdate, KAnimBatchManager.UpdateDirty,
+    // and ~138/frame Vulkan texture uploads nearly in half. 100% vanilla at <=3x.
+    internal static class AnimUpdaterThrottlePatch
+    {
+        private static readonly Dictionary<object, float> _accDt = new Dictionary<object, float>(8);
+
+        internal static void Install(Harmony harmony)
+        {
+            var method = AccessTools.Method(typeof(KBatchedAnimUpdater), "UpdateRegisteredAnims");
+            if (method != null)
+            {
+                harmony.Patch(method, prefix: new HarmonyMethod(typeof(AnimUpdaterThrottlePatch), nameof(Prefix)));
+            }
+        }
+
+        private static bool Prefix(object list, ref float dt)
+        {
+            if (list == null)
+                return true;
+
+            if (Time.timeScale <= 3.01f)
+            {
+                if (_accDt.TryGetValue(list, out float rem) && rem > 0f)
+                {
+                    dt += rem;
+                    _accDt[list] = 0f;
+                }
+                return true;
+            }
+
+            if ((Time.frameCount & 1) == 1)
+            {
+                _accDt.TryGetValue(list, out float cur);
+                _accDt[list] = cur + dt;
+                return false;
+            }
+
+            if (_accDt.TryGetValue(list, out float acc) && acc > 0f)
+            {
+                dt += acc;
+                _accDt[list] = 0f;
+            }
+            return true;
         }
     }
 }
