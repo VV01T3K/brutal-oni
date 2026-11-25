@@ -33,6 +33,8 @@ namespace BrutalOni.BenchMod
         internal static double DurationSec = 0.0; // 0 = run forever
         internal static bool AutoQuit;
         internal static bool LiveStress;
+        internal static bool HotspotsEnabled;
+        internal static string HotspotsOutPath;
 
         internal static bool AutoLoadTriggered;
         internal static bool AutoSpeedApplied;
@@ -86,6 +88,8 @@ namespace BrutalOni.BenchMod
                 DurationSec = dur;
             AutoQuit = Environment.GetEnvironmentVariable("BRUTAL_ONI_AUTO_QUIT") == "1";
             LiveStress = Environment.GetEnvironmentVariable("BRUTAL_ONI_LIVE_STRESS") == "1";
+            HotspotsEnabled = Environment.GetEnvironmentVariable("BRUTAL_ONI_HOTSPOTS") == "1";
+            HotspotsOutPath = Environment.GetEnvironmentVariable("BRUTAL_ONI_HOTSPOTS_OUT");
 
             ResetAll();
         }
@@ -189,6 +193,10 @@ namespace BrutalOni.BenchMod
                 {
                     double rem = (now - _windowStartTicks) * TicksToSec;
                     if (rem > 0.1) FlushWindow(now, rem);
+                }
+                if (HotspotsEnabled)
+                {
+                    HotspotTracker.Dump(HotspotsOutPath);
                 }
                 if (AutoQuit)
                 {
@@ -362,7 +370,25 @@ namespace BrutalOni.BenchMod
     [HarmonyPatch(typeof(Game), "OnSpawn")]
     internal static class GameOnSpawnPatch
     {
-        private static void Postfix() => BenchState.ResetAll();
+        [DllImport("SimDLL", CallingConvention = CallingConvention.Cdecl)]
+        private static extern int RS_SetLogEnabled([MarshalAs(UnmanagedType.I1)] bool enabled);
+
+        private static void Postfix()
+        {
+            BenchState.ResetAll();
+            if (BenchState.HotspotsEnabled)
+            {
+                try
+                {
+                    int rc = RS_SetLogEnabled(true);
+                    UnityEngine.Debug.Log($"[BrutalOni.BenchMod] RS_SetLogEnabled(true) -> {rc}");
+                }
+                catch (Exception ex)
+                {
+                    UnityEngine.Debug.Log($"[BrutalOni.BenchMod] RS_SetLogEnabled skipped: {ex.GetType().Name}");
+                }
+            }
+        }
     }
 
     [HarmonyPatch(typeof(Game), "SimEveryTick")]
@@ -451,6 +477,129 @@ namespace BrutalOni.BenchMod
                 _lastOverlayIdx = idx;
                 OverlayScreen.Instance.ToggleOverlay(Overlays[idx], false);
             }
+        }
+    }
+
+    internal static class HotspotTracker
+    {
+        private struct Acc { public long Ticks; public long Calls; public long Items; }
+        private static readonly Dictionary<string, Acc> _buckets = new Dictionary<string, Acc>(256);
+        private static readonly Dictionary<string, Acc> _jobs = new Dictionary<string, Acc>(64);
+        private static long _totalFrames;
+        private static int _lastFc = -1;
+
+        internal static void NoteFrame()
+        {
+            int fc = Time.frameCount;
+            if (fc != _lastFc) { _lastFc = fc; _totalFrames++; }
+        }
+
+        internal static void AddBucket(string key, long ticks, int items)
+        {
+            _buckets.TryGetValue(key, out var a);
+            a.Ticks += ticks;
+            a.Calls++;
+            a.Items += items;
+            _buckets[key] = a;
+        }
+
+        internal static void AddJob(string key, long ticks, int items)
+        {
+            _jobs.TryGetValue(key, out var a);
+            a.Ticks += ticks;
+            a.Calls++;
+            a.Items += items;
+            _jobs[key] = a;
+        }
+
+        internal static void Dump(string outPath)
+        {
+            double ticksToMs = 1000.0 / Stopwatch.Frequency;
+            double frames = Math.Max(1, _totalFrames);
+            var sb = new StringBuilder();
+            sb.AppendLine($"=== MANAGED HOTSPOTS OVER {_totalFrames} FRAMES ===");
+            sb.AppendLine("--- TOP 25 STATE MACHINE / SIM BUCKETS (ms/frame) ---");
+            var bList = new List<KeyValuePair<string, Acc>>(_buckets);
+            bList.Sort((x, y) => y.Value.Ticks.CompareTo(x.Value.Ticks));
+            for (int i = 0; i < Math.Min(25, bList.Count); i++)
+            {
+                var kv = bList[i];
+                double msPerFrame = (kv.Value.Ticks * ticksToMs) / frames;
+                double avgItems = kv.Value.Calls > 0 ? (double)kv.Value.Items / kv.Value.Calls : 0;
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                    "  {0,2}. {1,6:F2} ms/frame | {2,7} calls | {3,7:F0} avg items | {4}",
+                    i + 1, msPerFrame, kv.Value.Calls, avgItems, kv.Key));
+            }
+            sb.AppendLine("--- TOP 15 JOBMANAGER JOBS (ms/frame) ---");
+            var jList = new List<KeyValuePair<string, Acc>>(_jobs);
+            jList.Sort((x, y) => y.Value.Ticks.CompareTo(x.Value.Ticks));
+            for (int i = 0; i < Math.Min(15, jList.Count); i++)
+            {
+                var kv = jList[i];
+                double msPerFrame = (kv.Value.Ticks * ticksToMs) / frames;
+                double avgItems = kv.Value.Calls > 0 ? (double)kv.Value.Items / kv.Value.Calls : 0;
+                sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                    "  {0,2}. {1,6:F2} ms/frame | {2,7} calls | {3,7:F0} avg items | {4}",
+                    i + 1, msPerFrame, kv.Value.Calls, avgItems, kv.Key));
+            }
+            string text = sb.ToString();
+            if (!string.IsNullOrWhiteSpace(outPath))
+            {
+                try { File.WriteAllText(outPath, text, Encoding.UTF8); } catch { }
+            }
+            UnityEngine.Debug.Log(text);
+        }
+    }
+
+    [HarmonyPatch(typeof(StateMachineUpdater.BucketGroup), "AdvanceOneSubTick")]
+    internal static class BucketHotspotPatch
+    {
+        private static readonly AccessTools.FieldRef<StateMachineUpdater.BucketGroup, List<List<StateMachineUpdater.BaseUpdateBucket>>> BucketFrames =
+            AccessTools.FieldRefAccess<StateMachineUpdater.BucketGroup, List<List<StateMachineUpdater.BaseUpdateBucket>>>("bucketFrames");
+        private static readonly AccessTools.FieldRef<StateMachineUpdater.BucketGroup, int> NextUpdateIndex =
+            AccessTools.FieldRefAccess<StateMachineUpdater.BucketGroup, int>("nextUpdateIndex");
+
+        private static bool Prefix(StateMachineUpdater.BucketGroup __instance, float dt)
+        {
+            if (!BenchState.HotspotsEnabled)
+                return true;
+            if (SpeedControlScreen.Instance != null && SpeedControlScreen.Instance.IsPaused)
+                return true;
+
+            HotspotTracker.NoteFrame();
+            var frames = BucketFrames(__instance);
+            int idx = NextUpdateIndex(__instance);
+            var list = frames[idx];
+            string rate = __instance.updateRate.ToString();
+            for (int i = 0; i < list.Count; i++)
+            {
+                var b = list[i];
+                long t0 = Stopwatch.GetTimestamp();
+                b.Update(dt);
+                long dtTicks = Stopwatch.GetTimestamp() - t0;
+                HotspotTracker.AddBucket(rate + ":" + b.name, dtTicks, b.count);
+            }
+            NextUpdateIndex(__instance) = (idx + 1) % frames.Count;
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(JobManager), "Run")]
+    internal static class JobHotspotPatch
+    {
+        private static void Prefix(out long __state)
+        {
+            __state = BenchState.HotspotsEnabled ? Stopwatch.GetTimestamp() : 0;
+        }
+
+        private static void Postfix(IWorkItemCollection work_items, long __state)
+        {
+            if (!BenchState.HotspotsEnabled || __state == 0 || work_items == null)
+                return;
+            if (SpeedControlScreen.Instance != null && SpeedControlScreen.Instance.IsPaused)
+                return;
+            HotspotTracker.NoteFrame();
+            HotspotTracker.AddJob(work_items.GetType().FullName, Stopwatch.GetTimestamp() - __state, work_items.Count);
         }
     }
 }

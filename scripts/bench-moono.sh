@@ -41,6 +41,7 @@ HEIGHT=720
 FLOAT=0
 LIVE_STRESS=0
 PERF_MOD=0
+HOTSPOTS=0
 SIMDLL=""
 EXTRA_ARGS=()
 
@@ -58,6 +59,7 @@ while [ $# -gt 0 ]; do
     --float) FLOAT=1; shift ;;
     --live-stress) LIVE_STRESS=1; shift ;;
     --perf) PERF_MOD=1; shift ;;
+    --hotspots) HOTSPOTS=1; shift ;;
     --simdll) SIMDLL="$2"; shift 2 ;;
     --extra-arg) EXTRA_ARGS+=("$2"); shift 2 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
@@ -66,6 +68,10 @@ done
 
 [ -f "$SAVE_SRC" ] || { echo "save not found: $SAVE_SRC" >&2; exit 1; }
 [ -x "$MOONO_EXE" ] || { echo "OniMoono not found: $MOONO_EXE" >&2; exit 1; }
+if [ -n "$SIMDLL" ]; then
+  SIMDLL="$(readlink -f "$SIMDLL")"
+  [ -f "$SIMDLL" ] || { echo "SimDLL not found: $SIMDLL" >&2; exit 1; }
+fi
 
 if [ ! -f "$STUB" ]; then
   STUB="$("$ROOT/vendor/oni-moono/tools/SteamStub/build.sh" --dlc)"
@@ -186,6 +192,13 @@ if [ "$LIVE_STRESS" = "1" ]; then
   STRESS_ENV="BRUTAL_ONI_LIVE_STRESS=1"
 fi
 
+HOTSPOTS_ENV=""
+HOTSPOTS_FILE="$ROOT/benchmarks/raw/$NAME-hotspots.txt"
+if [ "$HOTSPOTS" = "1" ]; then
+  rm -f "$HOTSPOTS_FILE"
+  HOTSPOTS_ENV="BRUTAL_ONI_HOTSPOTS=1 BRUTAL_ONI_HOTSPOTS_OUT=$HOTSPOTS_FILE"
+fi
+
 WRAPPER="$RUN_DIR/launch.sh"
 cat > "$WRAPPER" <<EOF
 #!/usr/bin/env bash
@@ -193,6 +206,8 @@ unset SteamAppId SteamGameId STEAM_COMPAT_DATA_PATH SteamOverlayGameId
 env \
   ${TURBO_ENV} \
   ${STRESS_ENV} \
+  ${HOTSPOTS_ENV} \
+  SIMDLL_LOG_DIR="$RUN_DIR" \
   BRUTAL_ONI_AUTO_LOAD="$SAVE_DST" \
   BRUTAL_ONI_AUTO_SPEED="$SPEED" \
   BRUTAL_ONI_BENCH_WARMUP_SEC="$WARMUP" \
