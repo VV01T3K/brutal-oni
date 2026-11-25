@@ -151,3 +151,18 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - **@ 6× steady:** **`30.31 FPS`** (`frame avg 33.03 ms`, **`p95 44.97 ms`**), **`6.002×`** effective speed, `SimEveryTick` **`14.41 ms`**, `StepTheSim` **`6.11 ms/step`** (**4.09× faster** than stock `25.02 ms`).
   - **@ 6× `--live-stress` (camera pan/zoom + overlay cycling):** **`26.20 FPS`**, **`6.010×`** effective speed, `StepTheSim` **`6.92 ms/step`**, `BrainScheduler` **`3.06 ms`**.
   - **@ 10× ceiling:** **`7.903×`** effective speed (**peak `8.118×`** — broke 8× peak on a 14 MB, 9-planetoid Cycle 1126 megabase!).
+
+---
+
+## `OPT-0013` + `OPT-0014` + `OPT-0015` — Parallel `copy_sim_data_to_game` Textures, Single-Pass Multi-Region Emitters & PGO v2 (`SimDLL_Rust`)
+- **Subsystem:** Native Stage B serial emitters (`building_temperature.rs`, `element_chunk.rs`, `c2_physics/mod.rs`, `d3_rayon/pipeline.rs`), Stage `sim_to_game` (`sim_data_ops.rs`, `property_texture.rs`), and fresh PGO v2 (`llvm-profdata`)
+- **Patch:** [patches/simdll-rust-opt0006-0014.patch](../patches/simdll-rust-opt0006-0014.patch)
+- **Implementation:**
+  - `OPT-0013`: Hoisted `opaque_elem` absorption lookup and added `sun[col] <= 0.0` early-skip (~85% of underground cells) in `update_exposed_to_sun_property_texture`; added 1-byte `get_element_state_by_idx` fast-reject for ~95% non-liquid cells in `update_liquid_property_texture`; parallelized `update_flow_texture` concurrently with `update_exposed_to_sun_property_texture -> update_liquid_property_texture` on `d3_rayon::pool()`.
+  - `OPT-0014`: Added single-pass `update_building_heat_exchange_regions` and `update_element_chunks_regions` via `run_all_regions_emitters` (1 mutex acquisition + 1 full-registry scan per step instead of 11× across 11 regions).
+  - `OPT-0015`: Fresh PGO v2 training (`-C profile-generate` on `ice-city.sav` @ 6× → `llvm-profdata merge` → `-C target-cpu=native -C profile-use`).
+- **Verification:** All `c2_physics::` (209/209), `c_simulation::`, and `d3_rayon::` (24/24) Rust unit tests passed.
+- **Measured full combined stack (`OPT-0001..0015`, `ice-city.sav`, Cycle 1126, 9 planetoids, 1280×720 physical):**
+  - **@ 6× steady:** **`37.08 FPS`** (+22.3% vs `OPT-0012` `30.31 FPS`; `frame avg 26.97 ms`, **`p95 34.62 ms`**), **`6.000×`** locked (`5.992×–6.009×`), `SimEveryTick` **`9.69 ms/frame`** (**4.80× faster** than Moono Speed-3 baseline `46.47 ms`), `StepTheSim` **`4.40 ms/step`** (**5.69× faster** than stock `libSimDLL.so` `25.02 ms`).
+  - **@ 10× ceiling:** **`8.784×`** effective speed (**peak `8.902×`** — up from `7.903×` avg / `8.118×` peak!).
+  - **Native stages (`simdll_perf.log`):** `emitters` **5.52 → 4.37 ms/step (-20.8%)**, `sim_to_game` **7.25 → 6.54 ms/step (-9.8%)**, `update_data` avg **17.69 → 16.08 ms/step** (max **28.70 → 22.34 ms**).
