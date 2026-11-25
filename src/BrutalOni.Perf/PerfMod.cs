@@ -630,4 +630,37 @@ namespace BrutalOni.Perf
             }
         }
     }
+
+    // OPT-0025c: Throttle PickupableSensor.Update() to every 2nd brain tick at >3x speed ONLY
+    // when the Duplicant is already executing a non-idle chore. Idle/free Duplicants and <=3x
+    // stay 100% vanilla every tick; busy Duplicants retain vanilla 3x real-time interrupt latency
+    // because TurboSpeed scales DupeBrainGroup.InitialProbeCount proportionally above 3x.
+    [HarmonyPatch(typeof(PickupableSensor), "Update")]
+    internal static class PickupableSensorBusyThrottlePatch
+    {
+        private static readonly AccessTools.FieldRef<PickupableSensor, WorkerBase> FWorker =
+            AccessTools.FieldRefAccess<PickupableSensor, WorkerBase>("worker");
+        private static readonly HashSet<int> _skipNext = new HashSet<int>(64);
+
+        private static bool Prefix(PickupableSensor __instance)
+        {
+            if (Time.timeScale <= 3.01f)
+                return true;
+            var worker = FWorker(__instance);
+            if (worker == null)
+                return true;
+            var driver = worker.GetComponent<ChoreDriver>();
+            if (driver == null)
+                return true;
+            var chore = driver.GetCurrentChore();
+            if (chore == null || chore is IdleChore)
+                return true;
+
+            int id = worker.GetInstanceID();
+            if (_skipNext.Remove(id))
+                return false;
+            _skipNext.Add(id);
+            return true;
+        }
+    }
 }

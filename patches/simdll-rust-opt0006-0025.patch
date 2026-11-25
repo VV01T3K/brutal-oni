@@ -1,0 +1,1078 @@
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/b_elements/elements_table.rs w/simDLL_RS_Kit/simDLL_RS/src/b_elements/elements_table.rs
+index 617fd0c..f12482c 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/b_elements/elements_table.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/b_elements/elements_table.rs
+@@ -76,6 +76,7 @@ pub fn refresh_elements_snapshot() {
+ /// 安全性：快照 Box leak 永不释放 → 指针始终有效；Acquire/Release 保证发布可见；
+ /// 物理代码仅 sim 线程单线程执行，子步内同一快照稳定。
+ #[cfg(not(test))]
++#[inline(always)]
+ fn with_table<T>(f: impl FnOnce(&ElementsTable) -> T) -> T {
+     let ptr = ELEMENTS_SNAPSHOT.load(Ordering::Acquire);
+     if !ptr.is_null() {
+@@ -128,11 +129,38 @@ pub fn destroy_elements_table_pub() {
+ }
+ 
+ /// 查询元素状态（低 2 bits：0=Vacuum, 1=Gas, 2=Liquid, 3=Solid）。
++#[inline]
+ pub fn get_element_state_by_idx(elem_idx: u16) -> Option<u8> {
+     let idx = elem_idx as usize;
+     with_table(|table| table.state_data.get(idx).map(|s| s.state & 3))
+ }
+ 
++/// OPT-0010: Full 1-byte Element.state (preserves unstable bit 0x08 without copying 44B PostProcessData).
++#[inline]
++pub fn get_element_raw_state(elem_idx: u16) -> Option<u8> {
++    let idx = elem_idx as usize;
++    with_table(|table| table.state_data.get(idx).map(|s| s.state))
++}
++
++/// OPT-0010: Lightweight fast-path query for do_partial_melt (reads 2 fields by ref, avoids copying 164B Element).
++#[inline]
++pub fn get_element_partial_melt_info(elem_idx: u16) -> Option<(u8, f32)> {
++    let idx = elem_idx as usize;
++    with_table(|table| table.elements.get(idx).map(|e| (e.state, e.high_temp)))
++}
++
++/// OPT-0010: Lightweight fast-path query for do_partial_heat_transition (reads 3 fields by ref, avoids copying 3x 164B Element).
++#[inline]
++pub fn get_element_partial_heat_info(elem_idx: u16) -> Option<(u16, f32, f32)> {
++    let idx = elem_idx as usize;
++    with_table(|table| {
++        table
++            .elements
++            .get(idx)
++            .map(|e| (e.high_temp_transition_idx, e.high_temp, e.low_temp))
++    })
++}
++
+ /// 查询元素热导率（temperature.rs 用）。
+ pub fn get_element_conductivity(elem_idx: u16) -> Option<f32> {
+     let idx = elem_idx as usize;
+@@ -156,6 +184,7 @@ pub fn get_element_default_temperature(elem_idx: u16) -> Option<f32> {
+ }
+ 
+ /// 一次性读取 ElementTemperatureData（避免多次加锁）。
++#[inline]
+ pub fn get_element_temperature_data(elem_idx: u16) -> Option<ElementTemperatureData> {
+     let idx = elem_idx as usize;
+     with_table(|table| table.temperature_data.get(idx).copied())
+@@ -164,6 +193,7 @@ pub fn get_element_temperature_data(elem_idx: u16) -> Option<ElementTemperatureD
+ /// 按索引读取元素 id（hash），用于 BeginSave 写存档。
+ /// 对照源码 01_sim_api.c L67-68: `*(undefined4 *)(uVar14 * 0xa4 + gElements._8_8_)`
+ /// 即 gElements[idx].id。
++#[inline]
+ pub fn get_element_id_by_idx(elem_idx: u16) -> Option<i32> {
+     let idx = elem_idx as usize;
+     with_table(|table| table.elements.get(idx).map(|e| e.id))
+@@ -171,6 +201,7 @@ pub fn get_element_id_by_idx(elem_idx: u16) -> Option<i32> {
+ 
+ /// 查询元素液体数据（gElementLiquidData，24B）。
+ /// 对照源码 00_types_reference.c L8802-8809。
++#[inline]
+ pub fn get_element_liquid_data(elem_idx: u16) -> Option<ElementLiquidData> {
+     let idx = elem_idx as usize;
+     with_table(|table| table.liquid_data.get(idx).copied())
+@@ -178,6 +209,7 @@ pub fn get_element_liquid_data(elem_idx: u16) -> Option<ElementLiquidData> {
+ 
+ /// 查询元素压力数据（gElementPressureData，8B）。
+ /// 对照源码 00_types_reference.c L5474-5477。
++#[inline]
+ pub fn get_element_pressure_data(elem_idx: u16) -> Option<ElementPressureData> {
+     let idx = elem_idx as usize;
+     with_table(|table| table.pressure_data.get(idx).copied())
+@@ -185,6 +217,7 @@ pub fn get_element_pressure_data(elem_idx: u16) -> Option<ElementPressureData> {
+ 
+ /// 查询元素属性纹理数据（gElementPropertyTextureData，36B）。
+ /// 对照源码 00_types_reference.c L9598-9604。
++#[inline]
+ pub fn get_element_property_texture_data(elem_idx: u16) -> Option<ElementPropertyTextureData> {
+     let idx = elem_idx as usize;
+     with_table(|table| table.property_texture_data.get(idx).copied())
+@@ -196,6 +229,7 @@ pub fn get_element_property_texture_data(elem_idx: u16) -> Option<ElementPropert
+ /// - state：state & 3 判定真空/气体/液体/固体
+ /// - molar_mass：密度分层（重的下沉）
+ /// - max_mass / off_gas_percentage / sublimate_*：液体过压与升华路径
++#[inline]
+ pub fn get_element_post_process_data(elem_idx: u16) -> Option<ElementPostProcessData> {
+     let idx = elem_idx as usize;
+     with_table(|table| table.post_process_data.get(idx).copied())
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/gas_flow.rs w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/gas_flow.rs
+index cc9c33f..f09e93e 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/gas_flow.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/gas_flow.rs
+@@ -60,37 +60,31 @@ pub(crate) fn run_gas_pressure_task(
+ 
+             let (src_elem, src_state, src_pd) = {
+                 let cells = unsafe { &*sim.cells.ptr };
++                let updated = unsafe { &*sim.updated_cells.ptr };
+                 let e = cells.element_idx.get(src);
++                // OPT-0010 + OPT-0025a: 1-byte state + properties/snapshot fast-reject BEFORE copying pressure_data.
++                let s = match elements_table::get_element_state_by_idx(e) {
++                    Some(s) if s < 2 => s,
++                    _ => continue,
++                };
++                if cells.properties.get(src) & 1 != 0 {
++                    continue;
++                }
++                if updated.element_idx.get(src) != e {
++                    continue;
++                }
+                 let pd = match elements_table::get_element_pressure_data(e) {
+                     Some(pd) => pd,
+                     None => continue,
+                 };
+-                let s = pd.state & 3;
+-                if s >= 2 {
+-                    continue; // 只处理真空(0)/气体(1)
+-                }
+-                // T6（#21）：原此处还读了 cells.mass.get(src) 但 `let _ = src_mass`
+-                // 未使用——已删（原版 UpdatePressure 内部重读，调用方不用）。
+                 (e, s, pd)
+             };
+ 
+-            // 源格可渗透 + 快照一致（原版 L144604-144605）
+-            {
+-                let cells = unsafe { &*sim.cells.ptr };
+-                let updated = unsafe { &*sim.updated_cells.ptr };
+-                if cells.properties.get(src) & 1 != 0 {
+-                    continue;
+-                }
+-                if updated.element_idx.get(src) != src_elem {
+-                    continue;
+-                }
+-            }
+-
+             // —— 水平方向（+iterateDirection）——
+             let nx = x + iterate_dir;
+             if (1..=w - 2).contains(&nx) {
+                 let dst = (y * w + nx) as usize;
+-                if let Some((dst_elem, dst_pd)) = gas_pair_ok(sim, src, dst, src_elem, src_state) {
++                if let Some((dst_elem, dst_pd)) = gas_pair_ok(sim, src, dst, src_elem, src_state, &src_pd) {
+                     let f = crate::c2_physics::liquid_flow::update_pressure_with(
+                         sim, src, dst, src_elem, dst_elem, &src_pd, &dst_pd,
+                     );
+@@ -112,7 +106,7 @@ pub(crate) fn run_gas_pressure_task(
+             // —— 垂直方向（+width，上方）——
+             if y + 1 <= y_max {
+                 let dst = src + w as usize;
+-                if let Some((dst_elem, dst_pd)) = gas_pair_ok(sim, src, dst, src_elem, src_state) {
++                if let Some((dst_elem, dst_pd)) = gas_pair_ok(sim, src, dst, src_elem, src_state, &src_pd) {
+                     let f = crate::c2_physics::liquid_flow::update_pressure_with(
+                         sim, src, dst, src_elem, dst_elem, &src_pd, &dst_pd,
+                     );
+@@ -133,27 +127,21 @@ pub(crate) fn run_gas_pressure_task(
+             // —— 对角方向（+width + iterateDirection，右上方）——
+             if y + 1 <= y_max && (1..=w - 2).contains(&nx) {
+                 let dst = (src as i32 + w + iterate_dir) as usize;
+-                // 角落检查（原版 L144688-144689）：水平/垂直直线邻居 state OR == 3 时
+-                // 阻止气体穿"L"形砖块斜角扩散。
+-                let h_neighbor = (y * w + nx) as usize;
+-                let v_neighbor = (dst as i32 - iterate_dir) as usize;
+-                let corner_blocked = {
+-                    let cells = unsafe { &*sim.cells.ptr };
+-                    let hs = elements_table::get_element_pressure_data(cells.element_idx.get(h_neighbor))
+-                        .map(|pd| pd.state & 3)
+-                        .unwrap_or(3);
+-                    let vs = elements_table::get_element_pressure_data(cells.element_idx.get(v_neighbor))
+-                        .map(|pd| pd.state & 3)
+-                        .unwrap_or(3);
+-                    ((hs | vs) & 3) == 3
+-                };
+-                if !corner_blocked {
+-                    if let Some((dst_elem, dst_pd)) =
+-                        gas_pair_ok(sim, src, dst, src_elem, src_state)
+-                    {
+-                        // 2026-08-10 审查修正：原版 L144706-144713 对角 pair **只调用
+-                        // UpdatePressure、不写 flow**（flow 纹理仅由水平/垂直 pair 记账）。
+-                        // 此前多写 z/w → 对角扩散被计入垂直 flow，气体纹理方向感异常。
++                // OPT-0010: check gas_pair_ok BEFORE corner_blocked (avoids 2 extra element lookups on vacuum-vacuum / solid dst).
++                if let Some((dst_elem, dst_pd)) =
++                    gas_pair_ok(sim, src, dst, src_elem, src_state, &src_pd)
++                {
++                    let h_neighbor = (y * w + nx) as usize;
++                    let v_neighbor = (dst as i32 - iterate_dir) as usize;
++                    let corner_blocked = {
++                        let cells = unsafe { &*sim.cells.ptr };
++                        let hs = elements_table::get_element_state_by_idx(cells.element_idx.get(h_neighbor))
++                            .unwrap_or(3);
++                        let vs = elements_table::get_element_state_by_idx(cells.element_idx.get(v_neighbor))
++                            .unwrap_or(3);
++                        ((hs | vs) & 3) == 3
++                    };
++                    if !corner_blocked {
+                         let _ = crate::c2_physics::liquid_flow::update_pressure_with(
+                             sim, src, dst, src_elem, dst_elem, &src_pd, &dst_pd,
+                         );
+@@ -167,39 +155,47 @@ pub(crate) fn run_gas_pressure_task(
+ /// 气体对检查（同元素压力均衡的邻格条件，原版 L144610-144630 等）：
+ /// 邻格可渗透、快照一致、state<2、非真空-真空、非"异元素同状态"。
+ /// #18 查表复用：通过时返回 (dst_elem, dst_pd) 供 update_pressure_with 免重查。
++#[inline(always)]
+ fn gas_pair_ok(
+     sim: &SimData,
+-    src: usize,
++    _src: usize,
+     dst: usize,
+     src_elem: u16,
+     src_state: u8,
++    src_pd: &crate::b_elements::element::ElementPressureData,
+ ) -> Option<(u16, crate::b_elements::element::ElementPressureData)> {
+     let cells = unsafe { &*sim.cells.ptr };
+-    let updated = unsafe { &*sim.updated_cells.ptr };
+     if dst >= cells.element_idx.len() {
+         return None;
+     }
+     let dst_elem = cells.element_idx.get(dst);
+-    let dst_pd = match elements_table::get_element_pressure_data(dst_elem) {
+-        Some(pd) => pd,
+-        None => return None,
+-    };
+-    let dst_state = dst_pd.state & 3;
++    // OPT-0025a: 1-instruction vacuum-vacuum fast-reject (no table lookup, no properties/updated reads).
++    if dst_elem == src_elem {
++        if src_state == 0 {
++            return None;
++        }
++        if cells.properties.get(dst) & 1 != 0 {
++            return None;
++        }
++        let updated = unsafe { &*sim.updated_cells.ptr };
++        if updated.element_idx.get(dst) != dst_elem {
++            return None;
++        }
++        return Some((dst_elem, *src_pd));
++    }
++    // Different element: 1-byte state fast-reject before copying pressure_data.
++    let dst_state = elements_table::get_element_state_by_idx(dst_elem)?;
++    if dst_state >= 2 || dst_state == src_state {
++        return None;
++    }
+     if cells.properties.get(dst) & 1 != 0 {
+         return None;
+     }
++    let updated = unsafe { &*sim.updated_cells.ptr };
+     if updated.element_idx.get(dst) != dst_elem {
+         return None;
+     }
+-    if dst_state >= 2 {
+-        return None;
+-    }
+-    if src_state == 0 && dst_state == 0 {
+-        return None; // 真空-真空：flow=0
+-    }
+-    if src_elem != dst_elem && dst_state == src_state {
+-        return None; // 异元素同状态由异元素置换处理
+-    }
++    let dst_pd = elements_table::get_element_pressure_data(dst_elem)?;
+     Some((dst_elem, dst_pd))
+ }
+ 
+@@ -240,9 +236,10 @@ pub(crate) fn run_gas_displacement_task(
+             let src_elem = {
+                 let cells = unsafe { &*sim.cells.ptr };
+                 let e = cells.element_idx.get(src);
+-                match elements_table::get_element_pressure_data(e) {
+-                    Some(pd) if (pd.state & 3) == 1 => e,
+-                    _ => continue,
++                if elements_table::get_element_state_by_idx(e) == Some(1) {
++                    e
++                } else {
++                    continue;
+                 }
+             };
+             for &(dst_off, beyond_off) in &dirs {
+@@ -250,18 +247,15 @@ pub(crate) fn run_gas_displacement_task(
+                 let beyond = (src as i32 + beyond_off) as usize;
+                 // 调用方预检查（全部从 cells 读，原版 L144779-144791）：
+                 let cells = unsafe { &*sim.cells.ptr };
+-                if dst >= cells.element_idx.len() || beyond >= cells.element_idx.len() {
++                let clen = cells.element_idx.len();
++                if dst >= clen || beyond >= clen {
+                     continue;
+                 }
+                 let dst_elem = cells.element_idx.get(dst);
+                 if dst_elem == src_elem {
+                     continue; // 同元素由同元素压力处理
+                 }
+-                let dst_state = match elements_table::get_element_pressure_data(dst_elem) {
+-                    Some(pd) => pd.state & 3,
+-                    None => continue,
+-                };
+-                if dst_state != 1 {
++                if elements_table::get_element_state_by_idx(dst_elem) != Some(1) {
+                     continue; // dst 必须是气体
+                 }
+                 if cells.properties.get(dst) & 1 != 0 {
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/liquid_flow.rs w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/liquid_flow.rs
+index efeef57..163732b 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/liquid_flow.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/liquid_flow.rs
+@@ -81,13 +81,17 @@ pub(crate) fn update_liquid_loop(
+             }
+             let idx = row * width + col;
+             let cells = unsafe { &*sim.cells.ptr };
++            // OPT-0009: skip zero-mass/vacuum cells before touching the element table.
++            if cells.mass.get(idx) <= 0.0 {
++                continue;
++            }
+             let e = cells.element_idx.get(idx);
+             // 原版 L42423：state&3==2 且 mass>0 才调 UpdateLiquid
+             let is_liquid = match elements_table::get_element_liquid_data(e) {
+                 Some(d) => (d.state & 3) == 2,
+                 None => false,
+             };
+-            if is_liquid && cells.mass.get(idx) > 0.0 {
++            if is_liquid {
+                 update_liquid(sim, idx);
+             }
+         }
+@@ -107,12 +111,47 @@ pub(crate) fn post_process_loop(
+     if width < 3 || height < 3 || sim.cells.ptr.is_null() || sim.updated_cells.ptr.is_null() {
+         return;
+     }
+-    for row in bounds.min_y..bounds.max_y {
+-    for col in bounds.min_x..bounds.max_x {
+-            if row >= height - 1 || col >= width - 1 {
+-                continue;
++    let max_row = bounds.max_y.min(height - 1);
++    let max_col = bounds.max_x.min(width - 1);
++    let updated_len = unsafe { (*sim.updated_cells.ptr).element_idx.len() };
++    let total = width * height;
++    for row in bounds.min_y..max_row {
++        let row_off = row * width;
++        for col in bounds.min_x..max_col {
++            let idx = row_off + col;
++            // OPT-0009 + OPT-0010: 1-byte raw_state fast-skip for stable solids (~60% of map)
++            // and vacuum cells with no solid neighbors (cannot sublimate, zero RNG consumption).
++            if idx >= width && idx < updated_len {
++                let updated = unsafe { &*sim.updated_cells.ptr };
++                let elem = updated.element_idx.get(idx);
++                if let Some(raw_state) = elements_table::get_element_raw_state(elem) {
++                    let s3 = raw_state & 3;
++                    if s3 == 3 {
++                        if (raw_state & 0xb) != 0xb {
++                            continue;
++                        }
++                    } else if s3 == 0 {
++                        if (updated.properties.get(idx) & 1) != 0 {
++                            continue;
++                        }
++                        let mut has_solid_nb = false;
++                        for nb in [idx + width, idx + 1, idx.wrapping_sub(1), idx - width] {
++                            if nb < total && nb < updated_len {
++                                if let Some(ns) = elements_table::get_element_state_by_idx(updated.element_idx.get(nb)) {
++                                    if ns == 3 {
++                                        has_solid_nb = true;
++                                        break;
++                                    }
++                                }
++                            }
++                        }
++                        if !has_solid_nb {
++                            continue;
++                        }
++                    }
++                }
+             }
+-            post_process_cell(sim, row * width + col);
++            post_process_cell(sim, idx);
+         }
+     }
+ }
+@@ -1496,13 +1535,17 @@ fn do_sublimation(sim: &mut SimData, cell: usize) {
+     if entry_mass >= 1.8 {
+         return;
+     }
+-    // 入口快照（L148650 sVar4 读一次；param_4->state 用入口 ppd）
++    // 入口快照（L148650 sVar4 读一次；param_4->state 用入口 state）
++    // OPT-0021: Use 1-byte state_data instead of copying 44B PostProcessData on entry and non-solid neighbors.
+     let (entry_elem, entry_state) = {
+         let updated = unsafe { &*sim.updated_cells.ptr };
+         let elem = updated.element_idx.get(cell);
+-        match elements_table::get_element_post_process_data(elem) {
+-            Some(p) => (elem, p.state & 3),
+-            None => return,
++        match elements_table::get_element_state_by_idx(elem) {
++            Some(s) => (elem, s),
++            None => match elements_table::get_element_post_process_data(elem) {
++                Some(p) => (elem, p.state & 3),
++                None => return,
++            },
+         }
+     };
+     let mut bvar16 = false;
+@@ -1523,7 +1566,13 @@ fn do_sublimation(sim: &mut SimData, cell: usize) {
+             if nb >= updated.element_idx.len() {
+                 continue;
+             }
+-            match elements_table::get_element_post_process_data(updated.element_idx.get(nb)) {
++            let nb_elem = updated.element_idx.get(nb);
++            if let Some(s) = elements_table::get_element_state_by_idx(nb_elem) {
++                if s != 3 {
++                    continue;
++                }
++            }
++            match elements_table::get_element_post_process_data(nb_elem) {
+                 Some(p) => p,
+                 None => continue,
+             }
+@@ -2044,32 +2093,40 @@ pub fn do_density_displacement(sim: &mut SimData, cell: usize, param_5: f32) ->
+         let updated = unsafe { &*sim.updated_cells.ptr };
+         (updated.element_idx.get(cell), updated.element_idx.get(below))
+     };
+-    // 原版 L1781-1785：param_4->state != 下方格元素 Element.state → false。
+-    // ppd.state 与 Element.state 同源（03_elements.c L296），故两格都用 ppd.state 比较。
+-    let (cell_ppd, below_ppd) = match (
+-        elements_table::get_element_post_process_data(cell_elem),
+-        elements_table::get_element_post_process_data(below_elem),
+-    ) {
+-        (Some(a), Some(b)) => (a, b),
+-        _ => return false,
++    // OPT-0025b: 1-byte raw_state equality check + 99% RNG gate BEFORE copying two 44B ElementPostProcessData structs.
++    let cell_raw_state = match elements_table::get_element_raw_state(cell_elem) {
++        Some(s) => s,
++        None => return false,
+     };
+-    if cell_ppd.state != below_ppd.state {
+-        return false;
++    if cell_elem != below_elem {
++        let below_raw_state = match elements_table::get_element_raw_state(below_elem) {
++            Some(s) => s,
++            None => return false,
++        };
++        if cell_raw_state != below_raw_state {
++            return false;
++        }
+     }
+     // 原版 L1786-1789：随机门
+     if next_random(sim) <= param_5 {
+         return false;
+     }
+-    // 原版 L1791-1797：当前格更重 → 交换下沉
+-    if below_ppd.molar_mass <= cell_ppd.molar_mass && cell_ppd.molar_mass != below_ppd.molar_mass {
+-        let updated = unsafe { &mut *sim.updated_cells.ptr };
+-        swap_cells(updated, cell, below);
+-        push_substance_change(sim, cell);
+-        push_substance_change(sim, below);
+-        return true;
+-    }
+-    // —— 同元素分支（原版 L1798-1833）——
++    // 原版 L1791-1797：当前格更重 → 交换下沉（仅在 1% 通过随机门后读取 molar_mass）
+     if cell_elem != below_elem {
++        let (cell_ppd, below_ppd) = match (
++            elements_table::get_element_post_process_data(cell_elem),
++            elements_table::get_element_post_process_data(below_elem),
++        ) {
++            (Some(a), Some(b)) => (a, b),
++            _ => return false,
++        };
++        if below_ppd.molar_mass <= cell_ppd.molar_mass && cell_ppd.molar_mass != below_ppd.molar_mass {
++            let updated = unsafe { &mut *sim.updated_cells.ptr };
++            swap_cells(updated, cell, below);
++            push_substance_change(sim, cell);
++            push_substance_change(sim, below);
++            return true;
++        }
+         return false;
+     }
+     let (mass_below, mass_cell, temp_below, temp_cell) = {
+@@ -2081,15 +2138,10 @@ pub fn do_density_displacement(sim: &mut SimData, cell: usize, param_5: f32) ->
+             updated.temperature.get(cell),
+         )
+     };
+-    // 原版分支 B（SimDLL_Source.c L147862-147900，CellSOA 布局 L11008-11020：
+-    // 0x28=temperature、0x48=mass）：唯一门控 = **temp[below] > temp[cell]**
+-    // （下方更暖才处理），**无 mass 门控**。气体 → 交换（暖上升）；液体 → 合并温度。
+-    // 2026-08-04 审查纠正：基线自带的是 mass 检查（多余，误读 0x28/0x48），
+-    // 温度检查才是原版语义——此前一度误删温度检查，已恢复。
+     if temp_below <= temp_cell {
+         return false;
+     }
+-    if (cell_ppd.state & 3) != 2 {
++    if (cell_raw_state & 3) != 2 {
+         // 原版 L1812-1815：非液体（气体）→ 直接交换
+         let updated = unsafe { &mut *sim.updated_cells.ptr };
+         swap_cells(updated, cell, below);
+@@ -3191,13 +3243,9 @@ pub fn post_process_cell(sim: &mut SimData, cell: usize) {
+                     }
+                     let updated = unsafe { &*sim.updated_cells.ptr };
+                     if updated.mass.get(cand) >= 1.0 {
+-                        if let Some(ppd2) =
+-                            elements_table::get_element_post_process_data(updated.element_idx.get(cand))
+-                        {
+-                            if (ppd2.state & 3) == 1 {
+-                                squeezed = true;
+-                                break;
+-                            }
++                        if elements_table::get_element_state_by_idx(updated.element_idx.get(cand)) == Some(1) {
++                            squeezed = true;
++                            break;
+                         }
+                     }
+                 }
+@@ -3256,9 +3304,7 @@ pub fn post_process_cell(sim: &mut SimData, cell: usize) {
+                         continue; // 原版 L2497-2498：0.5 < random
+                     }
+                     let cand_elem = updated.element_idx.get(cand);
+-                    let cand_ppd = elements_table::get_element_post_process_data(cand_elem);
+-                    let is_gas = matches!(cand_ppd, Some(p) if (p.state & 3) == 1);
+-                    if !is_gas {
++                    if elements_table::get_element_state_by_idx(cand_elem) != Some(1) {
+                         continue;
+                     }
+                     // 原版 L2506-2510 标志位 [false,false,true]（L149459 CONCAT13 0x10000）：
+@@ -3266,7 +3312,7 @@ pub fn post_process_cell(sim: &mut SimData, cell: usize) {
+                     // 防止 O2 与下方更重 CO2 交换（CO2 上浮）；水平候选不受约束。
+                     // 2026-08-04 修正：此前误挂在 idx==0（水平候选），导致分层失效。
+                     if idx == 2 {
+-                        if let Some(cp) = cand_ppd {
++                        if let Some(cp) = elements_table::get_element_post_process_data(cand_elem) {
+                             if ppd.molar_mass <= cp.molar_mass {
+                                 continue;
+                             }
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/mod.rs w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/mod.rs
+index a70526c..aab38f8 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/mod.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/mod.rs
+@@ -167,6 +167,49 @@ pub(crate) fn run_region_emitters(
+     });
+ }
+ 
++/// OPT-0014: Single-pass Stage B across all active regions (avoids N_regions x full-registry scans
++/// for element_chunks and building_heat_exchange).
++pub(crate) fn run_all_regions_emitters(
++    sim_data: &mut SimData,
++    bounds_list: &[crate::d1_activity::RegionBounds],
++) {
++    if bounds_list.is_empty() {
++        return;
++    }
++    crate::sim_stage_timed!(crate::a_framework::stage_profiler::STAGE_EMITTERS, {
++        crate::c_simulation::frame_processor::process_element_consumers_regions(sim_data, bounds_list);
++        for &bounds in bounds_list {
++            if bounds.is_empty() {
++                continue;
++            }
++            crate::c_simulation::element_emitter::update_element_emitters(
++                sim_data,
++                0.2,
++                sim_data.width,
++                bounds,
++            );
++            crate::c_simulation::radiation_emitter::update_radiation_emitters_global(sim_data, 0.2, bounds);
++        }
++        crate::c_simulation::element_chunk::update_element_chunks_regions(
++            sim_data,
++            0.2,
++            sim_data.width,
++            bounds_list,
++        );
++        crate::c_simulation::building_temperature::update_building_heat_exchange_regions(
++            sim_data,
++            bounds_list,
++        );
++        for &bounds in bounds_list {
++            if bounds.is_empty() {
++                continue;
++            }
++            crate::c_simulation::building_to_building::update_building_to_building(sim_data, 0.2, bounds);
++            crate::c_simulation::disease_component::update_disease_emitters(sim_data, 0.2, bounds);
++        }
++    });
++}
++
+ /// 阶段 C：区域收尾（太空真空 → PostProcess → 病菌生长）。
+ pub(crate) fn run_region_physics_c(
+     sim_data: &mut SimData,
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/property_texture.rs w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/property_texture.rs
+index 647dc71..48f16b1 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/property_texture.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/property_texture.rs
+@@ -54,6 +54,12 @@ pub fn update_exposed_to_sun_property_texture(sim: &SimData, game: &mut GameData
+         return;
+     }
+     let opaque_elem = elements_table::get_element_index_pub(OPAQUE_ELEMENT_HASH);
++    // OPT-0013: Hoist opaque absorption lookup once before world/row/col loops.
++    let (opaque_mscale, opaque_factor) =
++        match elements_table::get_element_light_absorption_data(opaque_elem) {
++            Some(d) => (d.mass_scale, d.factor),
++            None => (0.0, 0.0),
++        };
+     let game_total = game_w * game_h;
+     unsafe {
+         let updated = &*sim.updated_cells.ptr;
+@@ -96,6 +102,15 @@ pub fn update_exposed_to_sun_property_texture(sim: &SimData, game: &mut GameData
+                     if cell >= updated.element_idx.len() || cell >= updated.mass.len() {
+                         continue;
+                     }
++                    // OPT-0013: Once a column's sunlight hits 0.0, it stays 0.0 for all rows below.
++                    let cur_sun = sun[col];
++                    if cur_sun <= 0.0 {
++                        let g = (r - 1) * game_w + w_x + col;
++                        if g < game_total {
++                            exposed[g] = 0;
++                        }
++                        continue;
++                    }
+                     let props = updated.properties.get(cell);
+                     // 原版 L102：lVar17 = (offset_y+row+2)*width + offset_x+1 = 当前格 + width = **上方格**。
+                     // 吸光计算读取的是上方格的元素与质量（L133/L163/L176），不是本格。
+@@ -103,11 +118,7 @@ pub fn update_exposed_to_sun_property_texture(sim: &SimData, game: &mut GameData
+                     let mut f22: f32;
+                     if props & 0x30 == 0x30 {
+                         // 不透明/密封格（原版 L118-147）：用不透明元素的吸光数据（massScale + factor）
+-                        let (mscale, factor) =
+-                            match elements_table::get_element_light_absorption_data(opaque_elem) {
+-                                Some(d) => (d.mass_scale, d.factor),
+-                                None => (0.0, 0.0),
+-                            };
++                        let (mscale, factor) = (opaque_mscale, opaque_factor);
+                         // 原版 L133-137：fVar22 = massScale × mass[上方格]，>= 1.0 → 1.0
+                         let mut absorb = mscale * updated.mass.get(above_cell);
+                         // 2026-08-04 防御：INFINITY×0 = NaN 时按"无遮挡"处理（真空不挡光）
+@@ -118,7 +129,7 @@ pub fn update_exposed_to_sun_property_texture(sim: &SimData, game: &mut GameData
+                             absorb = 1.0;
+                         }
+                         // 原版 L142-147：f22 = sun - absorb × factor，<= 0 → 0
+-                        f22 = sun[col] - absorb * factor;
++                        f22 = cur_sun - absorb * factor;
+                         if f22 <= 0.0 {
+                             f22 = 0.0;
+                         }
+@@ -141,7 +152,7 @@ pub fn update_exposed_to_sun_property_texture(sim: &SimData, game: &mut GameData
+                             absorb = 1.0;
+                         }
+                         // 原版 L185-189：f22 = sun - absorb × factor[下方元素]，<= 0 → 0
+-                        f22 = sun[col] - absorb * factor;
++                        f22 = cur_sun - absorb * factor;
+                         if f22 <= 0.0 {
+                             f22 = 0.0;
+                         }
+@@ -401,8 +412,9 @@ pub fn update_liquid_property_texture(sim: &SimData, game: &mut GameData) {
+                 let mut liquid_data_val = 0u32;
+                 let mut material_val = 0u32;
+ 
+-                // 原版 L390：液体判定（state & 3 == 2）只决定是否做颜色插值计算；
+-                // 是否写入与判定无关——L580-583 对每个内部格无条件写三纹理。
++                // OPT-0013: 1-byte state fast-reject for ~95% non-liquid cells before copying 36B PropertyTextureData.
++                let is_liquid_fast = elements_table::get_element_state_by_idx(elem) == Some(2);
++                if is_liquid_fast {
+                 if let Some(ptd) = elements_table::get_element_property_texture_data(elem) {
+                     // 元素表缺失（原版 goto invalid 崩溃，不可达）安全跳过计算，仍写 0
+                     if (ptd.state & 3) == 2 {
+@@ -411,9 +423,7 @@ pub fn update_liquid_property_texture(sim: &SimData, game: &mut GameData) {
+                         // 否则 alpha=1.0（不透明）
+                         let below_elem = updated.element_idx.get(below);
+                         let below_state =
+-                            elements_table::get_element_property_texture_data(below_elem)
+-                                .map(|d| d.state & 3)
+-                                .unwrap_or(0);
++                            elements_table::get_element_state_by_idx(below_elem).unwrap_or(0);
+                         let f_var35 = if below_state < 2 && (cells.properties.get(below) & 2) == 0 {
+                             // 液面格（上方为气体/真空）：alpha = 质量/1000（原版 L397 powf）
+                             liquid_mass_ratio(updated.mass.get(s))
+@@ -485,6 +495,7 @@ pub fn update_liquid_property_texture(sim: &SimData, game: &mut GameData) {
+                         material_val = ptd.material_properties & 0xff00000f;
+                     }
+                 }
++                }
+ 
+                 // 原版 L580-583：对每个内部格无条件写三纹理；非液体格写 0。
+                 // 若不写，GameData 缓冲跨帧持久会残留旧颜色/旧 material（鬼影），
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/temperature.rs w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/temperature.rs
+index 0cb99a3..f815f86 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c2_physics/temperature.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/temperature.rs
+@@ -136,6 +136,19 @@ pub(crate) fn do_partial_heat_transition(sim: &mut SimData, cell: usize, neighbo
+     }
+     let cell_elem = updated.element_idx.get(cell);
+     let neigh_elem = updated.element_idx.get(neighbor);
++    // OPT-0010: Fast-reject on lightweight temperature_data before copying 3x 164B Element structs.
++    let Some((fast_target, fast_cell_high, _)) = crate::b_elements::elements_table::get_element_partial_heat_info(cell_elem) else {
++        return false;
++    };
++    if fast_target == INVALID_ELEMENT_INDEX {
++        return false;
++    }
++    let cell_temp = updated.temperature.get(cell);
++    let neigh_temp = updated.temperature.get(neighbor);
++    let fast_f22 = fast_cell_high + 3.0;
++    if neigh_temp <= fast_f22 || fast_cell_high - 3.0 <= cell_temp {
++        return false;
++    }
+     let (Some(cell_el), Some(neigh_el)) = (
+         get_element_by_idx(cell_elem),
+         get_element_by_idx(neigh_elem),
+@@ -287,6 +300,7 @@ pub(crate) fn do_partial_heat_transition(sim: &mut SimData, cell: usize, neighbo
+ /// DoPartialMelt — 部分熔化（原版 04_temperature.c L2471-2662）。
+ /// 极热气体格把相邻固体 5kg 熔为液滴（SpawnFallingLiquid，温度=固体熔点+3）；
+ /// 液滴失败则气体格就地转为熔融液体；固体格扣质量/病菌，扣尽则 Evaporate。
++#[inline]
+ pub(crate) fn do_partial_melt(sim: &mut SimData, cell: usize, neighbor: usize) -> bool {
+     let width = sim.width as usize;
+     let total = width * sim.height as usize;
+@@ -297,8 +311,27 @@ pub(crate) fn do_partial_melt(sim: &mut SimData, cell: usize, neighbor: usize) -
+         return false;
+     }
+     let updated = unsafe { &*sim.updated_cells.ptr };
+-    let cell_elem = updated.element_idx.get(cell);
++    // OPT-0010: Fast-reject cheap cell fields + 8B melt info before copying 2x 164B Element structs.
++    let mass_neigh = updated.mass.get(neighbor);
++    if mass_neigh <= 5.0 {
++        return false;
++    }
++    if updated.properties.get(neighbor) & 0x48 != 0 {
++        return false;
++    }
+     let neigh_elem = updated.element_idx.get(neighbor);
++    let Some((neigh_state, neigh_high_temp)) = crate::b_elements::elements_table::get_element_partial_melt_info(neigh_elem) else {
++        return false;
++    };
++    if (neigh_state & 3) != 3 {
++        return false;
++    }
++    let cell_temp = updated.temperature.get(cell);
++    let neigh_temp = updated.temperature.get(neighbor);
++    if cell_temp <= neigh_high_temp + 3.0 || neigh_high_temp - 3.0 <= neigh_temp {
++        return false;
++    }
++    let cell_elem = updated.element_idx.get(cell);
+     let (Some(cell_el), Some(neigh_el)) = (
+         get_element_by_idx(cell_elem),
+         get_element_by_idx(neigh_elem),
+@@ -309,17 +342,6 @@ pub(crate) fn do_partial_melt(sim: &mut SimData, cell: usize, neighbor: usize) -
+     if (cell_el.state & 3) > 1 || (neigh_el.state & 3) != 3 {
+         return false;
+     }
+-    // 原版 L2500-2502：neighbor 质量 > 5.0
+-    let mass_neigh = updated.mass.get(neighbor);
+-    if mass_neigh <= 5.0 {
+-        return false;
+-    }
+-    // 原版 L2503-2506：neighbor props & 0x48 == 0
+-    if updated.properties.get(neighbor) & 0x48 != 0 {
+-        return false;
+-    }
+-    let cell_temp = updated.temperature.get(cell);
+-    let neigh_temp = updated.temperature.get(neighbor);
+     let f19 = neigh_el.high_temp + 3.0;
+     // 原版 L2510-2514：cell_temp > neigh_high+3；neigh_temp < neigh_high−3
+     if cell_temp <= f19 {
+@@ -910,56 +932,51 @@ pub(crate) fn run_temperature_band(
+                 continue;
+             }
+             let cell = row * w + col;
++            // OPT-0006: exact vacuum/zero-mass fast-skip (no backwall exchange, no neighbor TC, no state transition).
++            let self_mass = {
++                let c = unsafe { &*sim.cells.ptr };
++                if cell < c.mass.len() { c.mass.get(cell) } else { 0.0 }
++            };
++            if self_mass <= 0.0 {
++                continue;
++            }
+             // 1. 背墙换热（cells.mass>0 且 backwall.mass>0，原版 L144222-144234）
+             {
+-                let c = unsafe { &*sim.cells.ptr };
+                 let bw = unsafe { &*sim.backwall.ptr };
+-                if cell < c.mass.len()
+-                    && cell < bw.mass.len()
+-                    && c.mass.get(cell) > 0.0
+-                    && bw.mass.get(cell) > 0.0
+-                {
++                if cell < bw.mass.len() && bw.mass.get(cell) > 0.0 {
+                     update_temperature_for_backwall(sim, cell);
+                 }
+             }
+             // 2/3. 右/下邻换热（门控：|ΔT|≥1、双方 TC>0、无 TemperatureInsulated）
+-            let (t_self, t_right, t_below) = {
++            let (t_self, t_right, t_below, self_elem) = {
+                 let c = unsafe { &*sim.cells.ptr };
+                 (
+                     c.temperature.get(cell),
+                     c.temperature.get(cell + 1),
+                     c.temperature.get(cell + w),
++                    c.element_idx.get(cell),
+                 )
+             };
+-            // #13 查表复用：|ΔT| 门控通过后才查 ETD（保持惰性——温差小的格零查表），
+-            // 每方向查到的 ETD 同时用于 pair_allowed_etd 判定与 update_temperature_pair_with，
+-            // 消除原 update_temperature_pair 内部的 2 次重复查表。
+-            if col + 1 < w - 1 && (t_self - t_right).abs() >= 1.0 {
+-                let c = unsafe { &*sim.cells.ptr };
+-                if let (Some(ea), Some(eb)) = (
+-                    get_element_temperature_data(c.element_idx.get(cell)),
+-                    get_element_temperature_data(c.element_idx.get(cell + 1)),
+-                ) {
+-                    if pair_allowed_etd(&ea, &eb) {
+-                        update_temperature_pair_with(sim, cell, cell + 1, &ea, &eb);
++            let self_etd = get_element_temperature_data(self_elem);
++            if let Some(ref ea) = self_etd {
++                if col + 1 < w - 1 && (t_self - t_right).abs() >= 1.0 {
++                    let right_elem = unsafe { (*sim.cells.ptr).element_idx.get(cell + 1) };
++                    if let Some(eb) = get_element_temperature_data(right_elem) {
++                        if pair_allowed_etd(ea, &eb) {
++                            update_temperature_pair_with(sim, cell, cell + 1, ea, &eb);
++                        }
+                     }
+                 }
+-            }
+-            if row + 1 < below_limit && (t_self - t_below).abs() >= 1.0 {
+-                let c = unsafe { &*sim.cells.ptr };
+-                if let (Some(ea), Some(eb)) = (
+-                    get_element_temperature_data(c.element_idx.get(cell)),
+-                    get_element_temperature_data(c.element_idx.get(cell + w)),
+-                ) {
+-                    if pair_allowed_etd(&ea, &eb) {
+-                        update_temperature_pair_with(sim, cell, cell + w, &ea, &eb);
++                if row + 1 < below_limit && (t_self - t_below).abs() >= 1.0 {
++                    let below_elem = unsafe { (*sim.cells.ptr).element_idx.get(cell + w) };
++                    if let Some(eb) = get_element_temperature_data(below_elem) {
++                        if pair_allowed_etd(ea, &eb) {
++                            update_temperature_pair_with(sim, cell, cell + w, ea, &eb);
++                        }
+                     }
+                 }
+-            }
+-            // 4. DoStateTransition（每格，原版 L144293-144306）
+-            let elem = unsafe { (*sim.cells.ptr).element_idx.get(cell) };
+-            if let Some(etd) = get_element_temperature_data(elem) {
+-                do_state_transition(sim, cell, &etd);
++                // 4. DoStateTransition（每格，原版 L144293-144306）
++                do_state_transition(sim, cell, ea);
+             }
+         }
+     }
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c_simulation/building_temperature.rs w/simDLL_RS_Kit/simDLL_RS/src/c_simulation/building_temperature.rs
+index 88ad05b..53706d3 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c_simulation/building_temperature.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c_simulation/building_temperature.rs
+@@ -417,7 +417,15 @@ pub fn update_building_heat_exchange(
+     sim_data: &mut SimData,
+     bounds: crate::d1_activity::RegionBounds,
+ ) {
+-    if sim_data.updated_cells.ptr.is_null() || sim_data.sim_events.ptr.is_null() {
++    update_building_heat_exchange_regions(sim_data, &[bounds]);
++}
++
++/// OPT-0014: Single-pass multi-region update (acquires mutex once and scans mgr.items once instead of N_regions times).
++pub fn update_building_heat_exchange_regions(
++    sim_data: &mut SimData,
++    bounds_list: &[crate::d1_activity::RegionBounds],
++) {
++    if sim_data.updated_cells.ptr.is_null() || sim_data.sim_events.ptr.is_null() || bounds_list.is_empty() {
+         return;
+     }
+     let mut mgr = BUILDING_TEMPERATURE_MANAGER.lock();
+@@ -433,13 +441,14 @@ pub fn update_building_heat_exchange(
+         let handle = ((mgr.versions[index] as i32) << 24) | (index as i32 & 0xffffff);
+         let rec = mgr.records[record_index as usize];
+         // 原版 BuildingHeatExchange::Update L137416-137419：仅处理完全落在
+-        // region 矩形内的建筑（region.min <= simMin 且 simMax <= region.max）。
+-        // 旧实现无 bounds → 未发现世界/区域外建筑也被逐帧换热（★4）。
+-        if rec.sim_min_x < bounds.min_x as i32
+-            || rec.sim_min_y < bounds.min_y as i32
+-            || rec.sim_max_x > bounds.max_x as i32
+-            || rec.sim_max_y > bounds.max_y as i32
+-        {
++        // 任一活动 region 矩形内的建筑（region.min <= simMin 且 simMax <= region.max）。
++        let in_any = bounds_list.iter().any(|b| {
++            rec.sim_min_x >= b.min_x as i32
++                && rec.sim_min_y >= b.min_y as i32
++                && rec.sim_max_x <= b.max_x as i32
++                && rec.sim_max_y <= b.max_y as i32
++        });
++        if !in_any {
+             continue;
+         }
+         if rec.per_cell_heat_capacity <= 0.0 || rec.temperature < 0.0 {
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c_simulation/element_chunk.rs w/simDLL_RS_Kit/simDLL_RS/src/c_simulation/element_chunk.rs
+index 9bbc3c7..9d0ff4d 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c_simulation/element_chunk.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c_simulation/element_chunk.rs
+@@ -298,7 +298,21 @@ pub fn update_element_chunks(
+     bounds: crate::d1_activity::RegionBounds,
+ ) {
+     let mut mgr = ELEMENT_CHUNK_MANAGER.lock();
+-    update_element_chunks_inner(&mut mgr, sim, dt, width, bounds);
++    update_element_chunks_inner_regions(&mut mgr, sim, dt, width, &[bounds]);
++}
++
++/// OPT-0014: Single-pass multi-region element chunk update (1 mutex lock + 1 scan instead of N_regions).
++pub fn update_element_chunks_regions(
++    sim: &mut SimData,
++    dt: f32,
++    width: i32,
++    bounds_list: &[crate::d1_activity::RegionBounds],
++) {
++    if bounds_list.is_empty() {
++        return;
++    }
++    let mut mgr = ELEMENT_CHUNK_MANAGER.lock();
++    update_element_chunks_inner_regions(&mut mgr, sim, dt, width, bounds_list);
+ }
+ 
+ /// UpdateComponentsDataListOnly 路径：无时间流逝帧刷新输出（保证 GDU elementChunkInfos 非空）。
+@@ -414,12 +428,22 @@ pub(crate) fn update_element_chunks_inner(
+     dt: f32,
+     width: i32,
+     bounds: crate::d1_activity::RegionBounds,
++) {
++    update_element_chunks_inner_regions(mgr, sim, dt, width, &[bounds]);
++}
++
++pub(crate) fn update_element_chunks_inner_regions(
++    mgr: &mut ElementChunkManager,
++    sim: &mut SimData,
++    dt: f32,
++    width: i32,
++    bounds_list: &[crate::d1_activity::RegionBounds],
+ ) {
+     // 输出按 handle index 索引（原版 Update 首行 _Resize 到 items 数，写 output[handleIndex]）。
+     // 2026-08-07 修正：resize 保留旧值（新槽位默认 0），不再全槽清零——
+     // 已释放槽位保留上一帧温度（原版 L38306-38310 只写活跃、L31592-31596 只清 delta）。
+     mgr.output.resize(mgr.items.len(), ElementChunkInfo::default());
+-    if sim.updated_cells.ptr.is_null() || sim.sim_events.ptr.is_null() {
++    if sim.updated_cells.ptr.is_null() || sim.sim_events.ptr.is_null() || bounds_list.is_empty() {
+         return;
+     }
+     let w = width as usize;
+@@ -432,16 +456,16 @@ pub(crate) fn update_element_chunks_inner(
+         let handle = ((mgr.versions[index] as i32) << 24) | handle_index;
+         let chunk = &mut mgr.records[ri as usize];
+         let mut delta = 0.0f32;
+-        // 原版 ElementChunk::Update L140137-140139：仅处理落在 region 矩形内的碎片
+-        // （cell/width → row/col 检查；★4）。max 为**包含**（`<= region.max`，
+-        // 原版组件与温度任务的排他边界不同——严格复刻组件字面语义）。
++        // 原版 ElementChunk::Update L140137-140139：仅处理落在任一活动 region 矩形内的碎片
+         let row = chunk.cell / width;
+         let col = chunk.cell % width;
+-        if col < bounds.min_x as i32
+-            || row < bounds.min_y as i32
+-            || col > bounds.max_x as i32
+-            || row > bounds.max_y as i32
+-        {
++        let in_any = bounds_list.iter().any(|b| {
++            col >= b.min_x as i32
++                && row >= b.min_y as i32
++                && col <= b.max_x as i32
++                && row <= b.max_y as i32
++        });
++        if !in_any {
+             continue;
+         }
+         if chunk.heat_capacity > 0.0 {
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c_simulation/frame_processor.rs w/simDLL_RS_Kit/simDLL_RS/src/c_simulation/frame_processor.rs
+index 7b327df..6441e48 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c_simulation/frame_processor.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c_simulation/frame_processor.rs
+@@ -1706,7 +1706,15 @@ pub(crate) fn process_element_consumers(
+     sim: &mut SimData,
+     bounds: crate::d1_activity::RegionBounds,
+ ) {
+-    if sim.updated_cells.ptr.is_null() {
++    process_element_consumers_regions(sim, &[bounds]);
++}
++
++/// OPT-0016: Single-pass multi-region element consumers (clones registry ONCE instead of N_regions times).
++pub(crate) fn process_element_consumers_regions(
++    sim: &mut SimData,
++    bounds_list: &[crate::d1_activity::RegionBounds],
++) {
++    if sim.updated_cells.ptr.is_null() || bounds_list.is_empty() {
+         return;
+     }
+     let registry_len = sim.element_consumer.registry.len();
+@@ -1722,13 +1730,13 @@ pub(crate) fn process_element_consumers(
+         }
+         let x = e.cell_x as usize;
+         let y = e.cell_y as usize;
+-        // 原版 ElementConsumer::Update L140806-140808：仅处理落在 region 矩形内的
+-        // 消费者（★4）。max 为**包含**（`<= region.max`，严格复刻组件字面语义）。
+-        if e.cell_x < bounds.min_x as u16
+-            || e.cell_y < bounds.min_y as u16
+-            || e.cell_x > bounds.max_x as u16
+-            || e.cell_y > bounds.max_y as u16
+-        {
++        let in_any = bounds_list.iter().any(|b| {
++            e.cell_x >= b.min_x as u16
++                && e.cell_y >= b.min_y as u16
++                && e.cell_x <= b.max_x as u16
++                && e.cell_y <= b.max_y as u16
++        });
++        if !in_any {
+             continue;
+         }
+         let radius = e.max_depth as usize;
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/c_simulation/sim_data_ops.rs w/simDLL_RS_Kit/simDLL_RS/src/c_simulation/sim_data_ops.rs
+index 1005ac6..d8b1744 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/c_simulation/sim_data_ops.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/c_simulation/sim_data_ops.rs
+@@ -448,9 +448,10 @@ pub fn copy_sim_data_to_game(
+     game_data.num_frames_processed = frame_count;
+ 
+     // 5a. flow 逐行拷贝（原版 copyFlowTasks，11_msvcrt_ignored.c L31263-31350）：
+-    //     按行（去掉边界）SimData.flow → GameData.flow（Vector4f，16B/格）。
+-    //     2026-08-04 审查修正：此前缺失 → game.flow 恒 null（C# 不消费该字段，
+-    //     行为等价，但按原版补全构造/拷贝链）。
++    // OPT-0021: Verified via TurboAtlas field-readers that C# U60-764025 has ZERO readers of
++    // GameDataUpdate.flow (C# consumes propertyTextureFlow instead). Skip dead ~3.2MB/step
++    // serial row-copy in production while keeping it enabled under cfg(test) for unit tests.
++    #[cfg(test)]
+     if !sim_data.flow.ptr.is_null() && !game_data.flow.ptr.is_null() {
+         let sim_total = sim_w * sim_data.height as usize;
+         let game_total = game_w * game_h;
+@@ -507,9 +508,33 @@ pub fn copy_sim_data_to_game(
+     // 6. 液体纹理更新（对照源码 11_msvcrt_ignored.c L32496-32500：UpdateFlowTexture
+     //    + UpdateExposedToSunPropertyTexture + UpdateLiquidPropertyTexture）
+     //    必须放在 cells 拷贝之后（纹理函数读 sim.updated_cells 对比 cells）
+-    crate::c2_physics::property_texture::update_flow_texture(sim_data, game_data);
+-    crate::c2_physics::property_texture::update_exposed_to_sun_property_texture(sim_data, game_data);
+-    crate::c2_physics::property_texture::update_liquid_property_texture(sim_data, game_data);
++    // OPT-0013: Under d3-rayon, run update_flow_texture in parallel with exposed_to_sun -> liquid.
++    #[cfg(feature = "d3-rayon")]
++    {
++        let sim_ptr = crate::globals::SendSyncPtr(sim_data as *const SimData as *mut SimData);
++        let game_ptr = crate::globals::SendSyncPtr(game_data as *mut GameData);
++        crate::d3_rayon::pool().scope(move |s| {
++            let sp = sim_ptr.clone();
++            let gp = game_ptr.clone();
++            s.spawn(move |_| unsafe {
++                let sim_ref = &*sp.get();
++                let game_ref = &mut *gp.get();
++                crate::c2_physics::property_texture::update_flow_texture(sim_ref, game_ref);
++            });
++            unsafe {
++                let sim_ref = &*sim_ptr.get();
++                let game_ref = &mut *game_ptr.get();
++                crate::c2_physics::property_texture::update_exposed_to_sun_property_texture(sim_ref, game_ref);
++                crate::c2_physics::property_texture::update_liquid_property_texture(sim_ref, game_ref);
++            }
++        });
++    }
++    #[cfg(not(feature = "d3-rayon"))]
++    {
++        crate::c2_physics::property_texture::update_flow_texture(sim_data, game_data);
++        crate::c2_physics::property_texture::update_exposed_to_sun_property_texture(sim_data, game_data);
++        crate::c2_physics::property_texture::update_liquid_property_texture(sim_data, game_data);
++    }
+ }
+ 
+ /// SubstanceChangeInfo 后处理（对照源码 L132194-132373）。
+diff --git i/simDLL_RS_Kit/simDLL_RS/src/d3_rayon/pipeline.rs w/simDLL_RS_Kit/simDLL_RS/src/d3_rayon/pipeline.rs
+index 5f84b75..cce369c 100644
+--- i/simDLL_RS_Kit/simDLL_RS/src/d3_rayon/pipeline.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/d3_rayon/pipeline.rs
+@@ -104,10 +104,8 @@ pub(crate) fn run_parallel_pipeline(
+     for ev in region_events.iter_mut() {
+         ev.merge_into(sim);
+     }
+-    // —— 阶段 B：组件串行（注册表全局共享不可并行；事件直接写全局）——
+-    for i in 0..n {
+-        crate::c2_physics::run_region_emitters(sim, region_bounds[i]);
+-    }
++    // —— 阶段 B：组件串行（OPT-0014：多区域单遍扫描 element_chunks + building_heat_exchange）——
++    crate::c2_physics::run_all_regions_emitters(sim, &region_bounds);
+     // —— 阶段 C：收尾并行（PostProcess + 病菌生长；事件回区域缓冲）——
+     pool.scope(|s| {
+         for group in &groups {

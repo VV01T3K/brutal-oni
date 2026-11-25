@@ -258,3 +258,21 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - **`BrainScheduler` total:** **4.50 → 3.41 ms/frame (-24.2%, -1.09 ms/frame)**
   - **`SimEveryTick`:** **10.15 → 9.34 ms/frame (-8.0%)**
   - **FPS:** **35.54 → 37.85 FPS (+6.5%)**, `p95` **36.06 → 34.09 ms** (and 0 `ColonyAchievementTracker` exceptions).
+
+---
+
+## `OPT-0025` — Native `gas_pressure` / `pp_loop` Fast-Paths, Busy-Dupe `PickupableSensor` Throttle & Matched-Time Integrity Soak
+- **Patch:** [patches/simdll-rust-opt0006-0025.patch](../patches/simdll-rust-opt0006-0025.patch) + [src/BrutalOni.Perf/PerfMod.cs](../src/BrutalOni.Perf/PerfMod.cs) + [src/BrutalOni.BenchMod/BenchMod.cs](../src/BrutalOni.BenchMod/BenchMod.cs)
+- **Implementation:**
+  - `OPT-0025a` (`gas_flow.rs`): `#[inline(always)]` `gas_pair_ok`, 1-instruction vacuum-vacuum fast-reject (`dst_elem == src_elem && src_state == 0` with zero table/properties/updated reads), reuse `src_pd` on same-gas pairs, and check `state`/`properties`/`updated` before copying `ElementPressureData`.
+  - `OPT-0025b` (`liquid_flow.rs`, `temperature.rs`): 1-byte `get_element_raw_state` equality + 99% RNG gate in `do_density_displacement` BEFORE copying two 44-byte `ElementPostProcessData` structs; 1-byte state checks in `post_process_cell`; `#[inline]` on `do_partial_melt`.
+  - `OPT-0025c` (`PerfMod.cs`): `PickupableSensorBusyThrottlePatch` — at `>3×`, throttles `PickupableSensor.Update()` to every 2nd brain tick **only** when the Duplicant is already executing a non-idle chore (idle Duplicants and `≤3×` remain 100% vanilla).
+- **Stage Wins (`ice-city.sav` @ 6×):**
+  - `pp_loop` (native): **8.76 → 7.77 ms/step (-11.3%)**
+  - `gas_pressure` (native): **7.14 → 6.55 ms/step (-8.3%)**
+  - `update_data` avg (native): **15.29 → 15.00 ms/step** (new all-time low)
+  - `Sensor:PickupableSensor`: **2.27 → 1.37 ms/frame (-39.6%, -58.1% total vs pre-OPT-0024 `3.27 ms`)**
+  - `BrainScheduler`: **3.41 → 2.36 ms/frame (-30.8%, -47.6% total vs `4.50 ms`; faster at 6× than stock Moono at 3× `2.81 ms`!)**
+- **Matched-Game-Time Integrity Soak (`ice-city.sav`, ~165s game time, back-to-back on warm laptop):**
+  - **Vanilla Moono + stock `libSimDLL.so` @ 3×:** `3.000×` @ `36.83 FPS` (`p95 37.09 ms`) — `21` dupes, `0–2` idle, `0.00%` stress, `11,344,098` kcal, `158` critters, `1,220.7 t` gas, `16,487.3 t` liquid, `233,619 t` solid, `360.36 K` avg temp.
+  - **Full `OPT-0001..0025` stack @ 6×:** **`6.003×` @ `38.59 FPS` (`p95 34.27 ms`)** — `21` dupes, `0–2` idle, `0.00%` stress, `11,342,153` kcal (`0.017%` diff), `159` critters (`-2` same net delta), `1,220.8 t` gas (`0.008%` diff), `16,489.7 t` liquid (`0.015%` diff), `233,619 t` solid (`0.000%` diff), `360.31 K` avg temp (`0.05 K` diff), `69,610` `OPT-0018` shadow checks with `0` divergences.
