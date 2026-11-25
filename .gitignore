@@ -10,12 +10,12 @@ dist/
 
 # Cloned upstream dependencies & downloaded releases
 vendor/
-tools/
 
 # Local benchmark saves & raw logs (do not commit player/Patreon saves)
 saves/
 backups/
 benchmarks/raw/
+atlas/
 
 # IDE / OS
 .vs/
