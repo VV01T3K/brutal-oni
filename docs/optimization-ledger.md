@@ -78,11 +78,29 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
 
 ---
 
-## `OPT-0006` — Exact Vacuum Fast-Skip + Single ETD Lookup in `SimDLL_Rust`
-- **Subsystem:** Native thermal loop (`src/c2_physics/temperature.rs::run_temperature_band`)
-- **Patch:** [patches/simdll-rust-opt0006-vacuum-skip.patch](../patches/simdll-rust-opt0006-vacuum-skip.patch)
-- **Implementation:** Early-continue on `mass <= 0.0` (vacuum has no backwall exchange, zero TC, and no state transition) and cache `get_element_temperature_data(self_elem)` once per non-vacuum cell instead of up to 3×.
-- **Verification:** `cargo test --lib c2_physics::temperature` — **31/31 passed in 0.00s** (bit-exact parity).
+## `OPT-0006` + `OPT-0009` — Exact Vacuum Fast-Skip in `SimDLL_Rust` (`temperature.rs` + `liquid_flow.rs`)
+- **Subsystem:** Native thermal loop (`temperature.rs::run_temperature_band`), liquid loop (`liquid_flow.rs::update_liquid_loop`), and Stage C post-process (`liquid_flow.rs::post_process_loop`)
+- **Patch:** [patches/simdll-rust-opt0006-0009-vacuum-skip.patch](../patches/simdll-rust-opt0006-0009-vacuum-skip.patch)
+- **Implementation:**
+  - `OPT-0006`: Early-continue on `mass <= 0.0` in `run_temperature_band` and cache `get_element_temperature_data(self_elem)` once per non-vacuum cell.
+  - `OPT-0009`: Check `mass <= 0.0` before element-table lookup in `update_liquid_loop`, and exact fast-skip vacuum-over-vacuum cells (`mass <= 0` and `below.mass <= 0` and `state == 0`) in `post_process_loop`.
+- **Verification:** `cargo test --lib c2_physics::temperature` (**31/31 passed**) and `cargo test --lib c2_physics::liquid_flow` (**118/118 passed**, 0.11s) — 100% bit-exact parity.
+- **Measured gain (`ice-city.sav` @ 6×, 1280×720 physical, full stack `OPT-0001..0009`):**
+  - Effective speed: **`6.009×`** (min `5.976×`, max `6.035×`)
+  - FPS: **`29.14 FPS`** (`frame avg 34.38 ms`, **`p95 46.60 ms`**)
+  - `SimEveryTick`: **`14.96 ms/frame`** (**3.11× faster** than Moono baseline `46.47 ms`)
+  - `StepTheSim` (native): **`6.21 ms/step`** (**4.03× faster** than stock `libSimDLL.so` `25.02 ms`)
+  - `BrainScheduler`: **`3.16 ms/frame`**
+
+---
+
+## Vanilla Unity ONI (`unity-mono`) Per-Frame Reference (`scripts/bench-vanilla.sh`, Offline)
+*(Note: Wayland hidden-workspace vsync throttled Vanilla Unity to 1.0 FPS, so compare per-frame CPU timings rather than FPS.)*
+
+| Save | Vanilla Unity `SimEveryTick` | ONI Turbo `SimEveryTick` | Vanilla `BrainScheduler` | ONI Turbo `BrainScheduler` |
+| --- | --- | --- | --- | --- |
+| `Lumas Shadow` (Cycle 340, 1280×720) | 14.74 ms/frame | **1.62 ms/frame** *(9.1× faster @ 3×)* | 3.14 ms/frame | **1.14 ms/frame** *(2.75× faster)* |
+| `ice-city.sav` (Cycle 1126, 1280×720) | 33.36 ms/frame *(1 step)* | **14.96 ms/frame** *(at 6× speed!)* | 7.34 ms/frame | **3.16 ms/frame** *(2.32× faster @ 6×)* |
 
 ---
 
