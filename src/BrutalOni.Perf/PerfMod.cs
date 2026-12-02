@@ -472,14 +472,17 @@ namespace BrutalOni.Perf
             }
         }
 
-        private static bool GroundPrefix(IdleStates.Instance smi, IdleStates.State ___loop)
+        private static readonly AccessTools.FieldRef<IdleStates, IdleStates.State> FIdleLoop =
+            AccessTools.FieldRefAccess<IdleStates, IdleStates.State>("loop");
+
+        private static bool GroundPrefix(IdleStates.Instance smi)
         {
             if (Time.timeScale <= 3.01f)
                 return true;
             if (!GridVisibleArea.GetVisibleArea().Contains(Grid.PosToCell(smi)) &&
                 UnityEngine.Random.Range(0, 10) != 0)
             {
-                smi.GoTo(___loop);
+                smi.GoTo(FIdleLoop(smi.sm));
                 return false;
             }
             return true;
