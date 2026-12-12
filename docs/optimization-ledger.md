@@ -323,3 +323,9 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
 - **Verification & Back-to-Back Result (`ice-city.sav` @ 6×, Moono `v2026.12.10.01` + ONI `766861`):**
   - All `c2_physics::` (`209/209`), `c_simulation::`, and `d3_rayon::` (`24/24`) Rust unit tests pass; integrity digest conserved (`21/21` dupes, `0.00%` stress, `233,619 t` solid, `360.37 K`).
   - **6× steady (`moono1210-rc44-6x` → `opt0029-moono1210-6x`):** **`33.51 → 35.37 FPS` (+5.6%)**, **`5.978× → 6.000×`** locked, **`SimEveryTick 13.67 → 12.57 ms/frame` (-8.0%)**, **`BrainScheduler 2.28 ms/frame`**.
+
+---
+
+## `OPT-0030` — 100% Single-Pass Stage-B Emitters (`element_emitter` + `radiation_emitter`) & `AmountInstance` Rejection
+- **Kept (`OPT-0030a`, [patches/simdll-rust-rc44-opt0006-0030.patch](../patches/simdll-rust-rc44-opt0006-0030.patch)):** Converted the final 2 Stage-B emitters (`element_emitter.rs` and `radiation_emitter.rs`) to single-pass multi-region (`update_element_emitters_regions` & `update_radiation_emitters_regions`), eliminating the 11× `Vec<i32>` heap alloc in `radiation_emitter.rs` and removing the last per-region loop in `run_all_regions_emitters`. All `209` `c2_physics` + `c_simulation` + `24` `d3_rayon` tests pass; 0 gameplay exceptions; `OPT-0018` shadow oracle `64,612` checks / `0` divergences; integrity digest conserved (`21/21` dupes, `0.00%` stress, `233,619 t` solid, `360.34 K`).
+- **Rejected by measurement (`OPT-0030b`):** Replacing `AmountInstance.BatchUpdate` with `Parallel.For` regressed `SIM_200ms:AmountInstance` from `0.66 → 0.83 ms/frame` (+0.17 ms) because Moono's `fast-jobs` already dispatches vanilla `AmmountInstanceBatchUpdateDispatcher` on its persistent thread pool; cleanly reverted.

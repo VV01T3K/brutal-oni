@@ -28,7 +28,7 @@ cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
 ```
-*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0029.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, and prints the Steam Launch Options.)*
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0030.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, and prints the Steam Launch Options.)*
 
 ### Windows (PowerShell)
 ```powershell
@@ -37,7 +37,7 @@ cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
 ```
-*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0029.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options.)*
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0030.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options.)*
 
 ---
 
