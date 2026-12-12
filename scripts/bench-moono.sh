@@ -165,6 +165,7 @@ if [ "$PERF_MOD" = "1" ]; then
     EXTRA_ARGS+=(
       --game-tweak all
       --game-tweak fetch-by-cell
+      --game-tweak -off-screen-conveyors
       --game-tweak off-world-fallers
       --game-tweak critter-needs-first
       --game-tweak -brain-rate
@@ -220,6 +221,7 @@ cat > "$WRAPPER" <<EOF
 #!/usr/bin/env bash
 unset SteamAppId SteamGameId STEAM_COMPAT_DATA_PATH SteamOverlayGameId
 env \
+  ONI_HOST_NO_DIALOG=1 \
   ${TURBO_ENV} \
   ${STRESS_ENV} \
   ${HOTSPOTS_ENV} \
