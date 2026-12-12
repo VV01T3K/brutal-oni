@@ -312,3 +312,14 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
 - **ONI Moono updated to `v2026.12.10.01`:** Security-audited and `sha256sum -c` verified. Adds Steam ONI build `766861` support, per-frame draw-prep caching, quicker animation loops, faster conveyor drawing, Vulkan VRAM eviction, Linux Steam overlay fix, cached font indexing, and optional Mod Sandbox. Temporarily dropped `--game-tweak off-screen-conveyors` in [scripts/play-moono.sh](../scripts/play-moono.sh) and [scripts/bench-moono.sh](../scripts/bench-moono.sh) until Moono commit `2341d3c2` (off-screen rail heat exchange fix) ships in a release.
 - **Steam ONI build `766861` (`d407104b...`):** Re-pinned [tools/TurboPatcher/Program.cs](../tools/TurboPatcher/Program.cs) and [docs/u60-patch-manifest.json](./u60-patch-manifest.json) — **6/6 pinned IL hashes verified bit-for-bit**, all 3 C# mods rebuilt with 0 warnings / 0 errors.
 - **Pending (when machine is idle):** Retrain PGO v5 on `SimDLL_Rust RC-4.4` (requires launching `ice-city.sav`, ~8 GB RAM) and run a clean A/B benchmark on Moono `v2026.12.10.01` (or the upcoming `smooth-camera` release).
+
+---
+
+## `OPT-0029` — Single-Pass, Zero-Clone, Single-Lock Stage-B Emitters (`SimDLL_Rust`)
+- **Patch:** [patches/simdll-rust-rc44-opt0006-0029.patch](../patches/simdll-rust-rc44-opt0006-0029.patch) (`building_temperature.rs`, `building_to_building.rs`, `disease_component.rs`, `c2_physics/mod.rs`).
+- **Implementation:**
+  - Added `building_temperature::with_manager_mut` and single-pass `update_building_to_building_regions`: holds `BUILDING_TEMPERATURE_MANAGER` once per step (eliminating ~60,000 mutex lock/unlocks per step), scans `mgr.items` 1× instead of 11×, borrows `&mgr.records[ri]` (eliminating ~44,000 `Vec<Contact>` heap clones/step), and reuses one scratch `contacts` `Vec`.
+  - Added single-pass `update_disease_emitters_regions` (1 lock + 1 scan instead of 11× across 11 regions).
+- **Verification & Back-to-Back Result (`ice-city.sav` @ 6×, Moono `v2026.12.10.01` + ONI `766861`):**
+  - All `c2_physics::` (`209/209`), `c_simulation::`, and `d3_rayon::` (`24/24`) Rust unit tests pass; integrity digest conserved (`21/21` dupes, `0.00%` stress, `233,619 t` solid, `360.37 K`).
+  - **6× steady (`moono1210-rc44-6x` → `opt0029-moono1210-6x`):** **`33.51 → 35.37 FPS` (+5.6%)**, **`5.978× → 6.000×`** locked, **`SimEveryTick 13.67 → 12.57 ms/frame` (-8.0%)**, **`BrainScheduler 2.28 ms/frame`**.
