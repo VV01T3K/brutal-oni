@@ -304,3 +304,11 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - **@ 10× ceiling (`opt0028-icecity-10x`):** **`9.565×` avg / `9.614×` peak** (all-time record!), **`16.39 FPS`** (`p95 70.08 ms`, `SimEveryTick 43.51 ms`, `StepTheSim 8.49 ms/step`, `BrainScheduler 3.13 ms`).
   - **@ 6× steady warm (`opt0028-icecity-6x`):** **`38.82 FPS @ 6.001×`** (+4.5% warm vs `opt0026` `37.15 FPS`; `StepTheSim` **4.98 → 4.41 ms/step (-11.4%)**, `SimEveryTick 9.32 ms`, `BrainScheduler 2.42 ms`).
   - **@ 6× `--hotspots` (`opt0028-icecity-stages`):** **`38.78 FPS @ 6.000×`** (`p95 33.83 ms`, `StepTheSim 4.16 ms/step`, `BrainScheduler 2.31 ms/frame`).
+
+---
+
+## Stack Maintenance Updates (2026-12-02 & 2026-12-12)
+- **`SimDLL_Rust` rebased onto `RC-4.4` (`1f22299`):** Exported to [patches/simdll-rust-rc44-opt0006-0027.patch](../patches/simdll-rust-rc44-opt0006-0027.patch). Preserves upstream `RC-4.2`/`RC-4.3` 0 K debris & out-of-region chunk temperature fixes alongside `OPT-0014`'s single-pass scan, `RC-4.4`'s callback fix, and `RC-4.4`'s `physical_cores / 2` (`8`-thread) Rayon pool default (verified faster back-to-back than `15` threads on `RC-4.4`).
+- **ONI Moono updated to `v2026.12.10.01`:** Security-audited and `sha256sum -c` verified. Adds Steam ONI build `766861` support, per-frame draw-prep caching, quicker animation loops, faster conveyor drawing, Vulkan VRAM eviction, Linux Steam overlay fix, cached font indexing, and optional Mod Sandbox. Temporarily dropped `--game-tweak off-screen-conveyors` in [scripts/play-moono.sh](../scripts/play-moono.sh) and [scripts/bench-moono.sh](../scripts/bench-moono.sh) until Moono commit `2341d3c2` (off-screen rail heat exchange fix) ships in a release.
+- **Steam ONI build `766861` (`d407104b...`):** Re-pinned [tools/TurboPatcher/Program.cs](../tools/TurboPatcher/Program.cs) and [docs/u60-patch-manifest.json](./u60-patch-manifest.json) — **6/6 pinned IL hashes verified bit-for-bit**, all 3 C# mods rebuilt with 0 warnings / 0 errors.
+- **Pending (when machine is idle):** Retrain PGO v5 on `SimDLL_Rust RC-4.4` (requires launching `ice-city.sav`, ~8 GB RAM) and run a clean A/B benchmark on Moono `v2026.12.10.01` (or the upcoming `smooth-camera` release).
