@@ -1,0 +1,106 @@
+<#
+.SYNOPSIS
+  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.10.01 + SimDLL_Rust RC-4.4 + OPT-0001..0028).
+  Prerequisites: Git, .NET 10 SDK (dotnet), Rust stable (cargo + MSVC build tools).
+.EXAMPLE
+  .\scripts\setup-windows.ps1
+  .\scripts\setup-windows.ps1 -InstallMods -OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"
+#>
+param(
+    [string]$OniGameDir = "C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded",
+    [switch]$InstallMods
+)
+
+$ErrorActionPreference = "Stop"
+$Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$MoonoVer = "2026.12.10.01"
+$SimDllRepo = "https://github.com/KeringFa/ONI-SimDLL_Rust.git"
+$SimDllCommit = "1f222992bde3f85dc6980d55c0a0acfd67909b83"
+$PatchFile = Join-Path $Root "patches\simdll-rust-rc44-opt0006-0027.patch"
+
+$ManagedDir = Join-Path $OniGameDir "OxygenNotIncluded_Data\Managed"
+if (-not (Test-Path (Join-Path $ManagedDir "Assembly-CSharp.dll"))) {
+    throw "ONI not found at '$OniGameDir'. Pass -OniGameDir 'D:\Path\To\OxygenNotIncluded'."
+}
+
+Write-Host "=== [1/4] Downloading & SHA-256 verifying ONI Moono v$MoonoVer (Windows) ==="
+$RelDir = Join-Path $Root "vendor\moono-release"
+$MoonoDir = Join-Path $RelDir "oni-moono"
+$MoonoExe = Join-Path $MoonoDir "player\OniMoono.exe"
+New-Item -ItemType Directory -Force -Path $RelDir | Out-Null
+
+if (-not (Test-Path $MoonoExe)) {
+    $BaseUrl = "https://github.com/tigin-backwards/oni-moono/releases/download/v$MoonoVer"
+    $ZipPath = Join-Path $RelDir "oni-moono-$MoonoVer-windows-x64.zip"
+    $SumPath = Join-Path $RelDir "oni-moono-$MoonoVer-windows-x64.SHA256SUMS"
+    Invoke-WebRequest -Uri "$BaseUrl/oni-moono-$MoonoVer-windows-x64.zip" -OutFile $ZipPath
+    Invoke-WebRequest -Uri "$BaseUrl/oni-moono-$MoonoVer-windows-x64.SHA256SUMS" -OutFile $SumPath
+    if (Test-Path $MoonoDir) { Remove-Item -Recurse -Force $MoonoDir }
+    Expand-Archive -Path $ZipPath -DestinationPath $RelDir -Force
+
+    # Verify extracted files against official SHA256SUMS
+    foreach ($line in Get-Content $SumPath) {
+        if ($line -match '^([0-9a-fA-F]{64})\s+\*?(.+)$') {
+            $expected = $Matches[1].ToLowerInvariant()
+            $relPath = $Matches[2].Trim()
+            $fullPath = Join-Path $MoonoDir $relPath
+            if (-not (Test-Path $fullPath)) { throw "Missing expected Moono file: $relPath" }
+            $actual = (Get-FileHash -Algorithm SHA256 $fullPath).Hash.ToLowerInvariant()
+            if ($actual -ne $expected) { throw "SHA-256 mismatch for ${relPath}: expected $expected, got $actual" }
+        }
+    }
+    Write-Host "  -> All Moono v$MoonoVer files SHA-256 verified OK!"
+} else {
+    Write-Host "  -> Already installed: $MoonoExe"
+}
+
+Write-Host "=== [2/4] Cloning ONI-SimDLL_Rust (RC-4.4) & applying brutal-oni patch ==="
+$SimDllRoot = Join-Path $Root "vendor\ONI-SimDLL_Rust"
+if (-not (Test-Path (Join-Path $SimDllRoot ".git"))) {
+    git clone $SimDllRepo $SimDllRoot
+    git -C $SimDllRoot checkout $SimDllCommit
+    git -C $SimDllRoot apply $PatchFile
+    Write-Host "  -> Applied $(Split-Path -Leaf $PatchFile)"
+} else {
+    Write-Host "  -> Already cloned: $SimDllRoot"
+}
+
+Write-Host "=== [3/4] Building native Windows SimDLL.dll (d3-rayon + target-cpu=native) ==="
+$SimDllCrate = Join-Path $SimDllRoot "simDLL_RS_Kit\simDLL_RS"
+Push-Location $SimDllCrate
+try {
+    $env:RUSTFLAGS = "-C target-cpu=native"
+    cargo build --release --features d3-rayon --target-dir target-pgo-use
+} finally {
+    Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
+    Pop-Location
+}
+$SimDllOut = Join-Path $SimDllCrate "target-pgo-use\release\SimDLL.dll"
+if (-not (Test-Path $SimDllOut)) { throw "Expected SimDLL.dll not found at $SimDllOut" }
+Write-Host "  -> Built $SimDllOut"
+
+Write-Host "=== [4/4] Building C# Harmony mods ==="
+foreach ($proj in @(
+    "src\BrutalOni.BenchMod\BrutalOni.BenchMod.csproj",
+    "src\BrutalOni.TurboSpeed\BrutalOni.TurboSpeed.csproj",
+    "src\BrutalOni.Perf\BrutalOni.Perf.csproj"
+)) {
+    dotnet build (Join-Path $Root $proj) -c Release -v minimal "-p:OniManagedDir=$ManagedDir"
+}
+
+if ($InstallMods) {
+    $ModsLocal = Join-Path $env:USERPROFILE "Documents\Klei\OxygenNotIncluded\mods\Local"
+    foreach ($mod in @("BrutalOni.TurboSpeed", "BrutalOni.Perf")) {
+        $dst = Join-Path $ModsLocal $mod
+        New-Item -ItemType Directory -Force -Path $dst | Out-Null
+        $srcDir = Join-Path $Root "src\$mod\bin\Release\netstandard2.1"
+        Copy-Item (Join-Path $srcDir "$mod.dll"), (Join-Path $srcDir "mod.yaml"), (Join-Path $srcDir "mod_info.yaml") $dst -Force
+        Write-Host "  -> Installed $mod to $dst"
+    }
+}
+
+Write-Host ""
+Write-Host "=== Setup complete! ==="
+Write-Host "Run directly:  .\scripts\play-moono.ps1"
+Write-Host "Or Steam Launch Options:"
+Write-Host "  cmd /c `"set ONI_HOST_NO_DIALOG=1 && `"$MoonoExe`" --native-override `"SimDLL=$SimDllOut`" --vsync-count 0 --max-frame-rate 120 --game-tweak all --game-tweak fetch-by-cell --game-tweak -off-screen-conveyors --game-tweak off-world-fallers --game-tweak critter-needs-first -- %command%`""

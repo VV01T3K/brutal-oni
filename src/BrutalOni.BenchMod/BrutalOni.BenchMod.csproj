@@ -7,7 +7,9 @@
     <RootNamespace>BrutalOni.BenchMod</RootNamespace>
     <Optimize>true</Optimize>
     <DebugType>portable</DebugType>
-    <OniManagedDir Condition="'$(OniManagedDir)' == ''">$(HOME)/.local/share/Steam/steamapps/common/OxygenNotIncluded/OxygenNotIncluded_Data/Managed</OniManagedDir>
+    <OniManagedDir Condition="'$(OniManagedDir)' == '' and '$(ONI_GAME_DIR)' != ''">$(ONI_GAME_DIR)/OxygenNotIncluded_Data/Managed</OniManagedDir>
+    <OniManagedDir Condition="'$(OniManagedDir)' == '' and '$(OS)' == 'Windows_NT'">C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded\OxygenNotIncluded_Data\Managed</OniManagedDir>
+    <OniManagedDir Condition="'$(OniManagedDir)' == '' and '$(OS)' != 'Windows_NT'">$(HOME)/.local/share/Steam/steamapps/common/OxygenNotIncluded/OxygenNotIncluded_Data/Managed</OniManagedDir>
   </PropertyGroup>
 
   <ItemGroup>

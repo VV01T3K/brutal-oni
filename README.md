@@ -17,6 +17,30 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `docs/my-mods.md` / `docs/my-mods.json` / `docs/my-mods-u60-audit.md` — Exported list of subscribed Workshop mods and U60 + Moono compatibility audit.
 - `vendor/`, `saves/`, `backups/`, `benchmarks/raw/` — Gitignored local dependencies, read-only benchmark saves, profile backups, and raw logs.
 
+## Moving to a New Machine (Linux & Windows)
+
+Prerequisites: **Git**, **.NET 10 SDK** (`dotnet`), and **Rust stable** (`cargo`; on Windows also Visual Studio C++ Build Tools), plus a Steam install of **Oxygen Not Included** (build `766861`).
+
+### Linux
+```bash
+git clone https://github.com/VV01T3K/brutal-oni.git
+cd brutal-oni
+./scripts/setup-linux.sh --install-mods
+./scripts/play-moono.sh
+```
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0027.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, and prints the Steam Launch Options.)*
+
+### Windows (PowerShell)
+```powershell
+git clone https://github.com/VV01T3K/brutal-oni.git
+cd brutal-oni
+.\scripts\setup-windows.ps1 -InstallMods
+.\scripts\play-moono.ps1
+```
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0027.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options.)*
+
+---
+
 ## Quick Start
 
 ### 1. Build the Harmony mods
