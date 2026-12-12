@@ -9,7 +9,7 @@ using Mono.Cecil.Cil;
 // NEVER modifies the Steam installation in place: reads a read-only source DLL, verifies its
 // pinned U60-764025 SHA-256 hash, validates target method IL hashes, and emits a deterministic
 // patched assembly + JSON rollback manifest to an isolated output directory.
-const string ExpectedU60AssemblyCSharpSha256 = "51aafd6c2857e997daaf154ea0ac0f4db9b4520fb8872bc92333f9086e933d9a";
+const string ExpectedU60AssemblyCSharpSha256 = "d407104bd75d76a30a6a5d31c59a12f7c3b67acd89a706ab8325086ec0c23a09";
 
 if (args.Length < 2)
 {

@@ -15,7 +15,6 @@ exec "$MOONO" \
   --max-frame-rate 120 \
   --game-tweak all \
   --game-tweak fetch-by-cell \
-  --game-tweak off-screen-conveyors \
   --game-tweak off-world-fallers \
   --game-tweak critter-needs-first \
   "$@"

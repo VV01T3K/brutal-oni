@@ -165,7 +165,6 @@ if [ "$PERF_MOD" = "1" ]; then
     EXTRA_ARGS+=(
       --game-tweak all
       --game-tweak fetch-by-cell
-      --game-tweak off-screen-conveyors
       --game-tweak off-world-fallers
       --game-tweak critter-needs-first
       --game-tweak -brain-rate
