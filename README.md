@@ -13,6 +13,9 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `src/BrutalOni.BenchMod/` — Runtime-agnostic Harmony mod (works on both Moono and vanilla ONI) logging JSONL windows with `effective_speed_x` (from `GameClock`), rendered FPS, frame-time percentiles (`p50`/`p95`/`p99`), `SimEveryTick`, `UnsafeSim200ms`, `StepTheSim`, and `BrainScheduler` times. Includes optional `--live-stress` camera panning/zooming + overlay cycling.
 - `src/BrutalOni.TurboSpeed/` — Optional 4×–10× speed mod with multi-substep `SimEveryTick` (keeps each step `≤ 0.20s` so `SimDLL`, `GameClock`, and `Time.deltaTime` stay in lockstep) and proportional Duplicant/Critter `BrainScheduler` quota scaling. In-game hotkeys: `Alt+3/4/5/6/8/0` (3×, 4×, 5×, 6×, 8×, 10×).
 - `scripts/bench-moono.sh` — Automated offline benchmark runner.
+- `scripts/bench-windows.ps1` — Windows benchmark runner (isolated `--run-home`, offline `steam_api64.dll` stub, keeps the game window behind your other windows; `-Headless` for sim-only runs).
+- `scripts/summarize-bench.py` — Summarizes a folder of BenchMod JSONL runs into per-run / per-config tables and CSVs.
+- `benchmarks/results/` — Committed benchmark result sets (raw JSONL, sanitized logs, launch configs, CSV summaries, test output). Saves are never committed.
 - `scripts/play-moono.sh` — Live play launcher (auto-uses local `oni-moono` + PGO v6 `libSimDLL.so` + `MOONO_SMOOTH_CAMERA=native|presenter|off|full`, defaulting to `native` with `ONI_SMOOTH_CAMERA_NO_SKY=1` for zero-lag hover cards without double-world sky renders).
 - `patches/simdll-rust-rc44-opt0006-0035.patch` & `patches/moono-smooth-camera-no-sky.patch` — Cumulative `SimDLL_Rust RC-4.4` optimization patch and optional Moono smooth-camera no-sky patch.
 - `docs/research/` — Archived Phase 0 feasibility research and engine-replacement notes.
@@ -39,7 +42,15 @@ cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
 ```
-*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options.)*
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
+
+Isolated Windows benchmark (never touches `Documents\Klei\OxygenNotIncluded` or Steam):
+```powershell
+$dll = "vendor\ONI-SimDLL_Rust\simDLL_RS_Kit\simDLL_RS\target-pgo-use\release\SimDLL.dll"
+.\scripts\bench-windows.ps1 -Save "C:\path\to\colony.sav" -Name vanilla-1
+.\scripts\bench-windows.ps1 -Save "C:\path\to\colony.sav" -Name final6x-1 -SimDll $dll -Perf -TurboSpeed 6
+python scripts\summarize-bench.py benchmarks\raw\win-bench
+```
 
 ---
 
@@ -74,6 +85,8 @@ scripts/bench-moono.sh saves/benchmark/ice-city.sav \
 *(Note: on a 2× HiDPI Hyprland monitor, `--width 1280 --height 720` creates a `2560×1440` physical swapchain; pass `--width 960 --height 540` for `1920×1080` physical pixels or `--width 640 --height 360` for `1280×720` physical pixels.)*
 
 ## Verified Benchmark Results
+
+**Windows (Ryzen 5 5600 + RTX 3090, ONI `U60-766861`, Moono `v2026.12.10.01`, 2026-12-13):** `Lumas Shadow` cycle 338 — vanilla 3× `2.96× / 144 FPS`; brutal-oni 3× `2.97× / 162 FPS` (`StepTheSim -18%`); 6× `5.97× / 135 FPS`; 10× `9.87× / 106 FPS`; OPT-0018 shadow `0` divergences; 369/369 unit tests. Windows PGO gave no gain. Full data: [benchmarks/results/2026-12-13-windows-r5-5600-rtx3090](benchmarks/results/2026-12-13-windows-r5-5600-rtx3090/README.md).
 
 Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel Iris Xe (Mesa 26.2.5 / Vulkan 1.4.354)**, ONI `U60-764025`, Moono `v2026.11.22.01`.
 

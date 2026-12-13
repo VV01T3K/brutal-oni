@@ -1,0 +1,667 @@
+   Compiling simdll_rs v0.1.0 (%USERPROFILE%\Projects\brutal-oni\vendor\ONI-SimDLL_Rust\simDLL_RS_Kit\simDLL_RS)
+warning: `#[repr(..)]` attribute is specified more than once
+  --> src\a_framework\sim_data.rs:73:8
+   |
+73 | #[repr(C)]
+   |        ^
+74 | /// ElementConsumerData — 消费者注册条目（16B，原版 SimDLL_Source.c L3592+）。
+75 | #[repr(C)]
+   |        ^
+   |
+   = note: for consistency, only specify the representation once
+   = note: `#[warn(repeated_reprs)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:264:9
+    |
+264 |         unsafe { self.frame_mutex.lock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+    |
+    = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:266:9
+    |
+266 |         unsafe { self.frame_mutex.unlock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:274:13
+    |
+274 |             unsafe {
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:761:9
+    |
+761 |         unsafe { self.frame_mutex.lock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:771:9
+    |
+771 |         unsafe { self.frame_mutex.unlock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+    --> src\a_framework\sim_frame_manager.rs:1232:13
+     |
+1232 |         let mut ac = vec![0u8; 12];
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src\a_framework\sim_frame_manager.rs:1244:13
+     |
+1244 |         let mut rc = vec![0u8; 8];
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\a_framework\sim_frame_manager.rs:1259:13
+     |
+1259 |         let mut rm = vec![0u8; 8];
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\building_temperature.rs:809:13
+    |
+809 |         let mut hot = add_msg(10, 20000.0);
+    |             ----^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\building_to_building.rs:278:17
+    |
+278 |             let mut k = dt
+    |                 ----^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: unused variable: `cell`
+   --> src\c_simulation\element_emitter.rs:423:21
+    |
+423 |                 let cell = rec.cell[0] as usize * w + rec.cell[1] as usize;
+    |                     ^^^^ help: if this is intentional, prefix it with an underscore: `_cell`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+   --> src\c_simulation\element_emitter.rs:847:9
+    |
+847 |         unsafe {
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\element_emitter.rs:809:13
+    |
+809 |         let mut m_sim = crate::a_framework::game_data::GameData::new(4, 4);
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\element_emitter.rs:810:13
+    |
+810 |         let mut m_game = crate::a_framework::game_data::GameData::new(4, 4);
+    |             ----^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+    --> src\c_simulation\element_emitter.rs:1004:9
+     |
+1004 |         unsafe {
+     |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unused variable: `h`
+    --> src\c_simulation\radiation_emitter.rs:1008:13
+     |
+1008 |         let h = reg.register(&mut sd, &msg);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_h`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\sim_data_ops.rs:813:13
+    |
+813 |         let mut sd = make_test_sim_data();
+    |             ----^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\sim_data_ops.rs:839:13
+    |
+839 |         let mut sd = make_test_sim_data();
+    |             ----^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\c_simulation\sim_data_ops.rs:1221:13
+     |
+1221 |         let mut old_gd = make_test_game_data();
+     |             ----^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4350:13
+     |
+4350 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4355:13
+     |
+4355 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4699:9
+     |
+4699 |         unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+     |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4745:13
+     |
+4745 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4880:9
+     |
+4880 |         unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+     |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unused variable: `gas_cells`
+    --> src\c2_physics\liquid_flow.rs:4874:17
+     |
+4874 |             let gas_cells = (0..30)
+     |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_gas_cells`
+
+warning: unused variable: `gas_cells`
+    --> src\c2_physics\liquid_flow.rs:4884:17
+     |
+4884 |             let gas_cells = (0..30)
+     |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_gas_cells`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:4969:13
+     |
+4969 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5007:13
+     |
+5007 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5045:13
+     |
+5045 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5084:13
+     |
+5084 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5128:13
+     |
+5128 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: variable does not need to be mutable
+    --> src\c2_physics\temperature.rs:1271:13
+     |
+1271 |         let mut mk = |state: u8, low: f32, high: f32, tc: f32, shc: f32, high_trans: u16| {
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:624:13
+    |
+624 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:628:13
+    |
+628 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:738:13
+    |
+738 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:742:13
+    |
+742 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+   --> src\d2_thread\mod.rs:140:17
+    |
+140 |             let mut guard = self.state.lock().unwrap();
+    |                 ----^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:81:59
+   |
+81 |         hook(b"SIM_Initialize\0", sim_api::SIM_Initialize as usize),
+   |                                                           ^^^^^^^^
+   |
+   = note: `#[warn(function_casts_as_integer)]` on by default
+help: first cast to a pointer `as *const ()`
+   |
+81 |         hook(b"SIM_Initialize\0", sim_api::SIM_Initialize as *const () as usize),
+   |                                                           ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:82:55
+   |
+82 |         hook(b"SIM_Shutdown\0", sim_api::SIM_Shutdown as usize),
+   |                                                       ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+82 |         hook(b"SIM_Shutdown\0", sim_api::SIM_Shutdown as *const () as usize),
+   |                                                       ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:83:65
+   |
+83 |         hook(b"SIM_HandleMessage\0", sim_api::SIM_HandleMessage as usize),
+   |                                                                 ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+83 |         hook(b"SIM_HandleMessage\0", sim_api::SIM_HandleMessage as *const () as usize),
+   |                                                                 ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:84:67
+   |
+84 |         hook(b"SIM_HandleMessages\0", sim_api::SIM_HandleMessages as usize),
+   |                                                                   ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+84 |         hook(b"SIM_HandleMessages\0", sim_api::SIM_HandleMessages as *const () as usize),
+   |                                                                   ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:85:57
+   |
+85 |         hook(b"SIM_BeginSave\0", sim_api::SIM_BeginSave as usize),
+   |                                                         ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+85 |         hook(b"SIM_BeginSave\0", sim_api::SIM_BeginSave as *const () as usize),
+   |                                                         ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:86:53
+   |
+86 |         hook(b"SIM_EndSave\0", sim_api::SIM_EndSave as usize),
+   |                                                     ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+86 |         hook(b"SIM_EndSave\0", sim_api::SIM_EndSave as *const () as usize),
+   |                                                     ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:87:59
+   |
+87 |         hook(b"SIM_DebugCrash\0", sim_api::SIM_DebugCrash as usize),
+   |                                                           ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+87 |         hook(b"SIM_DebugCrash\0", sim_api::SIM_DebugCrash as *const () as usize),
+   |                                                           ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:88:61
+   |
+88 |         hook(b"SYSINFO_Acquire\0", sim_api::SYSINFO_Acquire as usize),
+   |                                                             ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+88 |         hook(b"SYSINFO_Acquire\0", sim_api::SYSINFO_Acquire as *const () as usize),
+   |                                                             ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:89:61
+   |
+89 |         hook(b"SYSINFO_Release\0", sim_api::SYSINFO_Release as usize),
+   |                                                             ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+89 |         hook(b"SYSINFO_Release\0", sim_api::SYSINFO_Release as *const () as usize),
+   |                                                             ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:92:71
+   |
+92 |             conduit_temperature::ConduitTemperatureManager_Initialize as usize,
+   |                                                                       ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+92 |             conduit_temperature::ConduitTemperatureManager_Initialize as *const () as usize,
+   |                                                                       ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:96:69
+   |
+96 |             conduit_temperature::ConduitTemperatureManager_Shutdown as usize,
+   |                                                                     ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+96 |             conduit_temperature::ConduitTemperatureManager_Shutdown as *const () as usize,
+   |                                                                     ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:100:64
+    |
+100 |             conduit_temperature::ConduitTemperatureManager_Add as usize,
+    |                                                                ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+100 |             conduit_temperature::ConduitTemperatureManager_Add as *const () as usize,
+    |                                                                ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:104:64
+    |
+104 |             conduit_temperature::ConduitTemperatureManager_Set as usize,
+    |                                                                ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+104 |             conduit_temperature::ConduitTemperatureManager_Set as *const () as usize,
+    |                                                                ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:108:67
+    |
+108 |             conduit_temperature::ConduitTemperatureManager_Remove as usize,
+    |                                                                   ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+108 |             conduit_temperature::ConduitTemperatureManager_Remove as *const () as usize,
+    |                                                                   ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:112:67
+    |
+112 |             conduit_temperature::ConduitTemperatureManager_Update as usize,
+    |                                                                   ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+112 |             conduit_temperature::ConduitTemperatureManager_Update as *const () as usize,
+    |                                                                   ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:116:66
+    |
+116 |             conduit_temperature::ConduitTemperatureManager_Clear as usize,
+    |                                                                  ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+116 |             conduit_temperature::ConduitTemperatureManager_Clear as *const () as usize,
+    |                                                                  ++++++++++++
+
+warning: comparison is useless due to type limits
+   --> src\d3_rayon\pipeline.rs:293:13
+    |
+293 |             events.substance_change_info.len() >= 0,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(unused_comparisons)]` on by default
+
+warning: `simdll_rs` (lib test) generated 55 warnings (run `cargo fix --lib -p simdll_rs --tests` to apply 37 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.73s
+     Running unittests src\lib.rs (target\debug\build\simdll_rs/a29cba22f560df80\out\SimDLL-a29cba22f560df80.exe)
+
+running 209 tests
+test c2_physics::disease::tests::calculate_range_half_life_clamps_below_and_above ... ok
+test c2_physics::disease::tests::calculate_range_half_life_inf_propagates ... ok
+test c2_physics::disease::tests::calculate_range_half_life_interpolates_band ... ok
+test c2_physics::disease::tests::calculate_range_half_life_optimal_band_is_infinity ... ok
+test c2_physics::disease::tests::get_diffusion_scale_gates ... ok
+test c2_physics::disease::tests::half_life_to_growth_rate_infinity_is_one ... ok
+test c2_physics::disease::tests::half_life_to_growth_rate_matches_pow2 ... ok
+test c2_physics::disease::tests::half_life_to_growth_rate_zero_is_zero ... ok
+test c2_physics::disease::tests::post_process_accumulated_error_carries ... ok
+test c2_physics::disease::tests::post_process_below_min_viable_decays ... ok
+test c2_physics::disease::tests::post_process_optimal_temp_within_population_range ... ok
+test c2_physics::disease::tests::post_process_over_population_half_life ... ok
+test c2_physics::disease::tests::post_process_radiation_kills_when_enabled ... ok
+test c2_physics::disease::tests::post_process_second_pass_clears_and_increments_tick ... ok
+test c2_physics::disease::tests::post_process_under_population_constant_death ... ok
+test c2_physics::disease::tests::run_disease_diffusion_task_loops_right_and_down ... ok
+test c2_physics::disease::tests::update_cells_different_disease_stronger_flows ... ok
+test c2_physics::disease::tests::update_cells_element_state_gate_blocks ... ok
+test c2_physics::disease::tests::update_cells_empty_a_absorbs_from_b ... ok
+test c2_physics::disease::tests::update_cells_empty_b_receives_from_a ... ok
+test c2_physics::disease::tests::update_cells_same_disease_equilibrates ... ok
+test c2_physics::disease::tests::update_data_hooks_disease_diffusion_after_liquid ... ok
+test c2_physics::gas_flow::tests::different_gas_displacement_beyond_vacuum_allowed ... ok
+test c2_physics::gas_flow::tests::different_gas_displacement_pushes_beyond_gas ... ok
+test c2_physics::gas_flow::tests::flow_texture_returns_to_rest_when_cleared_each_frame ... ok
+test c2_physics::gas_flow::tests::gas_diffuses_into_vacuum_cell ... ok
+test c2_physics::gas_flow::tests::gas_same_element_horizontal_balance_moves_mass ... ok
+test c2_physics::gas_flow::tests::gas_stratification_co2_sinks_below_o2 ... ok
+test c2_physics::gas_flow::tests::iterate_direction_flips_each_update ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_clean_inflow_keeps_current ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_mixing_changes_idx_resets_infestation ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_mixing_keep_current_when_weaker_new ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_mixing_negative_cur_count_switches ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_mixing_negative_d_keeps_current ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_mixing_positive_d_replaces ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_one_side_invalid_replaces ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_result_nonpositive_clears ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_same_disease_accumulates ... ok
+test c2_physics::liquid_flow::tests::add_disease_to_cell_without_table_keeps_current ... ok
+test c2_physics::liquid_flow::tests::add_gas_fallback_prefers_left_same_element_over_right_vacuum ... ok
+test c2_physics::liquid_flow::tests::add_gas_hetero_against_occupied_neighbors_subtracts_liquid_mass ... ok
+test c2_physics::liquid_flow::tests::add_gas_preserves_liquid_when_displace_fails_and_places_in_neighbor ... ok
+test c2_physics::liquid_flow::tests::add_liquid_displaces_different_liquid ... ok
+test c2_physics::liquid_flow::tests::add_liquid_gas_swap_uses_cell_above ... ok
+test c2_physics::liquid_flow::tests::add_liquid_merges_into_same_element ... ok
+test c2_physics::liquid_flow::tests::add_liquid_places_into_vacuum ... ok
+test c2_physics::liquid_flow::tests::add_liquid_writes_into_target_after_successful_displacement ... ok
+test c2_physics::liquid_flow::tests::add_solid_only_same_element_solid_noop_and_merge ... ok
+test c2_physics::liquid_flow::tests::add_solid_other_type_is_noop ... ok
+test c2_physics::liquid_flow::tests::add_solid_vertical_displacement_fills_above_and_places_down ... ok
+test c2_physics::liquid_flow::tests::add_solid_vertical_displacement_skips_solid_and_displaces_gas ... ok
+test c2_physics::liquid_flow::tests::crude_oil_partial_transition_full_pipeline_produces_676k_petroleum ... ok
+test c2_physics::liquid_flow::tests::diagonal_swap_full_pipeline_1000kg_merge_then_swap ... ok
+test c2_physics::liquid_flow::tests::diagonal_swap_full_pipeline_300kg ... ok
+test c2_physics::liquid_flow::tests::diagonal_swap_liquid_swaps_with_below_left_gas ... ok
+test c2_physics::liquid_flow::tests::diagonal_swap_mirror_below_right_gas ... ok
+test c2_physics::liquid_flow::tests::diagonal_swap_no_mass_inflation_bottom_up ... ok
+test c2_physics::liquid_flow::tests::diagonal_swap_vacuum_at_liquid2_no_transfer ... ok
+test c2_physics::liquid_flow::tests::displace_gas_moves_all_to_single_direction ... ok
+test c2_physics::liquid_flow::tests::displace_liquid_directional_merge_requires_same_element ... ok
+test c2_physics::liquid_flow::tests::displace_liquid_evenly_splits_to_4_neighbors ... ok
+test c2_physics::liquid_flow::tests::displace_liquid_splits_to_available_neighbors_only ... ok
+test c2_physics::liquid_flow::tests::do_density_displacement_same_element_combines_temperature ... ok
+test c2_physics::liquid_flow::tests::do_density_displacement_swaps_heavy_above_light ... ok
+test c2_physics::liquid_flow::tests::do_liquid_pressure_displacement_gas_beyond_displaces_gas ... ok
+test c2_physics::liquid_flow::tests::do_liquid_pressure_displacement_gates ... ok
+test c2_physics::liquid_flow::tests::do_liquid_pressure_displacement_squeezes_to_liquid_beyond ... ok
+test c2_physics::liquid_flow::tests::do_liquid_pressure_displacement_transfers_disease ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_caps_at_1_8 ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_consumes_seed_only_for_valid_neighbors ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_displaces_heterogeneous_gas ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_full_consumption_converts_in_place ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_merges_same_element ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_quirk_mirrors_mass_loss_after_prior_success ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_sets_element_in_vacuum ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_skips_when_displace_fails_and_no_prior_success ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_skips_when_target_full ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_transfers_disease_proportionally ... ok
+test c2_physics::liquid_flow::tests::do_sublimation_uses_entry_snapshot_for_vacuum ... ok
+test c2_physics::liquid_flow::tests::empty_table_returns_safe_defaults ... ok
+test c2_physics::liquid_flow::tests::enclosed_vertical_shaft_gas_teleports_to_top ... ok
+test c2_physics::liquid_flow::tests::full_column_merge_then_gas_swap_cascade ... ok
+test c2_physics::liquid_flow::tests::gas_above_correct_layout_swap_vs_vacuum ... ok
+test c2_physics::liquid_flow::tests::horizontal_gas_liquid_corner_enclosed_behavior ... ok
+test c2_physics::liquid_flow::tests::is_liquid_permeable_basic ... ok
+test c2_physics::liquid_flow::tests::is_solid_detects_unobtanium ... ok
+test c2_physics::liquid_flow::tests::liquid_spreads_into_gas_and_gas_escapes_diagonally ... ok
+test c2_physics::liquid_flow::tests::offgas_depleted_path_converts_in_place_with_top_up ... ok
+test c2_physics::liquid_flow::tests::offgas_depleted_path_without_top_up ... ok
+test c2_physics::liquid_flow::tests::offgas_main_path_emits_into_vacuum ... ok
+test c2_physics::liquid_flow::tests::offgas_main_path_merges_same_gas_and_disease ... ok
+test c2_physics::liquid_flow::tests::offgas_main_path_returns_when_displace_fails ... ok
+test c2_physics::liquid_flow::tests::offgas_main_path_scales_to_room ... ok
+test c2_physics::liquid_flow::tests::offgas_realistic_dirty_water_emits_500g_from_500kg ... ok
+test c2_physics::liquid_flow::tests::polluted_sinking_conserves_mass ... ok
+test c2_physics::liquid_flow::tests::post_process_cell_accumulates_flow_on_sublimation_path ... ok
+test c2_physics::liquid_flow::tests::post_process_cell_accumulates_scaled_flow_when_below_mass_high ... ok
+test c2_physics::liquid_flow::tests::post_process_cell_displaces_heterogeneous_gas_below ... ok
+test c2_physics::liquid_flow::tests::post_process_cell_gas_cell_no_corruption ... ok
+test c2_physics::liquid_flow::tests::post_process_cell_gas_with_solid_flag_still_displaces ... ok
+test c2_physics::liquid_flow::tests::post_process_cell_no_panic ... ok
+test c2_physics::liquid_flow::tests::post_process_cell_recomputes_flow_from_up_cell_mass ... ok
+test c2_physics::liquid_flow::tests::post_process_cell_unstable_solid_falls_via_gate ... ok
+test c2_physics::liquid_flow::tests::post_process_evaporates_tiny_liquid ... ok
+test c2_physics::liquid_flow::tests::post_process_keeps_exact_0_01 ... ok
+test c2_physics::liquid_flow::tests::post_process_overpressure_dumps_down_when_all_blocked ... ok
+test c2_physics::liquid_flow::tests::post_process_overpressure_open_direction_falls_through_to_dump ... ok
+test c2_physics::liquid_flow::tests::post_process_overpressure_releases_through_open_direction ... ok
+test c2_physics::liquid_flow::tests::post_process_overpressure_skips_dump_when_below_nearly_full ... ok
+test c2_physics::liquid_flow::tests::push_spawn_fx_converts_cell_and_fields ... ok
+test c2_physics::liquid_flow::tests::run_liquid_displacement_task_squeezes_and_accounts_flow ... ok
+test c2_physics::liquid_flow::tests::run_space_vacuum_task_gates_on_world_zone_and_backwall ... ok
+test c2_physics::liquid_flow::tests::run_space_vacuum_task_removes_liquid_gas_skips_solid ... ok
+test c2_physics::liquid_flow::tests::stable_ticks_reroll_decrement_and_zero ... ok
+test c2_physics::liquid_flow::tests::unstable_check_gas_below_falls_and_pushes_event ... ok
+test c2_physics::liquid_flow::tests::unstable_check_headless_swaps_down ... ok
+test c2_physics::liquid_flow::tests::unstable_check_solid_below_no_fall_sets_timer ... ok
+test c2_physics::liquid_flow::tests::unstable_check_stable_ticks_delay_blocks_fall ... ok
+test c2_physics::liquid_flow::tests::unstable_check_void_below_no_fall ... ok
+test c2_physics::liquid_flow::tests::unstable_check_with_diagonals_below_empty_falls_full ... ok
+test c2_physics::liquid_flow::tests::unstable_check_with_diagonals_side_empty_half_falls ... ok
+test c2_physics::liquid_flow::tests::update_liquid_displaces_gas_horizontally ... ok
+test c2_physics::liquid_flow::tests::update_liquid_does_not_push_when_under_threshold ... ok
+test c2_physics::liquid_flow::tests::update_liquid_drains_down_toward_full_cell ... ok
+test c2_physics::liquid_flow::tests::update_liquid_horizontal_flow_threshold ... ok
+test c2_physics::liquid_flow::tests::update_liquid_invisible_ledge_falls_back_to_cell_transfer ... ok
+test c2_physics::liquid_flow::tests::update_liquid_moves_mass_down_to_vacuum ... ok
+test c2_physics::liquid_flow::tests::update_liquid_pushes_excess_up ... ok
+test c2_physics::liquid_flow::tests::update_liquid_pushes_excess_up_viscosity_capped ... ok
+test c2_physics::liquid_flow::tests::update_liquid_same_element_transfers_mass_and_flow ... ok
+test c2_physics::liquid_flow::tests::update_liquid_skips_spread_to_solid_neighbor ... ok
+test c2_physics::liquid_flow::tests::update_liquid_spawns_droplet_at_left_ledge ... ok
+test c2_physics::liquid_flow::tests::update_liquid_spawns_droplet_at_right_ledge ... ok
+test c2_physics::liquid_flow::tests::update_liquid_spread_left_fires_event ... ok
+test c2_physics::liquid_flow::tests::update_liquid_spreads_both_directions ... ok
+test c2_physics::liquid_flow::tests::update_liquid_spreads_left_to_vacuum ... ok
+test c2_physics::liquid_flow::tests::update_liquid_spreads_right_to_vacuum ... ok
+test c2_physics::liquid_flow::tests::update_liquid_spreads_with_production_like_viscosity_cap ... ok
+test c2_physics::liquid_flow::tests::update_liquid_vacuum_below_swaps_and_fires_events ... ok
+test c2_physics::liquid_flow::tests::update_liquid_void_below_clears_source_cell ... ok
+test c2_physics::liquid_flow::tests::update_liquids_hooks_post_process_cell_sublimation_path ... ok
+test c2_physics::liquid_flow::tests::update_pressure_balances_neighbor_masses ... ok
+test c2_physics::liquid_flow::tests::update_pressure_clean_replenishment_keeps_disease ... ok
+test c2_physics::liquid_flow::tests::update_pressure_does_not_transfer_into_heterogeneous_gas ... ok
+test c2_physics::liquid_flow::tests::update_pressure_fills_vacuum_cell_with_event ... ok
+test c2_physics::liquid_flow::tests::update_pressure_no_panic_on_empty_table ... ok
+test c2_physics::liquid_flow::tests::update_pressure_transfers_disease ... ok
+test c2_physics::property_texture::tests::diagnostic_flow_texture_magnitude_gas_diffusion ... ok
+test c2_physics::property_texture::tests::estimated_gradient_scales_with_mass_ratio ... ok
+test c2_physics::property_texture::tests::exposed_sun_passes_through_vacuum_space_biome ... ok
+test c2_physics::property_texture::tests::liquid_alpha_scales_with_mass_ratio ... ok
+test c2_physics::property_texture::tests::update_exposed_to_sun_no_panic_empty_table ... ok
+test c2_physics::property_texture::tests::update_exposed_to_sun_writes_attenuated_light_column ... ok
+test c2_physics::property_texture::tests::update_flow_texture_writes_vector2f ... ok
+test c2_physics::property_texture::tests::update_liquid_property_texture_no_panic_empty_table ... ok
+test c2_physics::property_texture::tests::update_liquid_property_texture_writes_color ... ok
+test c2_physics::radiation::tests::missing_disease_table_skips_contribution ... ok
+test c2_physics::radiation::tests::no_disease_cell_contributes_zero ... ok
+test c2_physics::radiation::tests::non_radiation_sickness_disease_does_not_contribute ... ok
+test c2_physics::radiation::tests::radiation_sickness_disease_contributes_count_times_0001 ... ok
+test c2_physics::radiation::tests::radiation_task_cosmic_occlusion_and_apply ... ok
+test c2_physics::radiation::tests::radiation_task_decay_and_clamp ... ok
+test c2_physics::radiation::tests::radiation_task_gated_by_enabled_flag ... ok
+test c2_physics::radiation::tests::radiation_task_occlusion_below_threshold_zeroed ... ok
+test c2_physics::radiation::tests::radiation_task_spreads_element_kernel ... ok
+test c2_physics::radiation::tests::radiation_task_vertical_regions_occlusion_isolated ... ok
+test c2_physics::radiation::tests::table_without_radiation_sickness_is_noop ... ok
+test c2_physics::radiation::tests::update_data_applies_radiation_sickness_contribution ... ok
+test c2_physics::region_events::tests::merge_into_appends_in_field_order_and_clears ... ok
+test c2_physics::region_events::tests::no_sink_writes_global ... ok
+test c2_physics::region_events::tests::sink_routes_to_region_events ... ok
+test c2_physics::region_events::tests::with_region_sink_restores_previous ... ok
+test c2_physics::region_rng::tests::realign_preserves_same_key_and_derives_new ... ok
+test c2_physics::region_rng::tests::route_prefers_region_rng_over_global ... ok
+test c2_physics::temperature::tests::backwall_exchange_cell_gets_cell_temp_not_backwall ... ok
+test c2_physics::temperature::tests::backwall_exchange_skips_vacuum_or_void ... ok
+test c2_physics::temperature::tests::backwall_exchange_writes_both_and_emits_transition ... ok
+test c2_physics::temperature::tests::exchange_precise_caps_heat_by_k_and_hc ... ok
+test c2_physics::temperature::tests::exchange_precise_conserves_energy_and_clamps_to_equilibrium ... ok
+test c2_physics::temperature::tests::high_transition_liquid_to_liquid_switches_element_keeps_mass ... ok
+test c2_physics::temperature::tests::high_transition_switches_element_and_emits_substance_change ... ok
+test c2_physics::temperature::tests::insulation_iv_lut_matches_inline_computation ... ok
+test c2_physics::temperature::tests::load_time_transition_high_converts_element_and_cools ... ok
+test c2_physics::temperature::tests::load_time_transition_low_converts_element_and_warms ... ok
+test c2_physics::temperature::tests::load_time_transition_within_window_and_boundary_is_noop ... ok
+test c2_physics::temperature::tests::load_time_transition_without_target_is_noop ... ok
+test c2_physics::temperature::tests::low_transition_non_solid_drips_liquid_when_visible ... ok
+test c2_physics::temperature::tests::low_transition_range_check_uses_new_temperature ... ok
+test c2_physics::temperature::tests::low_transition_solid_clears_cell_when_mass_ratio_small ... ok
+test c2_physics::temperature::tests::partial_evaporation_completes_without_ore ... ok
+test c2_physics::temperature::tests::partial_heat_affordability_gate_uses_specific_heat_capacity ... ok
+test c2_physics::temperature::tests::partial_heat_crude_oil_to_petroleum_droplet_at_high_plus_3 ... ok
+test c2_physics::temperature::tests::partial_heat_gas_target_places_below ... ok
+test c2_physics::temperature::tests::partial_heat_liquid_target_spawns_droplet ... ok
+test c2_physics::temperature::tests::partial_heat_precondition_gates_and_restore ... ok
+test c2_physics::temperature::tests::partial_melt_precondition_gates ... ok
+test c2_physics::temperature::tests::partial_melt_spawns_droplet_and_deducts_solid ... ok
+test c2_physics::temperature::tests::spawn_ore_pushes_event_with_game_cell ... ok
+test c2_physics::temperature::tests::spawn_ore_rejects_out_of_bounds_game_cell ... ok
+test c2_physics::temperature::tests::spawn_ore_skips_invisible_cell_unless_debug_editing ... ok
+test c2_physics::temperature::tests::temperature_task_exchanges_adjacent_pairs_with_gates ... ok
+test c2_physics::temperature::tests::temperature_task_skips_temperature_insulated_state ... ok
+test c2_physics::temperature::tests::transition_gate_keeps_within_plus_minus_three ... ok
+test c2_physics::temperature::tests::update_temperature_pair_applies_surface_multiplier ... ok
+test c2_physics::temperature::tests::update_temperature_pair_exchanges_and_conserves_energy ... ok
+test c2_physics::tests::update_data_increments_tick_count_once ... ok
+test c2_physics::tests::update_data_liquid_all_solid_neighbors_inert ... ok
+test c2_physics::tests::update_data_spreads_liquid_to_vacuum_neighbor ... ok
+test c2_physics::tests::update_data_syncs_cells_before_temperature_each_substep ... ok
+
+test result: ok. 209 passed; 0 failed; 0 ignored; 0 measured; 388 filtered out; finished in 8.99s
+

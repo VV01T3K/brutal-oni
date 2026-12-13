@@ -1,0 +1,481 @@
+warning: `#[repr(..)]` attribute is specified more than once
+  --> src\a_framework\sim_data.rs:73:8
+   |
+73 | #[repr(C)]
+   |        ^
+74 | /// ElementConsumerData — 消费者注册条目（16B，原版 SimDLL_Source.c L3592+）。
+75 | #[repr(C)]
+   |        ^
+   |
+   = note: for consistency, only specify the representation once
+   = note: `#[warn(repeated_reprs)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:264:9
+    |
+264 |         unsafe { self.frame_mutex.lock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+    |
+    = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:266:9
+    |
+266 |         unsafe { self.frame_mutex.unlock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:274:13
+    |
+274 |             unsafe {
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:761:9
+    |
+761 |         unsafe { self.frame_mutex.lock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:771:9
+    |
+771 |         unsafe { self.frame_mutex.unlock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+    --> src\a_framework\sim_frame_manager.rs:1232:13
+     |
+1232 |         let mut ac = vec![0u8; 12];
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src\a_framework\sim_frame_manager.rs:1244:13
+     |
+1244 |         let mut rc = vec![0u8; 8];
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\a_framework\sim_frame_manager.rs:1259:13
+     |
+1259 |         let mut rm = vec![0u8; 8];
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\building_temperature.rs:809:13
+    |
+809 |         let mut hot = add_msg(10, 20000.0);
+    |             ----^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\building_to_building.rs:278:17
+    |
+278 |             let mut k = dt
+    |                 ----^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: unused variable: `cell`
+   --> src\c_simulation\element_emitter.rs:423:21
+    |
+423 |                 let cell = rec.cell[0] as usize * w + rec.cell[1] as usize;
+    |                     ^^^^ help: if this is intentional, prefix it with an underscore: `_cell`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+   --> src\c_simulation\element_emitter.rs:847:9
+    |
+847 |         unsafe {
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\element_emitter.rs:809:13
+    |
+809 |         let mut m_sim = crate::a_framework::game_data::GameData::new(4, 4);
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\element_emitter.rs:810:13
+    |
+810 |         let mut m_game = crate::a_framework::game_data::GameData::new(4, 4);
+    |             ----^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+    --> src\c_simulation\element_emitter.rs:1004:9
+     |
+1004 |         unsafe {
+     |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unused variable: `h`
+    --> src\c_simulation\radiation_emitter.rs:1008:13
+     |
+1008 |         let h = reg.register(&mut sd, &msg);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_h`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\sim_data_ops.rs:813:13
+    |
+813 |         let mut sd = make_test_sim_data();
+    |             ----^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\sim_data_ops.rs:839:13
+    |
+839 |         let mut sd = make_test_sim_data();
+    |             ----^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\c_simulation\sim_data_ops.rs:1221:13
+     |
+1221 |         let mut old_gd = make_test_game_data();
+     |             ----^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4350:13
+     |
+4350 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4355:13
+     |
+4355 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4699:9
+     |
+4699 |         unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+     |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4745:13
+     |
+4745 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4880:9
+     |
+4880 |         unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+     |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unused variable: `gas_cells`
+    --> src\c2_physics\liquid_flow.rs:4874:17
+     |
+4874 |             let gas_cells = (0..30)
+     |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_gas_cells`
+
+warning: unused variable: `gas_cells`
+    --> src\c2_physics\liquid_flow.rs:4884:17
+     |
+4884 |             let gas_cells = (0..30)
+     |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_gas_cells`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:4969:13
+     |
+4969 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5007:13
+     |
+5007 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5045:13
+     |
+5045 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5084:13
+     |
+5084 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5128:13
+     |
+5128 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: variable does not need to be mutable
+    --> src\c2_physics\temperature.rs:1271:13
+     |
+1271 |         let mut mk = |state: u8, low: f32, high: f32, tc: f32, shc: f32, high_trans: u16| {
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:624:13
+    |
+624 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:628:13
+    |
+628 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:738:13
+    |
+738 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:742:13
+    |
+742 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+   --> src\d2_thread\mod.rs:140:17
+    |
+140 |             let mut guard = self.state.lock().unwrap();
+    |                 ----^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:81:59
+   |
+81 |         hook(b"SIM_Initialize\0", sim_api::SIM_Initialize as usize),
+   |                                                           ^^^^^^^^
+   |
+   = note: `#[warn(function_casts_as_integer)]` on by default
+help: first cast to a pointer `as *const ()`
+   |
+81 |         hook(b"SIM_Initialize\0", sim_api::SIM_Initialize as *const () as usize),
+   |                                                           ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:82:55
+   |
+82 |         hook(b"SIM_Shutdown\0", sim_api::SIM_Shutdown as usize),
+   |                                                       ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+82 |         hook(b"SIM_Shutdown\0", sim_api::SIM_Shutdown as *const () as usize),
+   |                                                       ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:83:65
+   |
+83 |         hook(b"SIM_HandleMessage\0", sim_api::SIM_HandleMessage as usize),
+   |                                                                 ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+83 |         hook(b"SIM_HandleMessage\0", sim_api::SIM_HandleMessage as *const () as usize),
+   |                                                                 ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:84:67
+   |
+84 |         hook(b"SIM_HandleMessages\0", sim_api::SIM_HandleMessages as usize),
+   |                                                                   ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+84 |         hook(b"SIM_HandleMessages\0", sim_api::SIM_HandleMessages as *const () as usize),
+   |                                                                   ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:85:57
+   |
+85 |         hook(b"SIM_BeginSave\0", sim_api::SIM_BeginSave as usize),
+   |                                                         ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+85 |         hook(b"SIM_BeginSave\0", sim_api::SIM_BeginSave as *const () as usize),
+   |                                                         ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:86:53
+   |
+86 |         hook(b"SIM_EndSave\0", sim_api::SIM_EndSave as usize),
+   |                                                     ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+86 |         hook(b"SIM_EndSave\0", sim_api::SIM_EndSave as *const () as usize),
+   |                                                     ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:87:59
+   |
+87 |         hook(b"SIM_DebugCrash\0", sim_api::SIM_DebugCrash as usize),
+   |                                                           ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+87 |         hook(b"SIM_DebugCrash\0", sim_api::SIM_DebugCrash as *const () as usize),
+   |                                                           ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:88:61
+   |
+88 |         hook(b"SYSINFO_Acquire\0", sim_api::SYSINFO_Acquire as usize),
+   |                                                             ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+88 |         hook(b"SYSINFO_Acquire\0", sim_api::SYSINFO_Acquire as *const () as usize),
+   |                                                             ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:89:61
+   |
+89 |         hook(b"SYSINFO_Release\0", sim_api::SYSINFO_Release as usize),
+   |                                                             ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+89 |         hook(b"SYSINFO_Release\0", sim_api::SYSINFO_Release as *const () as usize),
+   |                                                             ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:92:71
+   |
+92 |             conduit_temperature::ConduitTemperatureManager_Initialize as usize,
+   |                                                                       ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+92 |             conduit_temperature::ConduitTemperatureManager_Initialize as *const () as usize,
+   |                                                                       ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:96:69
+   |
+96 |             conduit_temperature::ConduitTemperatureManager_Shutdown as usize,
+   |                                                                     ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+96 |             conduit_temperature::ConduitTemperatureManager_Shutdown as *const () as usize,
+   |                                                                     ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:100:64
+    |
+100 |             conduit_temperature::ConduitTemperatureManager_Add as usize,
+    |                                                                ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+100 |             conduit_temperature::ConduitTemperatureManager_Add as *const () as usize,
+    |                                                                ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:104:64
+    |
+104 |             conduit_temperature::ConduitTemperatureManager_Set as usize,
+    |                                                                ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+104 |             conduit_temperature::ConduitTemperatureManager_Set as *const () as usize,
+    |                                                                ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:108:67
+    |
+108 |             conduit_temperature::ConduitTemperatureManager_Remove as usize,
+    |                                                                   ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+108 |             conduit_temperature::ConduitTemperatureManager_Remove as *const () as usize,
+    |                                                                   ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:112:67
+    |
+112 |             conduit_temperature::ConduitTemperatureManager_Update as usize,
+    |                                                                   ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+112 |             conduit_temperature::ConduitTemperatureManager_Update as *const () as usize,
+    |                                                                   ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:116:66
+    |
+116 |             conduit_temperature::ConduitTemperatureManager_Clear as usize,
+    |                                                                  ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+116 |             conduit_temperature::ConduitTemperatureManager_Clear as *const () as usize,
+    |                                                                  ++++++++++++
+
+warning: comparison is useless due to type limits
+   --> src\d3_rayon\pipeline.rs:293:13
+    |
+293 |             events.substance_change_info.len() >= 0,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(unused_comparisons)]` on by default
+
+warning: `simdll_rs` (lib test) generated 55 warnings (run `cargo fix --lib -p simdll_rs --tests` to apply 37 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running unittests src\lib.rs (target\debug\build\simdll_rs/a29cba22f560df80\out\SimDLL-a29cba22f560df80.exe)
+
+running 24 tests
+test d3_rayon::affinity::tests::assign_groups_big_worlds_never_share_physical_core ... ok
+test d3_rayon::affinity::tests::assign_groups_respects_configurable_reserve ... ok
+test d3_rayon::affinity::tests::broken_topology_fallback_approximates_physical_cores ... ok
+test d3_rayon::affinity::tests::topology_sane_on_this_machine ... ok
+test d3_rayon::bin_pack::tests::empty_input_yields_no_groups ... ok
+test d3_rayon::bin_pack::tests::groups_never_exceed_region_count_or_group_count ... ok
+test d3_rayon::bin_pack::tests::lpt_balances_02_layout_within_25_percent ... ok
+test d3_rayon::bin_pack::tests::single_region_single_group ... ok
+test d3_rayon::d1_pipeline::tests::d1_pipeline_preserves_mass ... ok
+test d3_rayon::d1_pipeline::tests::module_cluster_detected_by_32x32_bounds ... ok
+test d3_rayon::pipeline::tests::parallel_matches_serial_mass_conservation ... ok
+test d3_rayon::pipeline::tests::parallel_pipeline_runs_and_merges_events ... ok
+test d3_rayon::pipeline::tests::parallel_radiation_occlusion_matches_serial ... ok
+test d3_rayon::pipeline::tests::send_sync_ptr_wrappers_are_send ... ok
+test d3_rayon::scheduler::tests::reserved_cores_defaults_to_one ... ok
+test d3_rayon::scheduler::tests::reserved_cores_set_and_clamp ... ok
+test d3_rayon::scheduler::tests::scheduler_d1_accepts_or_falls_back ... ok
+test d3_rayon::scheduler::tests::scheduler_mode_invalid_rejected ... ok
+test d3_rayon::scheduler::tests::scheduler_mode_set_and_query ... ok
+test d3_rayon::tests::gate_multi_region_enables_parallel ... ok
+test d3_rayon::tests::gate_single_region_stays_serial ... ok
+test d3_rayon::tests::physical_cores_sane ... ok
+test d3_rayon::tests::pool_builds_once_and_reuses ... ok
+test d3_rayon::tests::pool_size_is_physical_minus_reserve ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 573 filtered out; finished in 0.01s
+

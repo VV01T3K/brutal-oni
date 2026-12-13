@@ -1,0 +1,12 @@
+"%USERPROFILE%\Projects\brutal-oni\vendor\moono-release\oni-moono\player\OniMoono.exe" --game "C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded" --run-home %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-ab-pgo6x-3\home --native-override steam_api64=%USERPROFILE%\Projects\brutal-oni\vendor\oni-moono-src\out\steamstub-dlc\steam_api64.dll --no-focus --vsync-count 0 --frame-stats --splash none --log-paths full --crash-dialog off -screen-width 1280 -screen-height 720 -screen-fullscreen 0 --native-override SimDLL=%USERPROFILE%\Projects\brutal-oni\vendor\ONI-SimDLL_Rust\simDLL_RS_Kit\simDLL_RS\target-pgo-win\release\SimDLL.dll --game-tweak all --game-tweak fetch-by-cell --game-tweak -off-screen-conveyors --game-tweak off-world-fallers --game-tweak critter-needs-first --game-tweak -brain-rate --game-tweak -low-fps-timing --log %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\ab-pgo6x-3.log
+
+BRUTAL_ONI_AUTO_LOAD=%USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-ab-pgo6x-3\home\Documents\Klei\OxygenNotIncluded\cloud_save_files\76561197960265729\Lumas Shadow\Lumas Shadow.sav
+BRUTAL_ONI_AUTO_QUIT=1
+BRUTAL_ONI_AUTO_SPEED=2
+BRUTAL_ONI_BENCH_DURATION_SEC=20
+BRUTAL_ONI_BENCH_INTERVAL_SEC=5
+BRUTAL_ONI_BENCH_OUT=%USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\ab-pgo6x-3.jsonl
+BRUTAL_ONI_BENCH_WARMUP_SEC=5
+BRUTAL_ONI_TURBO_SPEED=6
+ONI_HOST_NO_DIALOG=1
+SIMDLL_LOG_DIR=%USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-ab-pgo6x-3

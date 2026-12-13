@@ -370,3 +370,12 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - **`lumas-shadow-cycle-341.sav`:** **`75.03 FPS @ 6.000×`** (`+5.48 FPS` / `+7.9%`) and **`55.59 FPS @ 10.000×`** (`+4.22 FPS` / `+8.2%`, `StepTheSim 1.84 ms/step` `-23.3%`!).
   - **`animus-cycle-730.sav`:** **`77.02 FPS @ 5.999×`** (`+4.40 FPS` / `+6.1%`, `StepTheSim 2.54 ms/step` `-12.7%`!).
 - **Rejected by measurement (`OPT-0036`):** Overlapping Stage-B `building_to_building || (radiation_emitter → disease_emitter)` and splitting `cells` stripped copy across 2 threads in `copy_sim_data_to_game` was neutral at 10× (`9.923× / 20.04 FPS` vs `9.946× / 20.00 FPS`) and regressed 6× steady (`43.05 vs 45.53 FPS`) due to extra memory-bus contention and thread wakeups; cleanly reverted to `OPT-0035`. Superseded intermediate patch files removed from `patches/`.
+
+---
+
+## Windows Validation & Benchmark — Ryzen 5 5600 + RTX 3090 (2026-12-13)
+- **Data:** [benchmarks/results/2026-12-13-windows-r5-5600-rtx3090](../benchmarks/results/2026-12-13-windows-r5-5600-rtx3090/README.md) (raw JSONL, logs, launch configs, CSVs, test output, `environment.json`).
+- **Setup:** Fresh-machine `scripts/setup-windows.ps1` on Windows 11 (ONI `U60-766861`, Moono `v2026.12.10.01`, `SimDLL_Rust RC-4.4` + `opt0006-0035` patch, MSVC 14.44, rustc 1.100.1). New [scripts/bench-windows.ps1](../scripts/bench-windows.ps1): isolated `--run-home`, offline `steam_api64.dll` stub from Moono's `tools/SteamStub/gen.py --dlc` (setup step [2/5]); real profile verified unchanged (2,550 files, 0 diffs).
+- **Verification:** `369/369` unit tests (`c2_physics` 209, `c_simulation` 136, `d3_rayon` 24); 3 C# mods 0 warnings / 0 errors; `OPT-0018` shadow oracle `15,301` checks / `0` divergences; 0 exception lines in 30 runs.
+- **`Lumas Shadow` cycle 338 (9 dupes), 1280×720, interleaved n=3:** vanilla 3× `2.96× / 144 FPS / StepTheSim 1.01 ms`; brutal-oni 3× `2.97× / 162 FPS / 0.83 ms` (**`+12%` FPS, `-18%` StepTheSim, `-15%` BrainScheduler**); 6× `5.97× / 135 FPS`; **10× `9.87× / 106 FPS`** (`StepTheSim` flat at `~0.84 ms` from 3× to 10×).
+- **Rejected by measurement — Windows PGO:** trained on this save at 6×/10× (`pgo-flush`), A/B n=3 interleaved: 6× within noise (`0.85 vs 0.83 ms` StepTheSim, `131 vs 146 FPS`), 10× slightly worse (`0.94 vs 0.78 ms`). Plain `-C target-cpu=native` build kept; retry with a heavier colony.

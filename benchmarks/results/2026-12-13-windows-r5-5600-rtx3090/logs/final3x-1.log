@@ -1,0 +1,861 @@
+[engine] Moono starting: commit=ff4921752cf6c2357fac228e6f3b48bf66512011 exe=%USERPROFILE%\Projects\brutal-oni\vendor\moono-release\oni-moono\player\OniMoono.exe game=C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded .NET=10.0.13
+[engine] main thread: single-threaded COM apartment
+[engine] start messages: pl-pl (no language in kplayerprefs.yaml; the system's language, pl-PL; no translation, English instead)
+[engine] launch: direct (--game)
+[engine] launch: direct (--game): Steam not started or waited for (--native-override steam_api64)
+[engine] launch: direct (--game): SteamAppId=457140 set (a Steam copy)
+[engine] install: a release's player (%USERPROFILE%\Projects\brutal-oni\vendor\moono-release\oni-moono\player), Moono 2026.12.10.01: Update installs into the GitHub install at %USERPROFILE%\AppData\Local\oni-moono\github
+[engine] restart: starts this executable, arguments ["--game","C:\\Program Files (x86)\\Steam\\steamapps\\common\\OxygenNotIncluded","--run-home","%USERPROFILE%\\Projects\\brutal-oni\\benchmarks\\raw\\win-bench\\run-final3x-1\\home","--native-override","steam_api64=%USERPROFILE%\\Projects\\brutal-oni\\vendor\\oni-moono-src\\out\\steamstub-dlc\\steam_api64.dll","--no-focus","--vsync-count","0","--frame-stats","--splash","none","--log-paths","full","--crash-dialog","off","-screen-width","1280","-screen-height","720","-screen-fullscreen","0","--native-override","SimDLL=%USERPROFILE%\\Projects\\brutal-oni\\vendor\\ONI-SimDLL_Rust\\simDLL_RS_Kit\\simDLL_RS\\target-pgo-use\\release\\SimDLL.dll","--game-tweak","all","--game-tweak","fetch-by-cell","--game-tweak","-off-screen-conveyors","--game-tweak","off-world-fallers","--game-tweak","critter-needs-first","--game-tweak","-brain-rate","--game-tweak","-low-fps-timing","--log","%USERPROFILE%\\Projects\\brutal-oni\\benchmarks\\raw\\win-bench\\final3x-1.log"]
+[engine] single instance: not checked (a test run: --run-home)
+[engine] launcher: not shown (a test run (--launcher on shows it))
+[engine] sandbox: off (off)
+[engine] native crashes: recorded in this log by a watcher process, with a minidump beside it; fast fails too, through Windows Error Reporting; no crash window (--crash-dialog off, or a run home of its own; ONI_MOONO_CRASH_DIALOG=on shows it)
+[engine] settings: %USERPROFILE%/Projects/brutal-oni/benchmarks/raw/win-bench/run-final3x-1/home/AppData/LocalLow/Klei/Oxygen Not Included\oni-moono\settings.json (none; defaults apply)
+[engine] option game tweaks from the command line (--game-tweak all --game-tweak fetch-by-cell --game-tweak -off-screen-conveyors --game-tweak off-world-fallers --game-tweak critter-needs-first --game-tweak -brain-rate --game-tweak -low-fps-timing): fast-load-screen, loading-animation, fmod-steal-fix, exact-worldgen, fast-serialization, fast-save-type-checks, fast-save-compression, background-save, no-save-gc, post-load-gc, fast-jobs, fast-sublimation, fast-particle-collision, fast-offset-tables, fast-partitioner-cleanup, fast-partitioner-events, fast-conduit-sorts, fast-conveyor-paths, fast-pipe-rebuilds, compact-nav-links, fast-smi-lookups, fast-save-roots, paged-path-grids, shared-duplicates, compact-report-history, compact-report-entries, fetch-by-cell, direct-rail-bridges, lazy-table-refresh, fast-table-rows, fast-anim-events, fast-anim-frames, fast-anim-cleanup, fast-anim-batches, fast-symbol-overrides, trim-anim-lists, fast-overlay-removals, fast-conveyor-steps, path-probe-repair, instant-reachability, sim-step-pace, critter-needs-first, off-world-fallers, fix-load-screen-clicks, fix-sound-piles, fix-timelapse-snapshots, fix-table-scroll, partitioner-slot-quarantine, fix-old-colony-memory
+[engine] option splash none (the command line)
+[engine] option frame stats on (the command line)
+[engine] option log paths full (the command line)
+[engine] option gpu default (default)
+[engine] option renderer auto (default)
+[engine] option dxgi on (default)
+[engine] option stall repeats on (default)
+[engine] option update check on (default)
+[engine] option gc fast (default)
+[engine] option auto hdr follow (default)
+[engine] option sandbox off (default)
+[engine] option launcher off (default)
+[engine] gc: Server GC with DATAS (up to 12 heaps), concurrent: the gc option is fast (default)
+[engine] gc config: ConcurrentGC=True, GCConserveMem=0, GCCpuGroup=False, GCDGen0GrowthMaxFactor=10000, GCDGen0GrowthMinFactor=100, GCDGen0GrowthPercent=100, GCDTargetTCP=2, GCDynamicAdaptationMode=1, GCGen0MaxBudget=209715200, GCHeapAffinitizeMask=0, GCHeapAffinitizeRanges=, GCHeapHardLimit=0, GCHeapHardLimitLOH=0, GCHeapHardLimitLOHPercent=0, GCHeapHardLimitPOH=0, GCHeapHardLimitPOHPercent=0, GCHeapHardLimitPercent=0, GCHeapHardLimitSOH=0, GCHeapHardLimitSOHPercent=0, GCHighMemPercent=99, GCLargePages=False, GCName=, GCPath=, GCRegionRange=274877906944, GCRegionSize=0, HeapCount=12, LOHThreshold=85000, MaxHeapCount=0, NoAffinitize=False, RetainVM=False, ServerGC=True, UOHWaitBGCSizeIncPercent=200; GC threads pinned to processors (cpu: 6 cores in 1 efficiency class)
+[engine] tiering: call-counting delay 0 ms (the runtimeconfig)
+[engine] processors: 12 logical for this process (the game starts one job thread fewer); thread pool starts 12 workers at once, game tweak loops use up to 11 of them, draw recording 3 helper threads
+[engine] game arguments: -screen-width 1280 -screen-height 720 -screen-fullscreen 0
+[engine] gpu: default: NvOptimusEnablement=1, AmdPowerXpressRequestHighPerformance=1 (Windows' Graphics settings override these)
+[engine] game conversions: Assembly-CSharp-firstpass.dll: 97 conversion(s) of floats in 52 method(s) convert as on Mono
+[engine] game tweak exact-worldgen: Assembly-CSharp-firstpass.dll: 2300 float load(s) in 366 worldgen method(s) widened to double, as on Mono
+[engine] game aborts: Assembly-CSharp-firstpass.dll: 1 call(s) of Thread.Abort or ResetAbort abort as on Mono; 39 catch exit(s) raise the abort again
+[engine] game marshalled delegates: Assembly-CSharp-firstpass.dll: 202 call(s) pass delegates to native code, those to static methods kept alive as on Mono
+[engine] game conversions: 0Harmony.dll: 2 conversion(s) of floats in 2 method(s) convert as on Mono; 13 left as they were (stack types not followed)
+[engine] game fixes: 0Harmony.dll: MonoMod's native helper file is closed once
+[engine] game fixes: 0Harmony.dll: MonoMod's module list leaves out modules with no name
+[engine] game fixes: 0Harmony.dll: its spans over pointers take a pointer field for no reference, as .NET's do
+[engine] game marshalled delegates: 0Harmony.dll: 3 call(s) pass delegates to native code, those to static methods kept alive as on Mono
+[engine] nav links: Assembly-CSharp.dll: 30 access(es) of Link[] in 9 method(s) go through the store's helpers; 5 hot walk(s) through a cursor; NavGrid makes its links with NavGridLinks.New
+[engine] path grids: Assembly-CSharp.dll: 12 access(es) of PathGrid's Cells and ProberCells in 7 method(s) go through page tables
+[engine] game conversions: Assembly-CSharp.dll: 516 conversion(s) of floats in 278 method(s) convert as on Mono
+[engine] game tweak exact-worldgen: Assembly-CSharp.dll: 742 float load(s) in 77 worldgen method(s) widened to double, as on Mono
+[engine] game aborts: Assembly-CSharp.dll: 1 call(s) of Thread.Abort or ResetAbort abort as on Mono; 126 catch exit(s) raise the abort again
+[engine] game marshalled delegates: Assembly-CSharp.dll: 4 call(s) pass delegates to native code, those to static methods kept alive as on Mono
+[engine] game conversions: FMODUnity.dll: 1 conversion(s) of floats in 1 method(s) convert as on Mono
+[engine] game marshalled delegates: FMODUnity.dll: 24 call(s) pass delegates to native code, those to static methods kept alive as on Mono
+[engine] game marshalled delegates: ImGui.dll: 1 call(s) pass delegates to native code, those to static methods kept alive as on Mono
+[engine] game marshalled delegates: ImGui.NET.dll: 8 call(s) pass delegates to native code, those to static methods kept alive as on Mono
+[engine] game conversions: LibNoiseDotNet.dll: 69 conversion(s) of floats in 29 method(s) convert as on Mono
+[engine] game tweak exact-worldgen: LibNoiseDotNet.dll: 2716 float load(s) in 270 worldgen method(s) widened to double, as on Mono
+[engine] game conversions: Ionic.Zip.dll: 4 conversion(s) of floats in 2 method(s) convert as on Mono
+[engine] game image: ArabicSupport.dll asks for its code unoptimized (Debuggable); compiled optimized, as on Mono
+[engine] Preloaded 20 scripting assemblies
+[engine] auto hdr: follow: not applied in a test run (--run-home); --auto-hdr or ONI_MOONO_AUTO_HDR_ROOT applies it
+[engine] run home %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-final3x-1\home: Documents and local application data redirected
+[engine] window: opens 1280x720 Windowed (from PlayerSettings: monitor-sized FullScreenWindow)
+[engine] vulkan: loader 1.4.357.0; layers: VK_LAYER_NV_optimus, VK_LAYER_NV_present, VK_LAYER_OW_OVERLAY, VK_LAYER_OW_OBS_HOOK, VK_LAYER_VALVE_steam_overlay, VK_LAYER_VALVE_steam_fossilize, VK_LAYER_OBS_HOOK, VK_LAYER_ROCKSTAR_GAMES_social_club
+[engine] system fonts: 358 files, 380 faces in 330 ms (358 files read, 0 from the cache)
+[engine] vulkan: device NVIDIA GeForce RTX 3090 (discrete, Vulkan 1.4.357, luid 1056a)
+[engine] vulkan: using NVIDIA GeForce RTX 3090 (discrete, gpu option default); Vulkan 1.4.357, driver NVIDIA 621.47; BC textures sampled, descriptors pushed; memory budgets from the driver, render targets in memory of their own at high priority
+[engine] vulkan: driver ID NvidiaProprietary (4), driverVersion 0x9B4BC000, conformance 1.4.3.3; VK_KHR_external_memory_win32 yes, VK_KHR_win32_keyed_mutex yes, VK_KHR_external_semaphore_win32 yes (not used)
+[engine] vulkan: memory: heap 0 25503 MB DeviceLocalBit, types 1 (DeviceLocalBit), 2 (DeviceLocalBit), 5 (DeviceLocalBit, HostVisibleBit, HostCoherentBit); heap 1 8539 MB None, types 0 (None), 3 (HostVisibleBit, HostCoherentBit), 4 (HostVisibleBit, HostCoherentBit, HostCachedBit); resizable BAR on (25503 MB of device memory the CPU can map)
+[engine] present: Vulkan imports the shared texture by D3D11_TEXTURE (NT handle), R8G8B8A8_UNORM optimal: features DedicatedOnly|Importable, compatible handle types D3D11Texture, exportable from an import D3D11Texture; memory types image 0x3 handle 0x2, chosen 1 (DeviceLocal); dedicated allocation (the image requires one: yes, prefers: yes)
+[engine] present: DXGI on NVIDIA GeForce RTX 3090 (the Vulkan device's LUID), feature level 11_0: swap chain 1280x720 R8G8B8A8_UNORM, FLIP_SEQUENTIAL, 2 buffers, usage 0x30, alpha mode 0, flags 0x842, color space RGB_FULL_G22_NONE_P709 (default, SDR), scaling STRETCH, maximum frame latency 2 (waitable), tearing without vsync allowed; shared texture 1280x720 (VK_KHR_external_memory_win32, keyed mutex)
+[engine] vulkan: buffers for VertexBufferBit in memory type 5 (DeviceLocalBit, HostVisibleBit, HostCoherentBit)
+[engine] vulkan: buffers for StorageBufferBit in memory type 5 (DeviceLocalBit, HostVisibleBit, HostCoherentBit)
+[engine] vulkan: images for TransferDstBit, SampledBit in memory type 1 (DeviceLocalBit)
+[engine] vulkan: device ready (NVIDIA GeForce RTX 3090, depth D24UNormS8UInt, swapchain R8G8B8A8UNorm)
+[engine] renderer: Vulkan (auto, default); NVIDIA GeForce RTX 3090 is not integrated, so Vulkan first
+[engine] Project: Klei / Oxygen Not Included 1.0 (Unity 6000.3.17f1)
+[engine] patch dependents: System.Reflection.RuntimeModule.GetTypes rebuilt, as it may inline System.Reflection.RuntimeModule.GetDefinedTypes, patched after it
+[engine] game tweaks: checked against the game in 181,2 ms on a worker (0,1 ms waited for), 0 off
+[engine] game tweak fast-save-compression
+[engine] patch dependents: SaveLoader.Save rebuilt, as it may inline RetireColonyUtility.SaveColonySummaryData, patched after it
+[engine] game tweak background-save
+[engine] game tweak fmod-steal-fix
+[engine] game tweak no-save-gc
+[engine] game tweak post-load-gc
+[engine] patch dependents: SaveLoader.Save rebuilt, as it may inline KSerialization.SerializationTemplate.SerializeData, patched after it
+[engine] game tweak fast-serialization
+[engine] game tweak fast-particle-collision
+[engine] game tweak compact-nav-links
+[engine] game tweak paged-path-grids
+[engine] game tweak exact-worldgen
+[engine] game tweak loading-animation
+[engine] patch dependents: SaveLoader.Save rebuilt, as it may inline SaveLoadRoot.SaveWithoutTransform, patched after it
+[engine] game tweak fast-save-type-checks
+[engine] game tweak fast-anim-cleanup
+[engine] game tweak fast-sublimation
+[engine] patch dependents: HighEnergyParticle.CheckCollision rebuilt, as it may inline KAnimControllerBase.StartQueuedAnim, patched after it
+[engine] patch dependents: HighEnergyParticle.CheckCollision rebuilt, as it may inline KAnimControllerBase.Queue, patched after it
+[engine] patch dependents: KAnimControllerBase.StartQueuedAnim rebuilt, as it may inline KAnimControllerBase.Queue, patched after it
+[engine] patch dependents: KBatchedAnimController.OnDestroy rebuilt, as it may inline KAnimControllerBase.OnDestroy, patched after it
+[engine] patch dependents: KAnimControllerBase.StartQueuedAnim rebuilt, as it may inline AnimEventManager.PlayAnim, patched after it
+[engine] game tweak fast-anim-events
+[engine] game tweak fast-symbol-overrides
+[engine] patch dependents: Game.OnPrefabInit rebuilt, as it may inline JobManager.Run, patched after it
+[engine] game tweak fast-jobs
+[engine] patch dependents: Workable.GetOffsets rebuilt, as it may inline OffsetTracker.UpdateCell, patched after it
+[engine] game tweak fast-offset-tables
+[engine] patch dependents: AsyncPathProber+Manager.TickFrame rebuilt, as it may inline MinionGroupProber.OccupyST, patched after it
+[engine] patch dependents: AsyncPathProber+Manager.TickFrame rebuilt, as it may inline MinionGroupProber.VacateST, patched after it
+[engine] game tweak instant-reachability
+[engine] game tweak off-world-fallers
+[engine] patch dependents: HighEnergyParticle.CheckCollision rebuilt, as it may inline ScenePartitioner.Remove, patched after it
+[engine] game tweak fast-partitioner-cleanup
+[engine] patch dependents: OffsetTableTracker.UpdateCell rebuilt, as it may inline ScenePartitioner.Insert, patched after it
+[engine] patch dependents: Pickupable.UpdateCachedCell rebuilt, as it may inline ScenePartitioner.Insert, patched after it
+[engine] patch dependents: HighEnergyParticle.CheckCollision rebuilt, as it may inline ScenePartitioner.Insert, patched after it
+[engine] patch dependents: Game.OnSpawn rebuilt, as it may inline ScenePartitioner.TriggerEventInternal, patched after it
+[engine] patch dependents: Game.Update rebuilt, as it may inline ScenePartitioner.TriggerEventInternal, patched after it
+[engine] game tweak fast-partitioner-events
+[engine] game tweak fast-conduit-sorts
+[engine] game tweak fast-anim-batches
+[engine] game tweak fast-conveyor-paths
+[engine] game tweak critter-needs-first
+[engine] patch dependents: Game.Update rebuilt, as it may inline Game.SimEveryTick, patched after it
+[engine] game tweak sim-step-pace
+[engine] patch dependents: Game.OnPrefabInit rebuilt, as it may inline AsyncPathProber.CreateInstance, patched after it
+[engine] patch dependents: AsyncPathProber+Manager.TickFrame rebuilt, as it may inline Navigator.TakeResult, patched after it
+[engine] patch dependents: Pathfinding.FlushNavGridsOnLoad rebuilt, as it may inline NavGrid.UpdateGraph, patched after it
+[engine] patch dependents: Game.SimEveryTick rebuilt, as it may inline NavGrid.UpdateGraph, patched after it
+[engine] patch inliners: Grid.RegisterRestriction is inlined in 1 of 1571 compiled methods (looked up in 0,1 ms)
+[engine] patch dependents: Grid.RegisterRestriction rebuilt, as it may inline Grid.RegisterRestriction, patched after it
+[engine] game tweak path-probe-repair
+[engine] patch dependents: LoadScreen.OnActivate rebuilt, as it may inline LoadScreen.RefreshColonyList, patched after it
+[engine] patch dependents: LoadScreen.CheckCloudLocalOverlap rebuilt, as it may inline LoadScreen.GetColoniesDetails, patched after it
+[engine] patch dependents: LoadScreen.RefreshColonyList rebuilt, as it may inline LoadScreen.GetColoniesDetails, patched after it
+[engine] patch dependents: SaveLoader.Save rebuilt, as it may inline SaveLoader.LoadHeader, patched after it
+[engine] patch dependents: LoadScreen.MigrateSave rebuilt, as it may inline SaveLoader.LoadHeader, patched after it
+[engine] patch dependents: LoadScreen.GetColoniesDetails rebuilt, as it may inline SaveLoader.LoadHeader, patched after it
+[engine] game tweak fast-load-screen
+[engine] game tweak fix-load-screen-clicks
+[engine] patch dependents: HighEnergyParticle.CheckCollision rebuilt, as it may inline StateMachineController.GetSMI, patched after it
+[engine] patch dependents: SaveLoader.Save rebuilt, as it may inline StateMachineController.GetSMI, patched after it
+[engine] patch dependents: SymbolOverrideController.ApplyOverrides rebuilt, as it may inline StateMachineController.GetSMI, patched after it
+[engine] patch dependents: FetchManager.Add rebuilt, as it may inline StateMachineController.GetSMI, patched after it
+[engine] game tweak fast-smi-lookups
+[engine] game tweak fast-save-roots
+[engine] game tweak trim-anim-lists
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline KFMOD.BeginOneShot, patched after it
+[engine] patch dependents: LoadScreen.OnDeactivate rebuilt, as it may inline KFMOD.BeginOneShot, patched after it
+[engine] patch dependents: Game.OnSpawn rebuilt, as it may inline KFMOD.BeginOneShot, patched after it
+[engine] patch dependents: Game.Update rebuilt, as it may inline KFMOD.BeginOneShot, patched after it
+[engine] patch dependents: Sublimates.OnSpawn rebuilt, as it may inline KFMOD.BeginOneShot, patched after it
+[engine] patch dependents: HighEnergyParticle.CheckCollision rebuilt, as it may inline KFMOD.BeginOneShot, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline SoundEvent.PlayOneShot, patched after it
+[engine] game tweak fix-sound-piles
+[engine] game tweak fix-timelapse-snapshots
+[engine] game tweak fix-table-scroll
+[engine] patch dependents: Assets.OnPrefabInit rebuilt, as it may inline GameScenePartitioner.Free, patched after it
+[engine] patch dependents: HighEnergyParticle.CheckCollision rebuilt, as it may inline GameScenePartitioner.Free, patched after it
+[engine] game tweak partitioner-slot-quarantine
+[engine] patch dependents: FetchManager.Add rebuilt, as it may inline FetchManager+FetchablesByPrefabId.AddPickupable, patched after it
+[engine] patch inliners: FetchManager+FetchablesByPrefabId.RemovePickupable is inlined in 1 of 1772 compiled methods (looked up in 0,1 ms)
+[engine] patch dependents: FetchManager.Remove rebuilt, as it may inline FetchManager+FetchablesByPrefabId.RemovePickupable, patched after it
+[engine] game tweak fetch-by-cell
+[engine] patch dependents: CreatureCalorieMonitor+Instance.StartSM rebuilt, as it may inline FastReader.ReadKleiString, patched after it
+[engine] game tweak shared-duplicates
+[engine] patch dependents: TableScreen.ScreenUpdate rebuilt, as it may inline TableScreen.SortRows, patched after it
+[engine] patch dependents: TableScreen.ScreenUpdate rebuilt, as it may inline TableScreen.RefreshRows, patched after it
+[engine] patch dependents: TableScreen.RefreshRows rebuilt, as it may inline TableRow.RefreshColumns, patched after it
+[engine] game tweak lazy-table-refresh
+[engine] game tweak fast-table-rows
+[engine] patch dependents: ReportManager+NoteStorage+NoteEntries.Deserialize rebuilt, as it may inline ReportManager+NoteStorage+NoteEntries.Add, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline ReportManager+NoteStorage+NoteEntries.Add, patched after it
+[engine] game tweak compact-report-history
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline ReportManager+DailyReport.GetEntry, patched after it
+[engine] patch dependents: SaveLoader.Save rebuilt, as it may inline ReportManager.FindReport, patched after it
+[engine] patch dependents: SaveLoader.Save rebuilt, as it may inline SaveLoader.Save, patched after it
+[engine] game tweak compact-report-entries
+[engine] game tweak fast-pipe-rebuilds
+[engine] game tweak fast-overlay-removals
+[engine] game tweak direct-rail-bridges
+[engine] game tweak fix-old-colony-memory
+[engine] patch dependents: AnimEventManager.PlayAnim rebuilt, as it may inline KAnim+Anim.GetFrameIdx, patched after it
+[engine] patch dependents: AnimEventManager.Update rebuilt, as it may inline KAnim+Anim.GetFrameIdx, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline KAnim+Anim.GetFrameIdx, patched after it
+[engine] game tweak fast-anim-frames
+[engine] patch dependents: Game.Update rebuilt, as it may inline SolidConduitFlow.RenderEveryTick, patched after it
+[engine] game tweak fast-conveyor-steps
+[engine] game tweak skip-own-workshop-item
+[engine] patch dependents: LoadScreen.AddColonyToList rebuilt, as it may inline RetireColonyUtility.LoadColonyPreview, patched after it
+[engine] patch dependents: RetireColonyUtility.LoadColonyPreview rebuilt, as it may inline RetireColonyUtility.LoadRetiredColonyPreview, patched after it
+[engine] game tweak wait-timelapse-writes
+[engine] patch inliners: Sim.HandleMessage is inlined in 1 of 1944 compiled methods (looked up in 0,2 ms)
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline Sim.HandleMessage, patched after it
+[engine] game tweak sim-data-check
+[engine] patch inliners: Sim.Shutdown is inlined in 3 of 1952 compiled methods (looked up in 0,1 ms)
+[engine] patch dependents: SaveLoader.Load rebuilt, as it may inline Sim.Shutdown, patched after it
+[engine] patch dependents: Game.DestroyInstances rebuilt, as it may inline Sim.Shutdown, patched after it
+[engine] patch dependents: SaveLoader.OnSpawn rebuilt, as it may inline Sim.Shutdown, patched after it
+[engine] patch dependents: LoadScreen.ForceStopGame rebuilt, as it may inline Sim.Shutdown, patched after it
+[engine] patch dependents: Game.SimEveryTick rebuilt, as it may inline SimMessages.NewGameFrame, patched after it
+[engine] game tweak defer-failed-load-shutdown
+[engine] patch inliners: DebugUtil.LogWarningArgs is inlined in 2 of 1958 compiled methods (looked up in 0,1 ms)
+[engine] patch dependents: SaveLoader.Load rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: SaveManager.Load rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: SaveLoader.OnSpawn rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: LoadScreen.AddColonyToList rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: SaveLoader.Save rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: LoadingOverlay.Load rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: TableScreen.RefreshRows rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: SaveLoader.Save rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: LoadScreen.OnDeactivate rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: Game.OnSpawn rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: KCrashReporter.HandleLog rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: Game.OnPrefabInit rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: LoadScreen.ConvertToLocalOrCloud rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: LoadScreen.CheckCloudLocalOverlap rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: LoadScreen.RefreshColonyList rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: KBatchedAnimController.SwapAnims rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: Assets.OnPrefabInit rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: Workable.OnSpawn rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: LoadScreen.OnActivate rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: RetiredColonyData..ctor rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: Game.SimEveryTick rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] patch dependents: HighEnergyParticle.CheckCollision rebuilt, as it may inline DebugUtil.LogWarningArgs, patched after it
+[engine] game tweak failed-load-dialog
+[engine] game tweak no-repeat-scene-gc
+[engine] game tweaks: installed, 36,5 ms of it the installs' checks
+[engine] patch dependents: SaveLoader.OnSpawn rebuilt, as it may inline SimMessages.CreateSimElementsTable, patched after it
+[engine] patch dependents: SaveLoader.OnSpawn rebuilt, as it may inline SimMessages.CreateDiseaseTable, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline SimMessages.Dig, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline SimMessages.ModifyCell, patched after it
+[engine] patch dependents: Sim.Start rebuilt, as it may inline SimMessages.ModifyCell, patched after it
+[engine] patch dependents: Conduit.OnCleanUp rebuilt, as it may inline SimMessages.ModifyCell, patched after it
+[engine] patch dependents: HighEnergyParticle.CheckCollision rebuilt, as it may inline SimMessages.ModifyDiseaseOnCell, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline SimMessages.ModifyDiseaseOnCell, patched after it
+[engine] patch dependents: Sim.Start rebuilt, as it may inline SimMessages.ModifyDiseaseOnCell, patched after it
+[engine] patch dependents: SolidConduitBridge.ConduitUpdate rebuilt, as it may inline SimMessages.ModifyDiseaseOnCell, patched after it
+[engine] patch dependents: Game.OnSpawn rebuilt, as it may inline SimMessages.ModifyDiseaseOnCell, patched after it
+[engine] patch dependents: Game.SimEveryTick rebuilt, as it may inline SimMessages.ModifyDiseaseOnCell, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline SimMessages.SetDebugProperties, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline SimMessages.SetBackwallData, patched after it
+[engine] patch dependents: Sim.Start rebuilt, as it may inline SimMessages.SetBackwallData, patched after it
+[engine] patch dependents: Conduit.OnCleanUp rebuilt, as it may inline ConduitTemperatureManager.SetData, patched after it
+[engine] patch dependents: Game.StepTheSim rebuilt, as it may inline ConduitTemperatureManager.Sim200ms, patched after it
+[04:22:33.667] [2] [INFO] [frame stats] 55 methods' calls into SimDLL timed
+[engine] patch inliners: JobManager.DoNextWorkItem is inlined in 1 of 2027 compiled methods (looked up in 0,1 ms)
+[engine] patch dependents: JobManager.Run rebuilt, as it may inline JobManager.DoNextWorkItem, patched after it
+[engine] patch dependents: Game.SimEveryTick rebuilt, as it may inline StateMachineUpdater+BucketGroup.AdvanceOneSubTick, patched after it
+[engine] patch dependents: Pathfinding.FlushNavGridsOnLoad rebuilt, as it may inline Pathfinding.UpdateNavGrids, patched after it
+[engine] patch dependents: Game.SimEveryTick rebuilt, as it may inline Pathfinding.UpdateNavGrids, patched after it
+[engine] patch dependents: Game.OnSpawn rebuilt, as it may inline World.UpdateCellInfo, patched after it
+[engine] patch dependents: Game.SimEveryTick rebuilt, as it may inline World.UpdateCellInfo, patched after it
+[engine] patch dependents: Game.SimEveryTick rebuilt, as it may inline Game.UnsafeSim200ms, patched after it
+[engine] patch dependents: CreatureCalorieMonitor+Instance.StartSM rebuilt, as it may inline StateMachineSerializer+Entry.Restore, patched after it
+[engine] vulkan: buffers for TransferSrcBit in memory type 3 (HostVisibleBit, HostCoherentBit)
+[engine] update check: v2026.12.12.01 is out (this build is v2026.12.10.01)
+[engine] Loaded scene launchscene (6 GameObjects)
+[engine] video memory (scene launchscene loaded, frame 0): heap 0: 783 MiB used of 23554 MiB budget (the driver's); process 783 MiB local (budget 23554 MiB), 237 MiB non-local; textures 446, meshes 0; uploaded textures 446: 658 MiB allocated for 617 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 0 MiB; by kind: 706 MiB (peak 710) asked for, texture DXT5 311: 331 MiB, texture RGBA32 86: 235 MiB, background staging 6: 48 MiB (peak 204), texture RGB24 (converted to R8G8B8A8UNorm) 23: 69 MiB, texture DXT1 19: 18 MiB, texture Alpha8 7: 6 MiB; upload staging: copies rented 0 MiB (peak 0), pooled 0 MiB (peak 0), 0 allocated (0 MiB), texel memory 16 MiB (peak 74); engine textures 2591 (2526 with a device resource), render textures among them 0 (0)
+[engine] vulkan: shader 'UI/Default': Unity's Vulkan programs
+[engine] vulkan: images for TransferSrcBit, TransferDstBit, ColorAttachmentBit in memory type 1 (DeviceLocalBit)
+[engine] vulkan: images for DepthStencilAttachmentBit in memory type 1 (DeviceLocalBit)
+[engine] vulkan: buffers for TransferDstBit, IndexBufferBit, VertexBufferBit in memory type 1 (DeviceLocalBit)
+[engine] vulkan: buffers for UniformBufferBit in memory type 5 (DeviceLocalBit, HostVisibleBit, HostCoherentBit)
+[engine] present: DXGI picture 1 presented on thread 15176 (the window's: 23980), OpenGL not loaded; the swap chain's D3D11 device shares its texture with Vulkan by an NT handle and a keyed mutex (no OpenGL interop); the device is Direct3D 11 only (no ID3D10Device); graphics modules loaded: dxgi.dll, d3d11.dll, dcomp.dll, vulkan-1.dll, nvoglv64.dll; overlay and capture hooks loaded: nvspcap64.dll, graphics-hook64.dll, OWClient.dll
+[engine] slow frame 1 (300 ms): early+fixed 17, update 21, late 0, post-late 50, render 191, gui 15, end of frame 2, present 4
+[engine] start-up: from the window's opening to the end of the first frame, the longest gap without window messages was 619 ms (34 pumps)
+[04:22:35.990] [2] [INFO] Applying resolution 1280x720 @60hz (fullscreen: Windowed)
+[04:22:36.001] [2] [INFO] Low Res Textures? No
+[04:22:36.001] [2] [INFO] Date: 12/13/2026 05:22:36
+[04:22:36.002] [2] [INFO] Build: ??-766861-? (release)
+[04:22:36.005] [2] [INFO] Creating SteamManager.
+[engine] Native steam_api64: %USERPROFILE%\Projects\brutal-oni\vendor\oni-moono-src\out\steamstub-dlc\steam_api64.dll (--native-override)
+[04:22:36.016] [2] [INFO] DistributionPlatform initialized.
+[04:22:36.016] [2] [INFO] -----------------------------------------------------------
+[04:22:36.023] [2] [INFO] Build: U60-766861-SCRPAN (release)
+[04:22:36.023] [2] [INFO] -----------------------------------------------------------
+[04:22:36.024] [2] [INFO] DLC Information
+[04:22:36.027] [2] [INFO] - COSMETIC2_ID loaded: False
+[04:22:36.028] [2] [INFO] - COSMETIC1_ID loaded: True
+[04:22:36.028] [2] [INFO] - DLC5_ID loaded: True
+[04:22:36.028] [2] [INFO] - DLC4_ID loaded: True
+[04:22:36.028] [2] [INFO] - DLC3_ID loaded: True
+[04:22:36.028] [2] [INFO] - DLC2_ID loaded: True
+[04:22:36.029] [2] [INFO] - EXPANSION1_ID loaded: True
+[04:22:36.029] [2] [INFO] -----------------------------------------------------------
+[engine] Native fmodstudio: C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded\OxygenNotIncluded_Data\Plugins\x86_64\fmodstudio.dll
+[engine] fmod-steal-fix: FMOD 2.03.12's store to a stopped instance it has just freed is skipped (fmodstudio.dll of U59 744825, U60 763796, 764025, 764961, 766087 and 766861, at +0x68A64)
+[04:22:39.247] [2] [INFO] Loading Expansion1 assets from bundle
+[04:22:39.359] [2] [INFO] Loading DLC DLC2_ID assets from bundle
+[04:22:39.385] [2] [INFO] Loading DLC DLC3_ID assets from bundle
+[04:22:39.446] [2] [INFO] Loading DLC DLC4_ID assets from bundle
+[04:22:39.477] [2] [INFO] Loading DLC DLC5_ID assets from bundle
+[04:22:39.523] [2] [INFO] Loading DLC COSMETIC1_ID assets from bundle
+SYSTEM INFO:
+    Platform=WindowsPlayer
+    OSname=Windows 11  (10.0.26300) 64bit
+    OSversion=10.0.26300.0
+    CPUmodel=B550 AORUS ELITE V2 (Gigabyte Technology Co., Ltd.)
+    CPUdeviceType=Desktop
+    CPUarch=AMD64
+    ProcBits=64
+    CPUcount=12
+    CPUtype=AMD Ryzen 5 5600 6-Core Processor
+    SystemMemoryMegs=16287
+    GPUgraphicsDeviceID=8708
+    GPUname=NVIDIA GeForce RTX 3090
+    GPUgraphicsDeviceType=Vulkan
+    GPUgraphicsDeviceVendor=NVIDIA Corporation
+    GPUgraphicsDeviceVendorID=4318
+    GPUgraphicsDeviceVersion=Vulkan 1.4.357, driver NVIDIA 621.47
+    GPUmemoryMegs=24322
+    GPUgraphicsMultiThreaded=False
+    GPUgraphicsShaderLevel=50
+    GPUmaxTextureSize=32768
+    GPUnpotSupport=Full
+    GPUsupportedRenderTargetCount=8
+    GPUsupports2DArrayTextures=True
+    GPUsupports3DTextures=True
+    GPUsupportsComputeShaders=False
+    GPUsupportsImageEffects=True
+    GPUsupportsInstancing=True
+    GPUsupportsRenderToCubemap=True
+    GPUsupportsShadows=True
+    GPUsupportsSparseTextures=False
+    GPUcopyTextureSupport=Basic, Copy3D, DifferentTypes, TextureToRT, RTToTexture
+    System Language=Polish
+[04:22:39.694] [2] [INFO] Initializing at 2026-12-13 04:22:39.694
+[04:22:39.694] [2] [INFO] Save path: %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-final3x-1\home\Documents\Klei\OxygenNotIncluded
+[04:22:40.503] [2] [INFO] 	BrutalOni.BenchMod has a mod.yaml with the title `BrutalOni Benchmark Harness`, using that from now on.
+[04:22:40.503] [2] [INFO] 	BrutalOni.BenchMod has a mod.yaml with a staticID `BrutalOni.BenchMod`, using that from now on.
+[04:22:40.509] [2] [INFO] BrutalOni Benchmark Harness: Successfully loaded from path 'root' with content 'DLL'.
+[04:22:40.516] [2] [INFO] 	BrutalOni.Perf has a mod.yaml with the title `BrutalOni Perf (U60-764025)`, using that from now on.
+[04:22:40.517] [2] [INFO] 	BrutalOni.Perf has a mod.yaml with a staticID `BrutalOni.Perf`, using that from now on.
+[04:22:40.519] [2] [INFO] BrutalOni Perf (U60-764025): Successfully loaded from path 'root' with content 'DLL'.
+[04:22:40.535] [2] [INFO] Using builtin mod system.
+[04:22:40.536] [2] [INFO] Loading mod content DLL [BrutalOni Benchmark Harness:BrutalOni.BenchMod] (provides DLL)
+[04:22:40.537] [2] [INFO] Loading MOD dll: BrutalOni.BenchMod.dll
+[engine] mod conversions: BrutalOni.BenchMod.dll: 2 conversion(s) of floats in 2 method(s) convert as on Mono
+[engine] patch dependents: BrainScheduler.RenderEveryTick rebuilt, as it may inline ChoreConsumer.FindNextChore, patched after it
+[BrutalOni.BenchMod] Loaded on moono-coreclr; output -> %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\final3x-1.jsonl
+[04:22:40.811] [2] [INFO] Loading mod content DLL [BrutalOni Perf (U60-764025):BrutalOni.Perf] (provides DLL)
+[04:22:40.811] [2] [INFO] Loading MOD dll: BrutalOni.Perf.dll
+[engine] mod conversions: BrutalOni.Perf.dll: 1 conversion(s) of floats in 1 method(s) convert as on Mono
+[BrutalOni.Perf] Loaded (OPT-0007..0020: RoomProber + ColonyDiagnostic debounce, adaptive critter brain pacing, PropertyTextures + KAnim half-rate >3x, SustainedLowLatency GC, RequireInputs SoA mirror [shadow=False], SafeCellQuery early-exit, O(1) AchievementTracker, off-screen critter idle throttle).
+[04:22:41.219] [2] [INFO] Localization.Initialize!
+[04:22:41.224] [2] [INFO] 	BrutalOni Benchmark Harness has a mod.yaml with a staticID `BrutalOni.BenchMod`, using that from now on.
+[04:22:41.225] [2] [INFO] BrutalOni Benchmark Harness: Successfully loaded from path 'root' with content 'DLL'.
+[04:22:41.226] [2] [INFO] Subscribe to mod BrutalOni Benchmark Harness
+[04:22:41.229] [2] [INFO] 	BrutalOni Perf (U60-764025) has a mod.yaml with a staticID `BrutalOni.Perf`, using that from now on.
+[04:22:41.230] [2] [INFO] BrutalOni Perf (U60-764025): Successfully loaded from path 'root' with content 'DLL'.
+[04:22:41.230] [2] [INFO] Subscribe to mod BrutalOni Perf (U60-764025)
+[04:22:41.266] [2] [INFO] Test Data Location / docs / %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-final3x-1\home\Documents\Klei\OxygenNotIncluded
+[04:22:41.266] [2] [INFO] Test Data Location / local / %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-final3x-1\home\AppData\Local\Klei\OxygenNotIncluded
+[04:22:41.268] [2] [INFO] Test Data Locations / %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-final3x-1\home\Documents\Klei\OxygenNotIncluded\test / write True / read True / removed True
+[04:22:41.268] [2] [INFO] Test Data Locations / %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-final3x-1\home\AppData\Local\Klei\OxygenNotIncluded\test / write True / read True / removed True
+[04:22:41.270] [2] [INFO] Logged into Steam with ID:76561197960265729, NAME:Player
+[04:22:41.270] [2] [INFO] [Account] Requesting auth ticket from Steam
+[engine] monomod: System.Environment.GetFolderPath was recompiled and its new code is 8 byte(s): the jump to its patches may be written past its end (up to 14 bytes)
+[04:22:41.975] [32] [INFO] World settings reload complete!
+[04:22:44.291] [2] [INFO] trim-anim-lists: 5901 lists trimmed, 67.3 MB freed
+[engine] UnloadUnusedAssets: 6909 of 32638 candidates unloaded in 142 ms (probe 24, collection 104)
+[engine] video memory (after UnloadUnusedAssets, frame 2): heap 0: 2850 MiB used of 23554 MiB budget (the driver's); process 2850 MiB local (budget 23554 MiB), 500 MiB non-local; textures 3689, meshes 2; uploaded textures 3689: 2667 MiB allocated for 2619 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 0 MiB; by kind: 2791 MiB (peak 3041) asked for, texture DXT5 3386: 2180 MiB, background staging 6: 48 MiB (peak 768), texture RGBA32 96: 235 MiB, texture DXT1 126: 112 MiB, texture Alpha8 31: 71 MiB, texture RGB24 (converted to R8G8B8A8UNorm) 25: 69 MiB, staging chunks 6: 64 MiB, presenter 2: 8 MiB, uniform chunks 1: 4 MiB; upload staging: copies rented 0 MiB (peak 61), pooled 61 MiB (peak 61), 22 allocated (61 MiB), texel memory 123 MiB (peak 244); engine textures 3736 (3731 with a device resource), render textures among them 1 (0)
+[04:22:44.479] [2] [INFO] no-repeat-scene-gc: skipped the scene change's GC.Collect, UnloadUnusedAssets had just collected
+[engine] slow frame 2 (8574 ms): early+fixed 4, update 8399, late 154, post-late 1, render 16, gui 0, end of frame 0, present 0
+[engine] vulkan: images for TransferSrcBit, TransferDstBit, SampledBit, ColorAttachmentBit in memory type 1 (DeviceLocalBit)
+[04:22:44.792] [2] [INFO] [Moono] mod overlaps: 14 (0 high, 10 low, 4 where the tweak steps aside); 290 patched method(s) read in 18.57 ms
+  post-load-gc | Game.OnSpawn | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | postfix | low
+  post-load-gc | Game.OnSpawn | BrutalOni Perf (U60-764025) (BrutalOni.Perf) | postfix | low
+  fast-jobs | JobManager.Run | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | prefix | low
+  fast-jobs | JobManager.Run | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | postfix | low
+  fast-anim-events | KAnimControllerBase.StartQueuedAnim | BrutalOni Perf (U60-764025) (BrutalOni.Perf) | postfix | low
+  path-probe-repair | Game.StepTheSim | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | prefix | low
+  path-probe-repair | Game.StepTheSim | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | postfix | low
+  instant-reachability | Game.Update | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | postfix | low
+  sim-step-pace | Game.SimEveryTick | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | prefix | steps aside
+  sim-step-pace | Game.SimEveryTick | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | postfix | steps aside
+  sim-step-pace | Game.UnsafeSim200ms | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | prefix | steps aside
+  sim-step-pace | Game.UnsafeSim200ms | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | postfix | steps aside
+  critter-needs-first | BrainScheduler.RenderEveryTick | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | prefix | low
+  critter-needs-first | BrainScheduler.RenderEveryTick | BrutalOni Benchmark Harness (BrutalOni.BenchMod) | postfix | low
+[engine] Loaded scene frontend (2 GameObjects)
+[engine] video memory (scene frontend loaded, frame 3): heap 0: 2868 MiB used of 23554 MiB budget (the driver's); process 2868 MiB local (budget 23554 MiB), 372 MiB non-local; textures 3714, meshes 0; uploaded textures 3713: 2693 MiB allocated for 2645 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 0 MiB; by kind: 2925 MiB (peak 2925) asked for, texture DXT5 3396: 2190 MiB, texture RGBA32 96: 235 MiB, background staging 20: 160 MiB, texture DXT1 127: 113 MiB, texture Alpha8 44: 87 MiB, staging chunks 5: 40 MiB (peak 72), texture RGB24 (converted to R8G8B8A8UNorm) 25: 69 MiB, presenter 4: 15 MiB, render target R8G8B8A8_UNorm 1: 8 MiB, uniform chunks 2: 8 MiB; upload staging: copies rented 0 MiB (peak 5), pooled 62 MiB (peak 62), 1 allocated (1 MiB), texel memory 261 MiB (peak 261); engine textures 3776 (3756 with a device resource), render textures among them 1 (1)
+[04:22:44.917] [2] [INFO] -- MAIN MENU -- 
+[BrutalOni.BenchMod] Auto-loading save: %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-final3x-1\home\Documents\Klei\OxygenNotIncluded\cloud_save_files\76561197960265729\Lumas Shadow\Lumas Shadow.sav
+[04:22:45.041] [2] [INFO] Checking which steam branch we're on. Got: []
+[04:22:45.107] [2] [INFO] Screen resolution updated, saving values to prefs: 1280x720 @ 144, fullscreen: Windowed
+[engine] vulkan: shader 'Hidden/BlitCopy': Unity's Vulkan programs
+[engine] vulkan: images for TransferDstBit, DepthStencilAttachmentBit in memory type 1 (DeviceLocalBit)
+[engine] vulkan: shader 'Klei/BatchedAnimationUI': Unity's Vulkan programs
+[engine] vulkan: shader 'TextMeshPro/Distance Field': Unity's Vulkan programs
+[engine] slow frame 3 (826 ms): early+fixed 568, update 39, late 43, post-late 6, render 168, gui 0, end of frame 0, present 0
+[engine] video memory (at the menu, frame 3): heap 0: 3021 MiB used of 23554 MiB budget (the driver's); process 3021 MiB local (budget 23554 MiB), 246 MiB non-local; textures 3734, meshes 44; uploaded textures 3732: 2837 MiB allocated for 2779 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 0 MiB; by kind: 3054 MiB (peak 3214) asked for, texture DXT5 3396: 2190 MiB, texture RGBA32 96: 235 MiB, staging chunks 6: 170 MiB, background staging 0: 0 MiB (peak 160), texture RGBAFloat 19: 143 MiB, texture DXT1 127: 113 MiB, texture Alpha8 44: 87 MiB, texture RGB24 (converted to R8G8B8A8UNorm) 25: 69 MiB, presenter 6: 22 MiB, render target R8G8B8A8_UNorm 2: 12 MiB, uniform chunks 2: 8 MiB, render target depth 1: 4 MiB; upload staging: copies rented 0 MiB (peak 3), pooled 66 MiB (peak 66), 10 allocated (3 MiB), texel memory 137 MiB (peak 268); engine textures 3781 (3776 with a device resource), render textures among them 3 (2)
+[engine] UnloadUnusedAssets: 3 of 25854 candidates unloaded in 82 ms (probe 16, collection 64)
+[engine] video memory (after UnloadUnusedAssets, frame 4): heap 0: 3021 MiB used of 23554 MiB budget (the driver's); process 3021 MiB local (budget 23554 MiB), 246 MiB non-local; textures 3734, meshes 44; uploaded textures 3732: 2837 MiB allocated for 2779 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 0 MiB; by kind: 3054 MiB (peak 3054) asked for, texture DXT5 3396: 2190 MiB, texture RGBA32 96: 235 MiB, staging chunks 6: 170 MiB, texture RGBAFloat 19: 143 MiB, texture DXT1 127: 113 MiB, texture Alpha8 44: 87 MiB, texture RGB24 (converted to R8G8B8A8UNorm) 25: 69 MiB, presenter 6: 22 MiB, render target R8G8B8A8_UNorm 2: 12 MiB, uniform chunks 2: 8 MiB, render target depth 1: 4 MiB; upload staging: copies rented 0 MiB (peak 0), pooled 66 MiB (peak 66), 0 allocated (0 MiB), texel memory 137 MiB (peak 137); engine textures 3781 (3776 with a device resource), render textures among them 3 (2)
+[04:22:45.473] [2] [INFO] no-repeat-scene-gc: skipped the scene change's GC.Collect, UnloadUnusedAssets had just collected
+[engine] vulkan: shader 'Hidden/VideoComposite': Unity's Vulkan programs
+[engine] Loaded scene backend (4 GameObjects)
+[engine] video memory (scene backend loaded, frame 5): heap 0: 3290 MiB used of 23554 MiB budget (the driver's); process 3290 MiB local (budget 23554 MiB), 244 MiB non-local; textures 3782, meshes 11; uploaded textures 3779: 2924 MiB allocated for 2867 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 0 MiB; by kind: 3097 MiB (peak 3177) asked for, texture DXT5 3420: 2222 MiB, texture RGBA32 99: 252 MiB, staging chunks 6: 48 MiB (peak 178), background staging 7: 56 MiB (peak 152), texture RGBAFloat 19: 143 MiB, texture DXT1 134: 123 MiB, texture Alpha8 57: 103 MiB, texture RGB24 (converted to R8G8B8A8UNorm) 25: 69 MiB, presenter 6: 22 MiB, texture array DXT5 1: 21 MiB, render target R8G8B8A8_UNorm 3: 21 MiB, uniform chunks 2: 8 MiB, render target depth 2: 8 MiB; upload staging: copies rented 0 MiB (peak 7), pooled 74 MiB (peak 74), 1 allocated (7 MiB), texel memory 145 MiB (peak 176); engine textures 3832 (3824 with a device resource), render textures among them 3 (3)
+[engine] vulkan: shader 'Hidden/ColorCorrection3DLut': Unity's Vulkan programs
+[engine] vulkan: shader 'Hidden/BlurEffectConeTap': Unity's Vulkan programs
+[engine] Native SimDLL: %USERPROFILE%\Projects\brutal-oni\vendor\ONI-SimDLL_Rust\simDLL_RS_Kit\simDLL_RS\target-pgo-use\release\SimDLL.dll (--native-override): SYSINFO "{"version":"simDLL_RS v2 A1"}"
+[04:22:46.427] [2] [INFO] Loading save file: %USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-final3x-1\home\Documents\Klei\OxygenNotIncluded\cloud_save_files\76561197960265729\Lumas Shadow\Lumas Shadow.sav
+ headerVersion:1, buildVersion:679336, headerSize:392, IsCompressed:True
+[04:22:46.427] [2] [INFO] GameInfo loaded from save header:
+  numberOfCycles:338,
+  numberOfDuplicants:9,
+  baseName:Lumas Shadow,
+  isAutoSave:False,
+  originalSaveName:Lumas Shadow.sav,
+  clusterId:dlc4::clusters/PrehistoricSpacedOutCluster,
+  worldTraits:<i>none</i>,
+  colonyGuid:727702c2-8a89-40e7-9dad-aaed3ba4d0c3,
+  saveVersion:7.36
+[04:22:46.563] [2] [WARNING] Mod footprint of save file doesn't match current mod configuration
+[04:22:46.563] [2] [INFO] Mod Footprint (40):
+  - Automatic Geyser Calculation
+  - Suit Docks Stores 75kg Oxygen
+  - Bigger Camera Zoom Out
+  - Achievement Enabler
+  - Waste Not, Want Not
+  - Deodorizers Drop Canisters
+  - Scaffolds
+  - Mod Updater
+  - Sweep By Type
+  - Falling Sand
+  - No Manual Delivery
+  - Plan Buildings Without Materials
+  - Queue For Sinks
+  - Show Building Ranges
+  - Research Queue
+  - Suppress Notifications
+  - Fast Save
+  - Customizable Speed
+  - No Drop // by @Ony 
+  - No Long Commutes
+  - Fast Track
+  - Better Info Cards
+  - Better Multitool Animations
+  - Overjoy Chance Rebalanced
+  - Mod Profile Manager
+  - Blueprints Expanded
+  - True Spices
+  - Visual Fixes and Tweaks
+  - Bionics Access Control
+  - Stock Bug Fix
+  - Insulated Joint Plate [FIXED]
+  - Simpler Pip Plant Rule (Vanilla/DLC)
+  - Pip Plant Overlay
+  - Sweepy Tweaks
+  - Todo List
+  - Traffic Overlay
+  - Transit Tubes Expanded
+  - No Sensor Limits
+  - Resource Sensor
+  - Thermo Sensor Tile
+[04:22:46.564] [2] [INFO] Active Mods (2):
+  - BrutalOni Benchmark Harness
+  - BrutalOni Perf (U60-764025)
+[04:22:46.701] [2] [INFO] 16.214487 Level Loaded.... backend
+[engine] vulkan: shader 'GUI/Text Shader': Unity's Vulkan programs
+[engine] vulkan: shader 'TextMeshPro/Mobile/Distance Field': Unity's Vulkan programs
+[engine] vulkan: shader 'TextMeshPro/Sprite': Unity's Vulkan programs
+[engine] vulkan: shader 'Lines/Colored Blended': Unity's Vulkan programs
+[engine] vulkan: shader 'UI/Default Desat': Unity's Vulkan programs
+[engine] vulkan: shader 'Legacy Shaders/Particles/Additive': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/BloomedParticleShader': Unity's Vulkan programs
+[engine] vulkan: shader 'Particles/Standard Surface': Unity's Vulkan programs
+[engine] vulkan: shader 'Particles/Standard Unlit': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Standard Unlit': Unity's Vulkan programs
+[engine] vulkan: shader 'Standard': Unity's Vulkan programs
+[engine] vulkan: shader 'Sprites/Default': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Unlit Transparent': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/TiledBlock': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/TiledWall': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/DLC4/DemoliorBackground': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/AnimationInvisible': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/AnimationSimple': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Area Visualizer': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/BackWallArray': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/BatchedAnimation': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/BatchedAnimationHuman': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/BatchedAnimationPstTemperature': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/BatchedAnimationShine': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Biome/Unlit Transparent': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Bubbles': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/BuildingCell': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/ConduitBall': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/DLC4/LargeImpactorCometShader': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/FallingWater': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Flow': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/GasTest': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/LargeImpactorFragments': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/LerpEffect': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Lightbuffer': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Liquid': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/LiquidSubstance': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/NorthernLights': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/BloomComposite': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/BloomMask': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/Blur': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/CameraRenderTexture': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/ClusterCoverPostFX': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/Desaturate': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/Fill': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/FogOfWar': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/FullScreen': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/GridCompositor': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/HueSaturation': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/LargeImpactorVisualizerShader': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/LightBufferCompositor': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/LightBufferShadowed': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/Range': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/RocketLaunchCondition': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/ScannerNetwork': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/SimDebugViewCompositor': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/PostFX/SkyVisibility': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Prioritizable': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/RocketPath': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Sprite2DMask': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Stars ': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/StatusItem': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Stipple': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Substance': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/TexturePage': Unity's Vulkan programs
+[engine] vulkan: shader 'UI/Graphz': Unity's Vulkan programs
+[engine] vulkan: shader 'Unlit/Beached_Parallax': Unity's Vulkan programs
+[engine] vulkan: shader 'Unlit/VirtualCursorCutoutShader': Unity's Vulkan programs
+[engine] vulkan: shader 'Hidden/InternalErrorShader': Unity's Vulkan programs
+[engine] vulkan: shader 'Unlit/Transparent': Unity's Vulkan programs
+[engine] vulkan: shader 'TextMeshPro/Mobile/Distance Field - 2 Pass': Unity's Vulkan programs
+[engine] vulkan: shader 'Unlit/ImGui': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/Substance': Unity's Vulkan programs
+[engine] vulkan: shader 'Klei/LiquidSubstance': Unity's Vulkan programs
+[engine] vulkan: shader 'Particles/Standard Surface' variants with shadow (depth-comparison) samplers are not drawn (first: [_ALPHABLEND_ON DIRECTIONAL SHADOWS_SCREEN])
+[engine] vulkan: shader 'Standard' variants with shadow (depth-comparison) samplers are not drawn (first: [DIRECTIONAL SHADOWS_SCREEN])
+[engine] game tweak paged-path-grids: pages of 256 elements, made on first write
+[engine] game tweak compact-nav-links: compact stores (the 3 hot walks read through a cursor)
+[04:22:47.445] [2] [INFO] compact-report-entries: 20 days, 3,005 entries, 132 contexts, 2.6 MB packed in 4 ms
+[04:22:47.710] [2] [WARNING] Could not find prefab 'InsulatedWireRefinedBridgeHighWattage'
+[04:22:48.078] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.079] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.080] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.080] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.081] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.081] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.082] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.082] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.083] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.083] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.083] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.084] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.084] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.084] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.085] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.085] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.086] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.086] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.087] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.087] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.087] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.088] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.088] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.089] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.089] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.090] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.090] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.091] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.091] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.092] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.092] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.093] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.093] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.094] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.094] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.095] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.095] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.095] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.096] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.096] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.097] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.097] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.097] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.098] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.098] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.099] [2] [WARNING] SeaLettuce Missing modifier: Fertilization
+[04:22:48.849] [2] [WARNING] Could not find prefab 'Scaffold'
+[04:22:49.754] [2] [WARNING] SuitFabricatorComplete removing missing recipe from queue: SuitFabricator_I_Steel_Petroleum_O_Jet_Suit
+[04:22:49.896] [2] [INFO] SAVEINFO
+[04:22:49.896] [2] [INFO]  - Generated: Tuesday, 24 June 2025 21:44:43
+[04:22:49.899] [2] [INFO]  - Played on: 675600, 677228, 679336
+[04:22:49.899] [2] [INFO]  - Debug was used: False
+[04:22:49.900] [2] [INFO] Custom Settings: ClusterLayout=dlc4::clusters/PrehistoricSpacedOutCluster,WorldgenSeed=5762,ImmuneSystem=Default,CalorieBurn=Default,Morale=Default,Durability=Default,MeteorShowers=Default,Radiation=Default,Stress=Default,StressBreaks=Default,CarePackages=Enabled,SandboxMode=Disabled,FastWorkersMode=Disabled,SaveToCloud=Enabled,Teleporters=Enabled,BionicWattage=Default,DemoliorDifficulty=Default,
+[04:22:49.900] [2] [INFO] Story Settings: MegaBrainTank=Disabled,CreatureManipulator=Disabled,LonelyMinion=Disabled,FossilHunt=Disabled,MorbRoverMaker=Disabled,HijackHeadquarters=Disabled,
+[04:22:49.900] [2] [INFO] Mixing Settings: DLC2_ID=Enabled,IceCavesMixing=Disabled,CarrotQuarryMixing=Disabled,SugarWoodsMixing=Disabled,CeresAsteroidMixing=GuranteeMixing,DLC3_ID=Enabled,DLC4_ID=Disabled,GardenMixing=Disabled,RaptorMixing=Disabled,WetlandsMixing=Disabled,PrehistoricAsteroidMixing=Disabled,
+[04:22:49.944] [2] [INFO] Loaded [%USERPROFILE%\Projects\brutal-oni\benchmarks\raw\win-bench\run-final3x-1\home\Documents\Klei\OxygenNotIncluded\cloud_save_files\76561197960265729\Lumas Shadow\Lumas Shadow.sav]
+[04:22:49.944] [2] [INFO] World Seeds [5770/5770/5770/5770]
+[04:22:50.005] [2] [INFO] shared-duplicates: 248,247 strings read while loading, 3,457 distinct; 15.3 MB of copies not made
+[04:22:50.071] [2] [INFO] -- GAME --
+[04:22:50.075] [2] [INFO] [InterfaceTool] Initializing configs with values of DefaultKey: Invalid Configs: 3
+[04:22:50.078] [2] [INFO] [InterfaceTool] Pushing config with key: Invalid
+[04:22:50.171] [2] [INFO] Timelapse.OnNewDay but worldsToScreenshot is not empty
+[engine] UnloadUnusedAssets: 22 of 55758 candidates unloaded in 186 ms (probe 53, collection 128)
+[engine] video memory (after UnloadUnusedAssets, frame 5): heap 0: 3292 MiB used of 23554 MiB budget (the driver's); process 3292 MiB local (budget 23554 MiB), 244 MiB non-local; textures 3783, meshes 11; uploaded textures 3779: 2924 MiB allocated for 2867 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 0 MiB; by kind: 3099 MiB (peak 3099) asked for, texture DXT5 3420: 2222 MiB, texture RGBA32 99: 252 MiB, texture RGBAFloat 19: 143 MiB, texture DXT1 134: 123 MiB, texture Alpha8 57: 103 MiB, texture RGB24 (converted to R8G8B8A8UNorm) 25: 69 MiB, background staging 7: 56 MiB, staging chunks 6: 48 MiB, presenter 6: 22 MiB, texture array DXT5 1: 21 MiB, render target R8G8B8A8_UNorm 3: 21 MiB, uniform chunks 2: 8 MiB, render target depth 2: 8 MiB, render target R16G16B16A16_SFloat 1: 2 MiB; upload staging: copies rented 0 MiB (peak 0), pooled 74 MiB (peak 74), 0 allocated (0 MiB), texel memory 256 MiB (peak 269); engine textures 7450 (3825 with a device resource), render textures among them 32 (4)
+[04:22:50.730] [2] [WARNING] asteroid_flame_outer_kanim ui placeSymbol [ ui ] is missing
+[04:22:50.755] [2] [WARNING] asteroid_flame_outer_kanim ui placeSymbol [ ui ] is missing
+[BrutalOni.Perf] OPT-0022b KAnimStaticLoopOptimizer indexed 8051 static idle animations.
+[04:22:51.178] [2] [INFO] Checking which steam branch we're on. Got: []
+[04:22:51.578] [2] [INFO] instant-reachability: on
+[04:22:51.767] [2] [WARNING] world Asteroid has invalid season IdealLandingSiteMeteorShowers
+[04:22:51.768] [2] [WARNING] world Asteroid has invalid season WarpOilySwampMeteorShowers
+[04:22:51.933] [2] [INFO] fetch-by-cell: on
+[engine] nav links: 19 grids in compact stores: 3,111,557 links in 45.5 MB (the arrays: 572.4 MB); 32-bit heads
+[04:22:53.554] [2] [WARNING] asteroid_flame_outer_kanim ui placeSymbol [ ui ] is missing
+[04:22:53.722] [2] [INFO] fast-anim-events: on
+[04:22:53.734] [2] [INFO] [Moono] sim-data-check: off (BrutalOni.BenchMod patches Game.StepTheSim)
+[04:22:53.817] [2] [INFO] sim-step-pace: off (BrutalOni.BenchMod patches Game.SimEveryTick)
+[04:22:53.887] [2] [INFO] path-probe-repair: on (219488 cells, 7 nav types)
+[04:22:54.072] [2] [INFO] Screen resolution updated, saving values to prefs: 1280x720 @ 144, fullscreen: Windowed
+[engine] layout roots: UnityEngine.UI.Extensions.UILineRenderer has layout members of its own; layouts holding one are rebuilt whole
+[04:22:54.493] [2] [INFO] fast-anim-batches: sampled checks on (ONI_TWEAK_SAMPLE_VERIFY=0 turns them off)
+[engine] vulkan: shader 'Klei/BatchedAnimationConduit': Unity's Vulkan programs
+[engine] slow frame 5 (9214 ms): early+fixed 8234, update 196, late 609, post-late 10, render 162, gui 0, end of frame 0, present 0
+[engine] loading animation: the load's phases took 0.44, 0.60, 0.03, 0.79, 2.53, 0.15, 4.67 s
+[engine] post-load-gc: skipped, the game was not paused on the colony's frame 1 (unpaused before the load settled)
+[engine] vulkan: buffers for TransferSrcBit, UniformBufferBit, StorageBufferBit, IndexBufferBit, VertexBufferBit in memory type 5 (DeviceLocalBit, HostVisibleBit, HostCoherentBit)
+[engine] loading animation: 268 redraws over 9,4 s; longest gap between redraws 110 ms, 2 over 100 ms (213 ms in all, 0 ms of it presenting)
+[04:22:55.234] [2] [INFO] fast-symbol-overrides: sampled checks on (ONI_TWEAK_SAMPLE_VERIFY=0 turns them off)
+[04:22:55.244] [2] [INFO] fix-sound-piles: skipped 1 one-shot(s) over 3 of one event in one cell in one frame; most: event:/DLC4/DLC4_Creatures/Adults/Raptor/Raptor_footstep (1)
+[engine] vulkan: the first 60 frames are on screen; start-up guard cleared
+[engine] frame stats (ms/frame over 60): early+fixed 147.43, update 154.59, late 21.85, post-late 2.12, particles 0.18, render 12.15, gui 0.27, end of frame 0.05, present 0.70, gpu 15.11
+[engine] frame counts (per frame over 60): vulkan thread busy 16.67: draws 4.40, texture uploads 20.49, mesh uploads 0.36, targets 0.26, present 1.02; draws 1032, pipeline binds 121, render passes 42, passes broken by uploads 4, submits 1.1, programs built 370, pipelines made 75 (123 ms), texture uploads 197.3 (52904 KiB), unchanged 3.1, staging waits 6, background read ahead 0 MiB (peak 116), descriptor sets made 12.7, found 685, kept 761, image barriers 500 (95.3 from UNDEFINED); presenter per picture (328): frame wait 0.00, begin 0.00, copy 0.00, show 0.95, vsync wait 0.00; interval mean 61.71, slowest 1% 3241.25; frame start to present mean 348.85, slowest 1% 9407.43; 510 repeats while no frame came
+[engine] raw texture loads (per frame over 60): 0.498 ms, 4.73 calls, 3.63 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.09, update 2.51, late 4.12, post-late 0.51, particles 0.04, render 2.77, gui 0.01, end of frame 0.04, present 0.02, gpu 2.22
+[engine] frame counts (per frame over 60): vulkan thread busy 3.18: draws 2.04, texture uploads 0.47, mesh uploads 0.21, targets 0.02, present 0.15; draws 1120, pipeline binds 141, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 76 (123 ms), texture uploads 88.8 (439 KiB), unchanged 2.5, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 751, kept 757, image barriers 278 (0.1 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.33, vsync wait 0.00; interval mean 10.27, slowest 1% 18.43; frame start to present mean 13.59, slowest 1% 18.86
+[engine] raw texture loads (per frame over 60): 0.945 ms, 5.00 calls, 4.30 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.06, update 2.24, late 3.28, post-late 0.44, particles 0.04, render 2.64, gui 0.01, end of frame 0.02, present 0.02, gpu 1.52
+[engine] frame counts (per frame over 60): vulkan thread busy 3.05: draws 2.01, texture uploads 0.43, mesh uploads 0.21, targets 0.02, present 0.16; draws 1130, pipeline binds 148, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 76 (123 ms), texture uploads 80.6 (403 KiB), unchanged 2.5, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 749, kept 758, image barriers 262 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.34, vsync wait 0.00; interval mean 8.82, slowest 1% 17.33; frame start to present mean 12.15, slowest 1% 19.62
+[engine] raw texture loads (per frame over 60): 0.412 ms, 5.00 calls, 4.33 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.05, update 1.81, late 2.71, post-late 0.45, particles 0.04, render 2.66, gui 0.01, end of frame 0.03, present 0.02, gpu 1.53
+[engine] frame counts (per frame over 60): vulkan thread busy 3.00: draws 2.01, texture uploads 0.36, mesh uploads 0.23, targets 0.02, present 0.15; draws 1145, pipeline binds 160, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 76 (123 ms), texture uploads 73.8 (379 KiB), unchanged 2.6, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 746, kept 746, image barriers 248 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.33, vsync wait 0.00; interval mean 7.84, slowest 1% 16.15; frame start to present mean 11.11, slowest 1% 14.90
+[engine] raw texture loads (per frame over 60): 0.381 ms, 5.00 calls, 4.52 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.06, update 2.40, late 3.18, post-late 0.56, particles 0.05, render 3.06, gui 0.01, end of frame 0.01, present 0.02, gpu 1.94
+[engine] frame counts (per frame over 60): vulkan thread busy 3.75: draws 2.41, texture uploads 0.52, mesh uploads 0.30, targets 0.03, present 0.17; draws 1146, pipeline binds 160, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 82.0 (528 KiB), unchanged 2.4, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 749, kept 750, image barriers 265 (0.1 from UNDEFINED); presenter per picture (59): frame wait 0.00, begin 0.00, copy 0.00, show 0.36, vsync wait 0.00; interval mean 9.42, slowest 1% 16.62; frame start to present mean 13.47, slowest 1% 20.66
+[engine] raw texture loads (per frame over 60): 0.434 ms, 5.00 calls, 4.33 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.74, late 2.64, post-late 0.39, particles 0.04, render 2.54, gui 0.01, end of frame 0.00, present 0.01, gpu 2.14
+[engine] frame counts (per frame over 60): vulkan thread busy 3.02: draws 2.03, texture uploads 0.38, mesh uploads 0.20, targets 0.02, present 0.15; draws 1140, pipeline binds 152, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 75.0 (362 KiB), unchanged 3.7, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 748, kept 747, image barriers 251 (0.0 from UNDEFINED); presenter per picture (61): frame wait 0.00, begin 0.00, copy 0.00, show 0.32, vsync wait 0.00; interval mean 7.51, slowest 1% 12.39; frame start to present mean 10.81, slowest 1% 14.87
+[engine] raw texture loads (per frame over 60): 0.383 ms, 5.00 calls, 4.48 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.72, late 2.49, post-late 0.46, particles 0.04, render 2.48, gui 0.01, end of frame 0.00, present 0.01, gpu 0.92
+[engine] frame counts (per frame over 60): vulkan thread busy 3.00: draws 2.03, texture uploads 0.38, mesh uploads 0.20, targets 0.02, present 0.16; draws 1128, pipeline binds 140, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 73.7 (368 KiB), unchanged 3.5, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 746, kept 752, image barriers 248 (0.1 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.32, vsync wait 0.00; interval mean 7.30, slowest 1% 13.28; frame start to present mean 10.59, slowest 1% 16.51
+[engine] raw texture loads (per frame over 60): 0.392 ms, 5.00 calls, 4.55 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.85, late 2.47, post-late 0.40, particles 0.05, render 2.51, gui 0.01, end of frame 0.00, present 0.01, gpu 0.96
+[engine] frame counts (per frame over 60): vulkan thread busy 3.02: draws 2.05, texture uploads 0.37, mesh uploads 0.20, targets 0.02, present 0.16; draws 1136, pipeline binds 145, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 76.6 (366 KiB), unchanged 3.7, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 749, kept 750, image barriers 254 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.32, vsync wait 0.00; interval mean 7.40, slowest 1% 12.56; frame start to present mean 10.69, slowest 1% 15.23
+[engine] raw texture loads (per frame over 60): 0.390 ms, 5.00 calls, 4.52 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.66, late 2.36, post-late 0.37, particles 0.04, render 2.44, gui 0.01, end of frame 0.00, present 0.01, gpu 0.92
+[engine] frame counts (per frame over 60): vulkan thread busy 3.05: draws 2.05, texture uploads 0.40, mesh uploads 0.20, targets 0.02, present 0.17; draws 1139, pipeline binds 149, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 73.6 (342 KiB), unchanged 3.9, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 745, kept 747, image barriers 248 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 6.99, slowest 1% 12.09; frame start to present mean 10.29, slowest 1% 15.04
+[engine] raw texture loads (per frame over 60): 0.376 ms, 5.00 calls, 4.55 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.52, late 2.34, post-late 0.35, particles 0.04, render 2.44, gui 0.01, end of frame 0.00, present 0.01, gpu 1.18
+[engine] frame counts (per frame over 60): vulkan thread busy 3.03: draws 2.04, texture uploads 0.37, mesh uploads 0.19, targets 0.02, present 0.18; draws 1145, pipeline binds 150, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 73.0 (390 KiB), unchanged 4.2, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 747, kept 746, image barriers 247 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 6.80, slowest 1% 11.80; frame start to present mean 10.05, slowest 1% 14.54
+[engine] raw texture loads (per frame over 60): 0.357 ms, 5.00 calls, 4.58 unchanged
+[engine] script time (ms/frame over 600): LaunchInitializer.Update 13.99, Game.Update 1.96, Game.LateUpdate 1.36, World.LateUpdate 1.08, PropertyTextures.LateUpdate 0.85, App.LateUpdate 0.41, Global.LateUpdate 0.33, KScrollRect.LateUpdate 0.23, Global.Update 0.22, SelectTool.LateUpdate 0.12, GameScheduler.Update 0.07, TrackerTool.Update 0.06, AmbienceManager.LateUpdate 0.06, KScreenManager.Update 0.05, SparkLayer.Update 0.05, SuitMarker.Update 0.05, ScreenResize.LateUpdate 0.05, KComponentsInitializer.FixedUpdate 0.05, AnimEventHandlerManager.LateUpdate 0.05, MultiToggle.Update 0.05, EventSystem.Update 0.04, BlockTileRenderer.LateUpdate 0.04, KBatchedAnimTracker.LateUpdate 0.04, AlternateSiblingColor.Update 0.03, WorldInventory.Update 0.03
+[engine] memory: working set 6260 MiB (peak 6337 MiB), private 6897 MiB, managed heap 1926 MiB (committed 2118 MiB), collections 75/57/43, paused 1568 ms in all
+[engine] video memory: heap 0: 3403 MiB used of 23554 MiB budget (the driver's); process 3403 MiB local (budget 23554 MiB), 118 MiB non-local; textures 5695, meshes 729; uploaded textures 5654: 3133 MiB allocated for 3041 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 33 MiB; by kind: 3325 MiB (peak 3395) asked for, texture DXT5 3420: 2222 MiB, texture RGBAFloat 1868: 279 MiB, texture RGBA32 109: 247 MiB (peak 255), texture DXT1 134: 123 MiB, texture Alpha8 59: 103 MiB, staging chunks 4: 32 MiB (peak 80), render target R8G8B8A8_UNorm 35: 69 MiB (peak 72), texture RGB24 (converted to R8G8B8A8UNorm) 31: 71 MiB, background staging 0: 0 MiB (peak 56), texture array DXT1 1: 43 MiB, texture array DXT5 2: 43 MiB, presenter 6: 22 MiB, stream chunks 2: 16 MiB, render target depth 3: 11 MiB (peak 15), mesh buffers 806: 14 MiB (peak 14), render target R16G16B16A16_SFloat 3: 11 MiB (peak 13), uniform chunks 2: 8 MiB, render target R32G32_SFloat 2: 4 MiB, texture RGFloat 1: 2 MiB, mesh spare buffers 337: 1 MiB (peak 1), render target R32_SFloat 1: 1 MiB; upload staging: copies rented 0 MiB (peak 148), pooled 86 MiB (peak 127), 2262 allocated (144 MiB), texel memory 362 MiB (peak 517)
+[engine] game speed (over 600 frames, 24.6 s): speed 3, 0.65 game s a real s (asked 0.69); 200 ms sim steps 0.13 a frame, sim calls 0.13 a frame; frames at the game's 200 ms a frame limit 1%; paused 0%
+[engine] sim (ms/frame over 600): SimEveryTick 1.40 (SimDLL 0.02, managed 1.38), UnsafeSim200ms 0.44 (SimDLL 0.02, managed 0.42), StepTheSim 0.27 (SimDLL 0.02, managed 0.25); SimDLL on the main thread 0.03 in 91.09 calls a frame
+[engine] game update (ms/frame, calls a frame over 600): state machines render every tick 1.04 (0.99), render 200ms 0.02 (0.05), render 1000ms 0.02 (0.01), sim every tick 0.17 (1.58), sim 33ms 0.11 (1.58), sim 200ms 0.40 (1.58), sim 1000ms 0.21 (1.58), sim 4000ms 0.07 (1.58); brains 0.91 (0.99), cell info 0.09 (0.13), nav grids 0.09 (0.13), path probes 0.15 (0.99), anim events 0.15 (0.99), jobs 0.65 (9.36) waiting for workers 0.12
+[engine] main thread waits (ms/frame over 600): device frame 0.23, queued frames 0.00 (on for 0.00%), device calls 0.52 (0.06 a frame), texel copies 0.00; device thread waiting for the presenter 0.00; GC paused 1.83 (gen0 7, gen1 6, gen2 23 in the window; longest pause 93.6 ms, most in a frame 560.7 ms), allocated 194.2 MiB/s; JIT 36.76 on all threads (84190 methods); lock contentions 1.50 a frame; thread pool 12 threads (+4), 0 queued, 7.63 items a frame
+[engine] machine (over 24.6 s): process CPU 2.38 cores, main thread CPU 77% of the time; page faults 75322/s, the system's hard fault reads 1787.6/s; RAM 1.1 GiB available of 15.9, committed 22.6 GiB of 28.4; power plan Wysoka wydajność, power mode balanced; CPU clock 3.50 GHz (mean of 12), rated 3.50, limit 3.50
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.79, late 2.29, post-late 0.57, particles 0.04, render 2.44, gui 0.01, end of frame 0.00, present 0.01, gpu 1.66
+[engine] frame counts (per frame over 60): vulkan thread busy 3.04: draws 2.03, texture uploads 0.40, mesh uploads 0.22, targets 0.02, present 0.14; draws 1140, pipeline binds 145, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 76.8 (416 KiB), unchanged 4.0, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 748, kept 752, image barriers 254 (0.1 from UNDEFINED); presenter per picture (59): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 9.00, slowest 1% 122.88; frame start to present mean 10.41, slowest 1% 18.20; 5 repeats while no frame came
+[engine] raw texture loads (per frame over 60): 0.361 ms, 5.00 calls, 4.47 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.72, late 2.43, post-late 0.38, particles 0.04, render 2.62, gui 0.01, end of frame 0.00, present 0.01, gpu 1.73
+[engine] frame counts (per frame over 60): vulkan thread busy 3.22: draws 2.17, texture uploads 0.43, mesh uploads 0.22, targets 0.02, present 0.15; draws 1141, pipeline binds 141, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 79.2 (363 KiB), unchanged 4.0, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 749, kept 755, image barriers 259 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.32, vsync wait 0.00; interval mean 7.41, slowest 1% 12.60; frame start to present mean 10.93, slowest 1% 17.14
+[engine] raw texture loads (per frame over 60): 0.389 ms, 5.00 calls, 4.57 unchanged
+[engine] present: DXGI picture 1000 presented on thread 15176 (the window's: 23980), OpenGL not loaded; the swap chain's D3D11 device shares its texture with Vulkan by an NT handle and a keyed mutex (no OpenGL interop); the device is Direct3D 11 only (no ID3D10Device); graphics modules loaded: dxgi.dll, d3d11.dll, dcomp.dll, vulkan-1.dll, nvoglv64.dll; overlay and capture hooks loaded: nvspcap64.dll, graphics-hook64.dll, OWClient.dll
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.68, late 2.54, post-late 0.40, particles 0.04, render 2.62, gui 0.01, end of frame 0.00, present 0.01, gpu 0.89
+[engine] frame counts (per frame over 60): vulkan thread busy 3.17: draws 2.11, texture uploads 0.43, mesh uploads 0.23, targets 0.02, present 0.15; draws 1153, pipeline binds 150, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 81.2 (368 KiB), unchanged 4.2, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.4, found 752, kept 768, image barriers 263 (0.1 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.34, vsync wait 0.00; interval mean 7.39, slowest 1% 10.49; frame start to present mean 10.85, slowest 1% 14.37
+[engine] raw texture loads (per frame over 60): 0.417 ms, 5.00 calls, 4.55 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.94, late 2.73, post-late 0.44, particles 0.04, render 2.87, gui 0.01, end of frame 0.00, present 0.01, gpu 1.00
+[engine] frame counts (per frame over 60): vulkan thread busy 3.49: draws 2.29, texture uploads 0.48, mesh uploads 0.26, targets 0.03, present 0.17; draws 1168, pipeline binds 162, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 86.4 (363 KiB), unchanged 3.6, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 748, kept 755, image barriers 273 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.35, vsync wait 0.00; interval mean 8.16, slowest 1% 12.77; frame start to present mean 11.93, slowest 1% 17.16
+[engine] raw texture loads (per frame over 60): 0.445 ms, 5.00 calls, 4.53 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.77, late 2.54, post-late 0.44, particles 0.04, render 2.83, gui 0.01, end of frame 0.00, present 0.01, gpu 1.00
+[engine] frame counts (per frame over 60): vulkan thread busy 3.52: draws 2.32, texture uploads 0.50, mesh uploads 0.26, targets 0.03, present 0.16; draws 1181, pipeline binds 168, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 83.2 (384 KiB), unchanged 3.5, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.3, found 751, kept 759, image barriers 267 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.33, vsync wait 0.00; interval mean 7.74, slowest 1% 12.94; frame start to present mean 11.56, slowest 1% 16.37
+[engine] raw texture loads (per frame over 60): 0.396 ms, 5.00 calls, 4.48 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.46, late 2.29, post-late 0.39, particles 0.04, render 2.58, gui 0.01, end of frame 0.00, present 0.01, gpu 1.41
+[engine] frame counts (per frame over 60): vulkan thread busy 3.05: draws 2.05, texture uploads 0.39, mesh uploads 0.22, targets 0.02, present 0.14; draws 1182, pipeline binds 165, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 79.2 (327 KiB), unchanged 4.1, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 758, kept 753, image barriers 259 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.31, vsync wait 0.00; interval mean 6.88, slowest 1% 11.00; frame start to present mean 10.20, slowest 1% 14.19
+[engine] raw texture loads (per frame over 60): 0.368 ms, 5.00 calls, 4.58 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.61, late 2.29, post-late 0.53, particles 0.04, render 2.58, gui 0.01, end of frame 0.00, present 0.01, gpu 2.03
+[engine] frame counts (per frame over 60): vulkan thread busy 3.16: draws 2.10, texture uploads 0.42, mesh uploads 0.24, targets 0.02, present 0.15; draws 1166, pipeline binds 157, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 82.6 (369 KiB), unchanged 3.8, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.0, found 755, kept 750, image barriers 266 (0.0 from UNDEFINED); presenter per picture (61): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 7.15, slowest 1% 13.47; frame start to present mean 10.56, slowest 1% 16.48
+[engine] raw texture loads (per frame over 60): 0.373 ms, 5.00 calls, 4.53 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.49, late 2.32, post-late 0.38, particles 0.04, render 2.51, gui 0.01, end of frame 0.00, present 0.01, gpu 1.32
+[engine] frame counts (per frame over 60): vulkan thread busy 3.04: draws 2.01, texture uploads 0.40, mesh uploads 0.21, targets 0.02, present 0.17; draws 1164, pipeline binds 153, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 80.3 (334 KiB), unchanged 4.2, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 753, kept 758, image barriers 261 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 6.85, slowest 1% 10.98; frame start to present mean 10.14, slowest 1% 14.16
+[engine] raw texture loads (per frame over 60): 0.377 ms, 5.00 calls, 4.57 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.45, late 2.21, post-late 0.34, particles 0.04, render 2.57, gui 0.01, end of frame 0.00, present 0.01, gpu 0.85
+[engine] frame counts (per frame over 60): vulkan thread busy 2.95: draws 1.99, texture uploads 0.40, mesh uploads 0.20, targets 0.02, present 0.13; draws 1146, pipeline binds 142, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 73.5 (332 KiB), unchanged 3.8, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 751, kept 756, image barriers 248 (0.0 from UNDEFINED); presenter per picture (59): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 6.75, slowest 1% 11.35; frame start to present mean 9.93, slowest 1% 14.75
+[engine] raw texture loads (per frame over 60): 0.351 ms, 5.00 calls, 4.55 unchanged
+[BrutalOni.BenchMod] {"ts":"2026-12-13T04:23:04.7427297Z","runtime":"moono-coreclr","stress":false,"cycle":338,"game_time_s":203016.09,"speed_setting":3,"paused":false,"wall_s":5.005,"frames":682,"fps":136.28,"clock_delta_s":14.859,"effective_speed_x":2.969,"capped_frames":0,"sim_steps":74,"sim_steps_per_real_s":14.79,"frame_ms_avg":7.34,"frame_ms_p50":6.78,"frame_ms_p95":9.78,"frame_ms_p99":11.44,"sim_every_tick_ms_avg":0.63,"unsafe_sim_200ms_avg":1.31,"step_the_sim_ms_avg":0.92,"brains_ms_avg":0.60,"dupes":9,"idle_dupes":1,"avg_stress":0.32,"total_kcal":295295.8,"critters":212,"gas_mass_t":275.9,"liquid_mass_t":13117.8,"solid_mass_t":261826,"avg_temp_k":305.80 }
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.69, late 2.31, post-late 0.44, particles 0.04, render 2.52, gui 0.01, end of frame 0.00, present 0.01, gpu 0.91
+[engine] frame counts (per frame over 60): vulkan thread busy 3.02: draws 2.03, texture uploads 0.41, mesh uploads 0.20, targets 0.02, present 0.14; draws 1136, pipeline binds 138, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 74.0 (337 KiB), unchanged 3.7, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 743, kept 750, image barriers 249 (0.0 from UNDEFINED); presenter per picture (61): frame wait 0.00, begin 0.00, copy 0.00, show 0.31, vsync wait 0.00; interval mean 7.09, slowest 1% 14.80; frame start to present mean 10.38, slowest 1% 17.31
+[engine] raw texture loads (per frame over 60): 0.365 ms, 5.00 calls, 4.57 unchanged
+[engine] script time (ms/frame over 600): Game.Update 0.84, Game.LateUpdate 0.84, PropertyTextures.LateUpdate 0.63, World.LateUpdate 0.47, Global.LateUpdate 0.21, Global.Update 0.11, SelectTool.LateUpdate 0.05, SparkLayer.Update 0.05, SuitMarker.Update 0.05, MultiToggle.Update 0.05, AmbienceManager.LateUpdate 0.05, KScreenManager.Update 0.04, AnimEventHandlerManager.LateUpdate 0.04, TrackerTool.Update 0.04, KBatchedAnimTracker.LateUpdate 0.03, GameScheduler.Update 0.03, AlternateSiblingColor.Update 0.03, PopFX.Update 0.02, WorldInventory.Update 0.02, BlockTileRenderer.LateUpdate 0.02, EventSystem.Update 0.01, CellSelectionObject.Update 0.01, DissolvingAlgae.Update 0.01, MixManager.Update 0.01, LightBuffer.LateUpdate 0.01
+[engine] memory: working set 6144 MiB (peak 6337 MiB), private 6779 MiB, managed heap 1926 MiB (committed 2118 MiB), collections 75/57/43, paused 1568 ms in all
+[engine] video memory: heap 0: 3403 MiB used of 23554 MiB budget (the driver's); process 3403 MiB local (budget 23554 MiB), 118 MiB non-local; textures 5708, meshes 804; uploaded textures 5667: 3133 MiB allocated for 3041 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 38 MiB; by kind: 3325 MiB (peak 3326) asked for, texture DXT5 3420: 2222 MiB, texture RGBAFloat 1880: 280 MiB, texture RGBA32 110: 247 MiB, texture DXT1 134: 123 MiB, texture Alpha8 59: 103 MiB, texture RGB24 (converted to R8G8B8A8UNorm) 31: 71 MiB, render target R8G8B8A8_UNorm 35: 69 MiB, texture array DXT1 1: 43 MiB, texture array DXT5 2: 43 MiB, staging chunks 4: 32 MiB, presenter 6: 22 MiB, stream chunks 2: 16 MiB, mesh buffers 870: 14 MiB (peak 15), render target depth 3: 11 MiB, render target R16G16B16A16_SFloat 3: 11 MiB, uniform chunks 2: 8 MiB, render target R32G32_SFloat 2: 4 MiB, texture RGFloat 1: 2 MiB, mesh spare buffers 451: 2 MiB (peak 2), render target R32_SFloat 1: 1 MiB; upload staging: copies rented 0 MiB (peak 6), pooled 86 MiB (peak 86), 0 allocated (0 MiB), texel memory 362 MiB (peak 362)
+[engine] game speed (over 600 frames, 4.5 s): speed 3, 2.97 game s a real s (asked 3.01); 200 ms sim steps 0.11 a frame, sim calls 0.11 a frame; frames at the game's 200 ms a frame limit 0%; paused 0%
+[engine] sim (ms/frame over 600): SimEveryTick 0.65 (SimDLL 0.02, managed 0.63), UnsafeSim200ms 0.14 (SimDLL 0.02, managed 0.13), StepTheSim 0.10 (SimDLL 0.01, managed 0.08); SimDLL on the main thread 0.02 in 62.91 calls a frame
+[engine] game update (ms/frame, calls a frame over 600): state machines render every tick 0.66 (1.00), render 200ms 0.00 (0.04), render 1000ms 0.01 (0.01), sim every tick 0.15 (1.32), sim 33ms 0.06 (1.32), sim 200ms 0.20 (1.32), sim 1000ms 0.07 (1.32), sim 4000ms 0.02 (1.32); brains 0.60 (1.00), cell info 0.01 (0.11), nav grids 0.04 (0.11), path probes 0.03 (1.00), anim events 0.09 (1.00), jobs 0.42 (9.33) waiting for workers 0.06
+[engine] main thread waits (ms/frame over 600): device frame 0.05, queued frames 0.00 (on for 0.00%), device calls 0.00 (0.04 a frame), texel copies 0.00; device thread waiting for the presenter 0.00; GC paused 0.00 (gen0 0, gen1 0, gen2 0 in the window; longest pause 0.0 ms, most in a frame 0.0 ms), allocated 7.2 MiB/s; JIT 1.26 on all threads (856 methods); lock contentions 0.71 a frame; thread pool 12 threads (+0), 0 queued, 6.76 items a frame
+[engine] machine (over 4.5 s): process CPU 2.70 cores, main thread CPU 95% of the time; page faults 810/s, the system's hard fault reads 1381.9/s; RAM 1.4 GiB available of 15.9, committed 22.0 GiB of 28.4; power plan Wysoka wydajność, power mode balanced; CPU clock 3.50 GHz (mean of 12), rated 3.50, limit 3.50
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.49, late 2.24, post-late 0.35, particles 0.04, render 2.45, gui 0.01, end of frame 0.00, present 0.01, gpu 0.86
+[engine] frame counts (per frame over 60): vulkan thread busy 2.89: draws 1.97, texture uploads 0.37, mesh uploads 0.17, targets 0.02, present 0.13; draws 1131, pipeline binds 137, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 71.7 (362 KiB), unchanged 3.7, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 750, kept 750, image barriers 244 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.31, vsync wait 0.00; interval mean 8.30, slowest 1% 113.01; frame start to present mean 9.80, slowest 1% 14.44; 4 repeats while no frame came
+[engine] raw texture loads (per frame over 60): 0.356 ms, 5.00 calls, 4.52 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.42, late 2.28, post-late 0.33, particles 0.04, render 2.45, gui 0.01, end of frame 0.00, present 0.01, gpu 2.01
+[engine] frame counts (per frame over 60): vulkan thread busy 2.92: draws 1.99, texture uploads 0.39, mesh uploads 0.18, targets 0.02, present 0.13; draws 1130, pipeline binds 137, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 74.1 (339 KiB), unchanged 3.9, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 750, kept 753, image barriers 249 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 6.63, slowest 1% 11.00; frame start to present mean 9.80, slowest 1% 13.68
+[engine] raw texture loads (per frame over 60): 0.364 ms, 5.00 calls, 4.55 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.76, late 2.33, post-late 0.38, particles 0.03, render 2.53, gui 0.01, end of frame 0.00, present 0.01, gpu 0.79
+[engine] frame counts (per frame over 60): vulkan thread busy 2.99: draws 2.03, texture uploads 0.40, mesh uploads 0.19, targets 0.02, present 0.14; draws 1139, pipeline binds 140, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 76.4 (365 KiB), unchanged 4.8, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.3, found 753, kept 764, image barriers 253 (0.1 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 7.14, slowest 1% 16.62; frame start to present mean 10.38, slowest 1% 19.53
+[engine] raw texture loads (per frame over 60): 0.359 ms, 5.00 calls, 4.48 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.39, late 2.21, post-late 0.34, particles 0.03, render 2.46, gui 0.01, end of frame 0.00, present 0.01, gpu 0.80
+[engine] frame counts (per frame over 60): vulkan thread busy 2.87: draws 1.98, texture uploads 0.35, mesh uploads 0.19, targets 0.02, present 0.13; draws 1150, pipeline binds 146, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 71.8 (325 KiB), unchanged 4.5, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 755, kept 753, image barriers 244 (0.0 from UNDEFINED); presenter per picture (59): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 6.53, slowest 1% 11.08; frame start to present mean 9.64, slowest 1% 14.00
+[engine] raw texture loads (per frame over 60): 0.351 ms, 5.00 calls, 4.60 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.43, late 2.29, post-late 0.35, particles 0.03, render 2.41, gui 0.01, end of frame 0.00, present 0.01, gpu 0.80
+[engine] frame counts (per frame over 60): vulkan thread busy 2.87: draws 2.00, texture uploads 0.34, mesh uploads 0.17, targets 0.02, present 0.13; draws 1154, pipeline binds 145, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 71.4 (326 KiB), unchanged 4.4, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.0, found 752, kept 746, image barriers 243 (0.0 from UNDEFINED); presenter per picture (61): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 6.67, slowest 1% 10.62; frame start to present mean 9.79, slowest 1% 12.79
+[engine] raw texture loads (per frame over 60): 0.354 ms, 5.00 calls, 4.58 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.44, late 2.27, post-late 0.36, particles 0.03, render 2.44, gui 0.01, end of frame 0.00, present 0.01, gpu 0.80
+[engine] frame counts (per frame over 60): vulkan thread busy 2.94: draws 2.00, texture uploads 0.37, mesh uploads 0.18, targets 0.02, present 0.17; draws 1160, pipeline binds 148, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 71.3 (325 KiB), unchanged 4.2, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 750, kept 752, image barriers 243 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.31, vsync wait 0.00; interval mean 6.67, slowest 1% 10.01; frame start to present mean 9.87, slowest 1% 13.60
+[engine] raw texture loads (per frame over 60): 0.365 ms, 5.00 calls, 4.57 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.41, late 2.18, post-late 0.34, particles 0.03, render 2.35, gui 0.01, end of frame 0.00, present 0.01, gpu 1.96
+[engine] frame counts (per frame over 60): vulkan thread busy 2.81: draws 1.95, texture uploads 0.34, mesh uploads 0.15, targets 0.02, present 0.14; draws 1144, pipeline binds 142, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 67.5 (329 KiB), unchanged 3.6, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.0, found 746, kept 742, image barriers 236 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.28, vsync wait 0.00; interval mean 6.42, slowest 1% 11.67; frame start to present mean 9.46, slowest 1% 12.87
+[engine] raw texture loads (per frame over 60): 0.352 ms, 5.00 calls, 4.57 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.40, late 2.16, post-late 0.40, particles 0.03, render 2.34, gui 0.01, end of frame 0.00, present 0.01, gpu 0.65
+[engine] frame counts (per frame over 60): vulkan thread busy 2.81: draws 1.95, texture uploads 0.36, mesh uploads 0.15, targets 0.02, present 0.12; draws 1138, pipeline binds 139, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 66.5 (334 KiB), unchanged 3.9, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 743, kept 746, image barriers 234 (0.1 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.28, vsync wait 0.00; interval mean 6.44, slowest 1% 13.70; frame start to present mean 9.48, slowest 1% 14.07
+[engine] raw texture loads (per frame over 60): 0.353 ms, 5.00 calls, 4.58 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.45, late 2.23, post-late 0.34, particles 0.04, render 2.37, gui 0.01, end of frame 0.00, present 0.01, gpu 0.65
+[engine] frame counts (per frame over 60): vulkan thread busy 2.85: draws 1.97, texture uploads 0.37, mesh uploads 0.16, targets 0.02, present 0.13; draws 1137, pipeline binds 139, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 70.1 (332 KiB), unchanged 3.2, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 745, kept 742, image barriers 241 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 6.54, slowest 1% 11.18; frame start to present mean 9.64, slowest 1% 14.18
+[engine] raw texture loads (per frame over 60): 0.359 ms, 5.00 calls, 4.57 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.45, late 2.27, post-late 0.34, particles 0.03, render 2.34, gui 0.01, end of frame 0.00, present 0.01, gpu 0.65
+[engine] frame counts (per frame over 60): vulkan thread busy 2.79: draws 1.94, texture uploads 0.35, mesh uploads 0.15, targets 0.02, present 0.12; draws 1138, pipeline binds 141, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 71.9 (329 KiB), unchanged 3.1, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 748, kept 742, image barriers 245 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 6.54, slowest 1% 10.64; frame start to present mean 9.58, slowest 1% 14.24
+[engine] raw texture loads (per frame over 60): 0.361 ms, 5.00 calls, 4.58 unchanged
+[engine] script time (ms/frame over 600): Game.LateUpdate 0.80, Game.Update 0.71, PropertyTextures.LateUpdate 0.59, World.LateUpdate 0.43, Global.LateUpdate 0.18, Global.Update 0.09, SelectTool.LateUpdate 0.05, MultiToggle.Update 0.05, SuitMarker.Update 0.04, SparkLayer.Update 0.04, AmbienceManager.LateUpdate 0.04, KScreenManager.Update 0.04, AnimEventHandlerManager.LateUpdate 0.04, TrackerTool.Update 0.03, KBatchedAnimTracker.LateUpdate 0.03, AlternateSiblingColor.Update 0.03, GameScheduler.Update 0.02, WorldInventory.Update 0.02, BlockTileRenderer.LateUpdate 0.02, EventSystem.Update 0.01, CellSelectionObject.Update 0.01, PopFX.Update 0.01, MixManager.Update 0.01, DissolvingAlgae.Update 0.01, LightBuffer.LateUpdate 0.01
+[engine] memory: working set 6154 MiB (peak 6337 MiB), private 6789 MiB, managed heap 1926 MiB (committed 2118 MiB), collections 75/57/43, paused 1568 ms in all
+[engine] video memory: heap 0: 3403 MiB used of 23554 MiB budget (the driver's); process 3403 MiB local (budget 23554 MiB), 118 MiB non-local; textures 5720, meshes 812; uploaded textures 5679: 3135 MiB allocated for 3042 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 38 MiB; by kind: 3327 MiB (peak 3327) asked for, texture DXT5 3420: 2222 MiB, texture RGBAFloat 1892: 281 MiB, texture RGBA32 110: 247 MiB, texture DXT1 134: 123 MiB, texture Alpha8 59: 103 MiB, texture RGB24 (converted to R8G8B8A8UNorm) 31: 71 MiB, render target R8G8B8A8_UNorm 35: 69 MiB, texture array DXT1 1: 43 MiB, texture array DXT5 2: 43 MiB, staging chunks 4: 32 MiB, presenter 6: 22 MiB, stream chunks 2: 16 MiB, mesh buffers 868: 14 MiB (peak 15), render target depth 3: 11 MiB, render target R16G16B16A16_SFloat 3: 11 MiB, uniform chunks 2: 8 MiB, render target R32G32_SFloat 2: 4 MiB, texture RGFloat 1: 2 MiB, mesh spare buffers 461: 2 MiB (peak 2), render target R32_SFloat 1: 1 MiB; upload staging: copies rented 0 MiB (peak 6), pooled 86 MiB (peak 86), 0 allocated (0 MiB), texel memory 363 MiB (peak 363)
+[engine] game speed (over 600 frames, 4.1 s): speed 3, 2.97 game s a real s (asked 3.00); 200 ms sim steps 0.10 a frame, sim calls 0.10 a frame; frames at the game's 200 ms a frame limit 0%; paused 0%
+[engine] sim (ms/frame over 600): SimEveryTick 0.54 (SimDLL 0.02, managed 0.53), UnsafeSim200ms 0.12 (SimDLL 0.01, managed 0.11), StepTheSim 0.09 (SimDLL 0.01, managed 0.07); SimDLL on the main thread 0.02 in 57.98 calls a frame
+[engine] game update (ms/frame, calls a frame over 600): state machines render every tick 0.64 (1.00), render 200ms 0.00 (0.03), render 1000ms 0.00 (0.01), sim every tick 0.13 (1.21), sim 33ms 0.05 (1.21), sim 200ms 0.16 (1.21), sim 1000ms 0.06 (1.21), sim 4000ms 0.01 (1.21); brains 0.58 (1.00), cell info 0.00 (0.10), nav grids 0.03 (0.10), path probes 0.02 (1.00), anim events 0.09 (1.00), jobs 0.41 (9.34) waiting for workers 0.06
+[engine] main thread waits (ms/frame over 600): device frame 0.04, queued frames 0.00 (on for 0.00%), device calls 0.00 (0.04 a frame), texel copies 0.00; device thread waiting for the presenter 0.00; GC paused 0.00 (gen0 0, gen1 0, gen2 0 in the window; longest pause 0.0 ms, most in a frame 0.0 ms), allocated 6.0 MiB/s; JIT 0.49 on all threads (649 methods); lock contentions 0.63 a frame; thread pool 12 threads (+0), 0 queued, 4.32 items a frame
+[engine] machine (over 4.1 s): process CPU 2.57 cores, main thread CPU 95% of the time; page faults 705/s, the system's hard fault reads 737.2/s; RAM 1.4 GiB available of 15.9, committed 22.0 GiB of 28.4; power plan Wysoka wydajność, power mode balanced; CPU clock 3.50 GHz (mean of 12), rated 3.50, limit 3.50
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.51, late 2.24, post-late 0.36, particles 0.03, render 2.35, gui 0.01, end of frame 0.00, present 0.01, gpu 0.67
+[engine] frame counts (per frame over 60): vulkan thread busy 2.93: draws 1.97, texture uploads 0.38, mesh uploads 0.21, targets 0.02, present 0.13; draws 1145, pipeline binds 142, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 69.4 (368 KiB), unchanged 3.6, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 750, kept 750, image barriers 239 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 8.23, slowest 1% 114.85; frame start to present mean 9.76, slowest 1% 16.14; 4 repeats while no frame came
+[engine] raw texture loads (per frame over 60): 0.359 ms, 5.00 calls, 4.48 unchanged
+[BrutalOni.BenchMod] {"ts":"2026-12-13T04:23:09.7409268Z","runtime":"moono-coreclr","stress":false,"cycle":338,"game_time_s":203030.88,"speed_setting":3,"paused":false,"wall_s":5.005,"frames":724,"fps":144.66,"clock_delta_s":14.781,"effective_speed_x":2.953,"capped_frames":0,"sim_steps":74,"sim_steps_per_real_s":14.79,"frame_ms_avg":6.91,"frame_ms_p50":6.31,"frame_ms_p95":8.68,"frame_ms_p99":11.30,"sim_every_tick_ms_avg":0.54,"unsafe_sim_200ms_avg":1.15,"step_the_sim_ms_avg":0.86,"brains_ms_avg":0.59,"dupes":9,"idle_dupes":2,"avg_stress":0.32,"total_kcal":295295.8,"critters":212,"gas_mass_t":276.3,"liquid_mass_t":13119.3,"solid_mass_t":261826,"avg_temp_k":305.81 }
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.40, late 2.27, post-late 0.35, particles 0.03, render 2.40, gui 0.01, end of frame 0.00, present 0.01, gpu 1.44
+[engine] frame counts (per frame over 60): vulkan thread busy 2.84: draws 1.93, texture uploads 0.38, mesh uploads 0.18, targets 0.02, present 0.12; draws 1152, pipeline binds 145, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 70.4 (352 KiB), unchanged 5.0, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 751, kept 755, image barriers 241 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 6.56, slowest 1% 12.20; frame start to present mean 9.65, slowest 1% 14.55
+[engine] raw texture loads (per frame over 60): 0.361 ms, 5.00 calls, 4.55 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.04, update 1.81, late 2.73, post-late 0.44, particles 0.04, render 3.04, gui 0.01, end of frame 0.00, present 0.02, gpu 1.59
+[engine] frame counts (per frame over 60): vulkan thread busy 3.54: draws 2.37, texture uploads 0.50, mesh uploads 0.22, targets 0.03, present 0.16; draws 1154, pipeline binds 146, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 81.4 (369 KiB), unchanged 3.0, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 748, kept 749, image barriers 263 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.34, vsync wait 0.00; interval mean 8.19, slowest 1% 12.97; frame start to present mean 12.01, slowest 1% 16.57
+[engine] raw texture loads (per frame over 60): 0.417 ms, 5.00 calls, 4.53 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.04, update 1.84, late 2.77, post-late 0.43, particles 0.05, render 3.05, gui 0.01, end of frame 0.00, present 0.02, gpu 1.64
+[engine] frame counts (per frame over 60): vulkan thread busy 3.65: draws 2.47, texture uploads 0.47, mesh uploads 0.23, targets 0.03, present 0.16; draws 1151, pipeline binds 145, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 79.8 (378 KiB), unchanged 2.7, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 746, kept 747, image barriers 260 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.35, vsync wait 0.00; interval mean 8.28, slowest 1% 13.31; frame start to present mean 12.22, slowest 1% 17.60
+[engine] raw texture loads (per frame over 60): 0.420 ms, 5.00 calls, 4.53 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.41, late 2.26, post-late 0.33, particles 0.03, render 2.38, gui 0.01, end of frame 0.00, present 0.01, gpu 1.62
+[engine] frame counts (per frame over 60): vulkan thread busy 2.89: draws 1.94, texture uploads 0.40, mesh uploads 0.16, targets 0.03, present 0.15; draws 1142, pipeline binds 137, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 75.1 (406 KiB), unchanged 3.2, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 748, kept 744, image barriers 251 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.27, vsync wait 0.00; interval mean 6.52, slowest 1% 18.35; frame start to present mean 9.64, slowest 1% 17.72
+[engine] raw texture loads (per frame over 60): 0.360 ms, 5.00 calls, 4.47 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.34, late 2.17, post-late 0.33, particles 0.03, render 2.39, gui 0.01, end of frame 0.00, present 0.01, gpu 2.04
+[engine] frame counts (per frame over 60): vulkan thread busy 2.74: draws 1.86, texture uploads 0.37, mesh uploads 0.15, targets 0.03, present 0.12; draws 1136, pipeline binds 131, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 72.8 (349 KiB), unchanged 4.3, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 748, kept 748, image barriers 246 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.28, vsync wait 0.00; interval mean 6.37, slowest 1% 10.66; frame start to present mean 9.34, slowest 1% 14.17
+[engine] raw texture loads (per frame over 60): 0.348 ms, 5.00 calls, 4.58 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.45, late 2.37, post-late 0.33, particles 0.03, render 2.44, gui 0.01, end of frame 0.00, present 0.01, gpu 1.38
+[engine] frame counts (per frame over 60): vulkan thread busy 2.89: draws 1.95, texture uploads 0.42, mesh uploads 0.15, targets 0.03, present 0.13; draws 1126, pipeline binds 127, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 73.2 (328 KiB), unchanged 4.0, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 745, kept 759, image barriers 247 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 6.73, slowest 1% 10.47; frame start to present mean 9.89, slowest 1% 13.49
+[engine] raw texture loads (per frame over 60): 0.367 ms, 5.00 calls, 4.60 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.40, late 2.28, post-late 0.33, particles 0.04, render 2.34, gui 0.01, end of frame 0.00, present 0.01, gpu 0.80
+[engine] frame counts (per frame over 60): vulkan thread busy 2.85: draws 1.92, texture uploads 0.40, mesh uploads 0.17, targets 0.03, present 0.14; draws 1131, pipeline binds 133, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 70.2 (329 KiB), unchanged 3.0, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 743, kept 746, image barriers 241 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 6.48, slowest 1% 10.56; frame start to present mean 9.60, slowest 1% 13.79
+[engine] raw texture loads (per frame over 60): 0.374 ms, 5.00 calls, 4.58 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.41, late 2.21, post-late 0.33, particles 0.03, render 2.35, gui 0.01, end of frame 0.00, present 0.01, gpu 0.80
+[engine] frame counts (per frame over 60): vulkan thread busy 2.79: draws 1.89, texture uploads 0.36, mesh uploads 0.17, targets 0.03, present 0.13; draws 1135, pipeline binds 132, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 71.0 (336 KiB), unchanged 3.2, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 746, kept 746, image barriers 243 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 6.45, slowest 1% 10.26; frame start to present mean 9.47, slowest 1% 12.66
+[engine] raw texture loads (per frame over 60): 0.356 ms, 5.00 calls, 4.55 unchanged
+[04:23:12.925] [2] [INFO] instant-reachability: 3222 objects answered by events (66 transforms watched), 0 polled; 3161 cells crossed, 2177 objects notified, 6856 moves, 10939 rechecks in 2367 frames (0.020 ms a frame)
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.39, late 2.22, post-late 0.34, particles 0.03, render 2.38, gui 0.01, end of frame 0.00, present 0.01, gpu 0.80
+[engine] frame counts (per frame over 60): vulkan thread busy 2.81: draws 1.92, texture uploads 0.36, mesh uploads 0.17, targets 0.03, present 0.13; draws 1143, pipeline binds 135, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 71.3 (349 KiB), unchanged 3.7, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 746, kept 748, image barriers 243 (0.0 from UNDEFINED); presenter per picture (59): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 6.47, slowest 1% 10.46; frame start to present mean 9.50, slowest 1% 13.05
+[engine] raw texture loads (per frame over 60): 0.345 ms, 5.00 calls, 4.57 unchanged
+[engine] script time (ms/frame over 600): Game.LateUpdate 0.85, Game.Update 0.73, PropertyTextures.LateUpdate 0.62, World.LateUpdate 0.46, Global.LateUpdate 0.19, Global.Update 0.10, SelectTool.LateUpdate 0.05, MultiToggle.Update 0.05, SuitMarker.Update 0.05, AmbienceManager.LateUpdate 0.04, SparkLayer.Update 0.04, KScreenManager.Update 0.04, AnimEventHandlerManager.LateUpdate 0.04, TrackerTool.Update 0.04, AlternateSiblingColor.Update 0.03, KBatchedAnimTracker.LateUpdate 0.03, GameScheduler.Update 0.03, WorldInventory.Update 0.02, BlockTileRenderer.LateUpdate 0.02, EventSystem.Update 0.01, CellSelectionObject.Update 0.01, PopFX.Update 0.01, DissolvingAlgae.Update 0.01, MixManager.Update 0.01, CameraController.Update 0.01
+[engine] memory: working set 6175 MiB (peak 6337 MiB), private 6809 MiB, managed heap 1926 MiB (committed 2118 MiB), collections 75/57/43, paused 1568 ms in all
+[engine] video memory: heap 0: 3403 MiB used of 23554 MiB budget (the driver's); process 3403 MiB local (budget 23554 MiB), 118 MiB non-local; textures 5723, meshes 819; uploaded textures 5682: 3137 MiB allocated for 3043 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 42 MiB; by kind: 3329 MiB (peak 3330) asked for, texture DXT5 3420: 2222 MiB, texture RGBAFloat 1895: 283 MiB, texture RGBA32 110: 247 MiB, texture DXT1 134: 123 MiB, texture Alpha8 59: 103 MiB, texture RGB24 (converted to R8G8B8A8UNorm) 31: 71 MiB, render target R8G8B8A8_UNorm 35: 69 MiB, texture array DXT1 1: 43 MiB, texture array DXT5 2: 43 MiB, staging chunks 4: 32 MiB, presenter 6: 22 MiB, stream chunks 2: 16 MiB, mesh buffers 878: 15 MiB (peak 15), render target depth 3: 11 MiB, render target R16G16B16A16_SFloat 3: 11 MiB, uniform chunks 2: 8 MiB, render target R32G32_SFloat 2: 4 MiB, texture RGFloat 1: 2 MiB, mesh spare buffers 471: 2 MiB (peak 2), render target R32_SFloat 1: 1 MiB; upload staging: copies rented 0 MiB (peak 7), pooled 86 MiB (peak 86), 0 allocated (0 MiB), texel memory 364 MiB (peak 364)
+[engine] game speed (over 600 frames, 4.2 s): speed 3, 2.97 game s a real s (asked 3.00); 200 ms sim steps 0.10 a frame, sim calls 0.11 a frame; frames at the game's 200 ms a frame limit 0%; paused 0%
+[engine] sim (ms/frame over 600): SimEveryTick 0.56 (SimDLL 0.02, managed 0.54), UnsafeSim200ms 0.12 (SimDLL 0.01, managed 0.11), StepTheSim 0.09 (SimDLL 0.01, managed 0.08); SimDLL on the main thread 0.02 in 60.94 calls a frame
+[engine] game update (ms/frame, calls a frame over 600): state machines render every tick 0.68 (1.00), render 200ms 0.00 (0.03), render 1000ms 0.00 (0.01), sim every tick 0.13 (1.25), sim 33ms 0.04 (1.25), sim 200ms 0.17 (1.25), sim 1000ms 0.07 (1.25), sim 4000ms 0.02 (1.25); brains 0.62 (1.00), cell info 0.00 (0.11), nav grids 0.03 (0.11), path probes 0.02 (1.00), anim events 0.09 (1.00), jobs 0.42 (9.40) waiting for workers 0.07
+[engine] main thread waits (ms/frame over 600): device frame 0.05, queued frames 0.00 (on for 0.00%), device calls 0.00 (0.04 a frame), texel copies 0.00; device thread waiting for the presenter 0.00; GC paused 0.00 (gen0 0, gen1 0, gen2 0 in the window; longest pause 0.0 ms, most in a frame 0.0 ms), allocated 6.3 MiB/s; JIT 0.23 on all threads (264 methods); lock contentions 0.55 a frame; thread pool 12 threads (+0), 0 queued, 3.67 items a frame
+[engine] machine (over 4.2 s): process CPU 2.57 cores, main thread CPU 94% of the time; page faults 1263/s, the system's hard fault reads 685.2/s; RAM 1.4 GiB available of 15.9, committed 22.0 GiB of 28.4; power plan Wysoka wydajność, power mode balanced; CPU clock 3.50 GHz (mean of 12), rated 3.50, limit 3.50
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.48, late 2.28, post-late 0.36, particles 0.03, render 2.40, gui 0.01, end of frame 0.00, present 0.01, gpu 1.81
+[engine] frame counts (per frame over 60): vulkan thread busy 2.93: draws 1.93, texture uploads 0.40, mesh uploads 0.18, targets 0.03, present 0.17; draws 1147, pipeline binds 137, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 72.1 (331 KiB), unchanged 5.7, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.5, found 747, kept 773, image barriers 245 (0.0 from UNDEFINED); presenter per picture (61): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 8.31, slowest 1% 114.39; frame start to present mean 9.81, slowest 1% 14.20; 4 repeats while no frame came
+[engine] raw texture loads (per frame over 60): 0.347 ms, 5.00 calls, 4.57 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.36, late 2.26, post-late 0.36, particles 0.03, render 2.41, gui 0.01, end of frame 0.00, present 0.01, gpu 0.99
+[engine] frame counts (per frame over 60): vulkan thread busy 2.90: draws 1.95, texture uploads 0.38, mesh uploads 0.18, targets 0.04, present 0.13; draws 1159, pipeline binds 144, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 70.5 (335 KiB), unchanged 5.0, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.3, found 750, kept 765, image barriers 242 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 6.56, slowest 1% 14.83; frame start to present mean 9.67, slowest 1% 13.12
+[engine] raw texture loads (per frame over 60): 0.351 ms, 5.00 calls, 4.60 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.45, late 2.24, post-late 0.38, particles 0.03, render 2.48, gui 0.01, end of frame 0.00, present 0.01, gpu 0.82
+[engine] frame counts (per frame over 60): vulkan thread busy 2.97: draws 1.99, texture uploads 0.35, mesh uploads 0.20, targets 0.04, present 0.17; draws 1172, pipeline binds 153, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 72.0 (328 KiB), unchanged 4.1, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 752, kept 748, image barriers 245 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 6.70, slowest 1% 11.44; frame start to present mean 9.93, slowest 1% 13.76
+[engine] raw texture loads (per frame over 60): 0.366 ms, 5.00 calls, 4.60 unchanged
+[BrutalOni.BenchMod] {"ts":"2026-12-13T04:23:14.7409712Z","runtime":"moono-coreclr","stress":false,"cycle":338,"game_time_s":203045.73,"speed_setting":3,"paused":false,"wall_s":5.000,"frames":717,"fps":143.40,"clock_delta_s":14.859,"effective_speed_x":2.972,"capped_frames":0,"sim_steps":74,"sim_steps_per_real_s":14.80,"frame_ms_avg":6.97,"frame_ms_p50":6.46,"frame_ms_p95":9.25,"frame_ms_p99":10.54,"sim_every_tick_ms_avg":0.55,"unsafe_sim_200ms_avg":1.15,"step_the_sim_ms_avg":0.83,"brains_ms_avg":0.62,"dupes":9,"idle_dupes":2,"avg_stress":0.32,"total_kcal":295295.8,"critters":212,"gas_mass_t":275.8,"liquid_mass_t":13124.5,"solid_mass_t":261825,"avg_temp_k":305.81 }
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.38, late 2.28, post-late 0.37, particles 0.03, render 2.45, gui 0.01, end of frame 0.00, present 0.01, gpu 0.83
+[engine] frame counts (per frame over 60): vulkan thread busy 2.98: draws 2.02, texture uploads 0.38, mesh uploads 0.19, targets 0.04, present 0.13; draws 1174, pipeline binds 156, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 72.6 (330 KiB), unchanged 4.3, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 756, kept 751, image barriers 246 (0.0 from UNDEFINED); presenter per picture (59): frame wait 0.00, begin 0.00, copy 0.00, show 0.29, vsync wait 0.00; interval mean 6.64, slowest 1% 10.51; frame start to present mean 9.86, slowest 1% 13.34
+[engine] raw texture loads (per frame over 60): 0.371 ms, 5.00 calls, 4.55 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.69, late 2.43, post-late 0.40, particles 0.04, render 2.57, gui 0.01, end of frame 0.00, present 0.01, gpu 0.83
+[engine] frame counts (per frame over 60): vulkan thread busy 3.11: draws 2.02, texture uploads 0.47, mesh uploads 0.21, targets 0.04, present 0.14; draws 1184, pipeline binds 164, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 76.8 (369 KiB), unchanged 3.9, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.5, found 758, kept 776, image barriers 254 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.31, vsync wait 0.00; interval mean 7.23, slowest 1% 15.23; frame start to present mean 10.59, slowest 1% 18.40
+[engine] raw texture loads (per frame over 60): 0.365 ms, 5.00 calls, 4.48 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.50, late 2.35, post-late 0.40, particles 0.04, render 2.52, gui 0.01, end of frame 0.00, present 0.01, gpu 1.97
+[engine] frame counts (per frame over 60): vulkan thread busy 3.05: draws 2.04, texture uploads 0.40, mesh uploads 0.20, targets 0.04, present 0.14; draws 1182, pipeline binds 158, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 74.5 (330 KiB), unchanged 4.0, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 756, kept 754, image barriers 250 (0.0 from UNDEFINED); presenter per picture (61): frame wait 0.00, begin 0.00, copy 0.00, show 0.30, vsync wait 0.00; interval mean 6.91, slowest 1% 10.19; frame start to present mean 10.22, slowest 1% 14.82
+[engine] raw texture loads (per frame over 60): 0.366 ms, 5.00 calls, 4.58 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.52, late 2.40, post-late 0.38, particles 0.04, render 2.58, gui 0.01, end of frame 0.00, present 0.01, gpu 0.81
+[engine] frame counts (per frame over 60): vulkan thread busy 3.06: draws 2.06, texture uploads 0.39, mesh uploads 0.20, targets 0.04, present 0.15; draws 1172, pipeline binds 154, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 74.8 (324 KiB), unchanged 4.3, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 753, kept 756, image barriers 250 (0.0 from UNDEFINED); presenter per picture (59): frame wait 0.00, begin 0.00, copy 0.00, show 0.31, vsync wait 0.00; interval mean 7.01, slowest 1% 11.81; frame start to present mean 10.29, slowest 1% 15.29
+[engine] raw texture loads (per frame over 60): 0.362 ms, 5.00 calls, 4.57 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.64, late 2.57, post-late 0.42, particles 0.04, render 2.66, gui 0.01, end of frame 0.00, present 0.01, gpu 0.65
+[engine] frame counts (per frame over 60): vulkan thread busy 3.23: draws 2.13, texture uploads 0.43, mesh uploads 0.21, targets 0.05, present 0.16; draws 1170, pipeline binds 152, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 79.8 (363 KiB), unchanged 3.1, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.1, found 754, kept 752, image barriers 260 (0.0 from UNDEFINED); presenter per picture (61): frame wait 0.00, begin 0.00, copy 0.00, show 0.33, vsync wait 0.00; interval mean 7.49, slowest 1% 17.49; frame start to present mean 11.01, slowest 1% 16.47
+[engine] raw texture loads (per frame over 60): 0.404 ms, 5.00 calls, 4.47 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.67, late 2.84, post-late 0.42, particles 0.04, render 2.61, gui 0.01, end of frame 0.00, present 0.01, gpu 0.64
+[engine] frame counts (per frame over 60): vulkan thread busy 3.19: draws 2.07, texture uploads 0.46, mesh uploads 0.24, targets 0.04, present 0.15; draws 1154, pipeline binds 145, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 81.5 (366 KiB), unchanged 3.1, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 751, kept 762, image barriers 264 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.32, vsync wait 0.00; interval mean 7.69, slowest 1% 14.26; frame start to present mean 11.16, slowest 1% 17.57
+[engine] raw texture loads (per frame over 60): 0.382 ms, 5.00 calls, 4.50 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.04, update 1.80, late 2.87, post-late 0.47, particles 0.05, render 2.86, gui 0.01, end of frame 0.00, present 0.01, gpu 0.64
+[engine] frame counts (per frame over 60): vulkan thread busy 3.46: draws 2.25, texture uploads 0.49, mesh uploads 0.23, targets 0.05, present 0.19; draws 1159, pipeline binds 152, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 80.3 (369 KiB), unchanged 3.3, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 756, kept 757, image barriers 261 (0.0 from UNDEFINED); presenter per picture (59): frame wait 0.00, begin 0.00, copy 0.00, show 0.37, vsync wait 0.00; interval mean 8.19, slowest 1% 16.00; frame start to present mean 11.98, slowest 1% 22.07
+[engine] raw texture loads (per frame over 60): 0.442 ms, 5.00 calls, 4.52 unchanged
+[engine] script time (ms/frame over 600): Game.LateUpdate 0.88, Game.Update 0.75, PropertyTextures.LateUpdate 0.62, World.LateUpdate 0.47, Global.LateUpdate 0.20, Global.Update 0.10, SelectTool.LateUpdate 0.08, SuitMarker.Update 0.05, MultiToggle.Update 0.05, SparkLayer.Update 0.05, AmbienceManager.LateUpdate 0.04, AnimEventHandlerManager.LateUpdate 0.04, KScreenManager.Update 0.04, TrackerTool.Update 0.03, KBatchedAnimTracker.LateUpdate 0.03, GameScheduler.Update 0.03, AlternateSiblingColor.Update 0.03, WorldInventory.Update 0.02, BlockTileRenderer.LateUpdate 0.02, PopFX.Update 0.02, EventSystem.Update 0.01, MixManager.Update 0.01, CellSelectionObject.Update 0.01, DissolvingAlgae.Update 0.01, LightBuffer.LateUpdate 0.01
+[engine] memory: working set 6116 MiB (peak 6337 MiB), private 6832 MiB, managed heap 1926 MiB (committed 2118 MiB), collections 75/57/43, paused 1568 ms in all
+[engine] video memory: heap 0: 3403 MiB used of 23554 MiB budget (the driver's); process 3403 MiB local (budget 23554 MiB), 118 MiB non-local; textures 5724, meshes 831; uploaded textures 5683: 3137 MiB allocated for 3043 MiB of texels; evicted 0 (0 MiB in CPU memory); texels kept for partial uploads 42 MiB; by kind: 3330 MiB (peak 3330) asked for, texture DXT5 3420: 2222 MiB, texture RGBAFloat 1896: 283 MiB, texture RGBA32 110: 247 MiB, texture DXT1 134: 123 MiB, texture Alpha8 59: 103 MiB, texture RGB24 (converted to R8G8B8A8UNorm) 31: 71 MiB, render target R8G8B8A8_UNorm 35: 69 MiB, texture array DXT1 1: 43 MiB, texture array DXT5 2: 43 MiB, staging chunks 4: 32 MiB, presenter 6: 22 MiB, stream chunks 2: 16 MiB, mesh buffers 894: 15 MiB (peak 15), render target depth 3: 11 MiB, render target R16G16B16A16_SFloat 3: 11 MiB, uniform chunks 2: 8 MiB, render target R32G32_SFloat 2: 4 MiB, texture RGFloat 1: 2 MiB, mesh spare buffers 512: 2 MiB, render target R32_SFloat 1: 1 MiB; upload staging: copies rented 0 MiB (peak 7), pooled 86 MiB (peak 86), 0 allocated (0 MiB), texel memory 364 MiB (peak 364)
+[engine] game speed (over 600 frames, 4.4 s): speed 3, 2.97 game s a real s (asked 3.00); 200 ms sim steps 0.11 a frame, sim calls 0.11 a frame; frames at the game's 200 ms a frame limit 0%; paused 0%
+[engine] sim (ms/frame over 600): SimEveryTick 0.58 (SimDLL 0.02, managed 0.56), UnsafeSim200ms 0.12 (SimDLL 0.01, managed 0.11), StepTheSim 0.09 (SimDLL 0.01, managed 0.07); SimDLL on the main thread 0.02 in 59.93 calls a frame
+[engine] game update (ms/frame, calls a frame over 600): state machines render every tick 0.71 (1.00), render 200ms 0.00 (0.04), render 1000ms 0.01 (0.01), sim every tick 0.13 (1.30), sim 33ms 0.06 (1.30), sim 200ms 0.18 (1.30), sim 1000ms 0.07 (1.30), sim 4000ms 0.02 (1.30); brains 0.65 (1.00), cell info 0.00 (0.11), nav grids 0.03 (0.11), path probes 0.02 (1.00), anim events 0.09 (1.00), jobs 0.46 (9.36) waiting for workers 0.08
+[engine] main thread waits (ms/frame over 600): device frame 0.05, queued frames 0.00 (on for 0.00%), device calls 0.00 (0.04 a frame), texel copies 0.00; device thread waiting for the presenter 0.00; GC paused 0.00 (gen0 0, gen1 0, gen2 0 in the window; longest pause 0.0 ms, most in a frame 0.0 ms), allocated 7.1 MiB/s; JIT 0.52 on all threads (584 methods); lock contentions 0.48 a frame; thread pool 7 threads (-5), 0 queued, 4.86 items a frame
+[engine] machine (over 4.4 s): process CPU 2.73 cores, main thread CPU 93% of the time; page faults 1418/s, the system's hard fault reads 863.7/s; RAM 1.4 GiB available of 15.9, committed 22.2 GiB of 28.4; power plan Wysoka wydajność, power mode balanced; CPU clock 3.50 GHz (mean of 12), rated 3.50, limit 3.50
+[engine] frame stats (ms/frame over 60): early+fixed 0.04, update 1.92, late 3.00, post-late 0.46, particles 0.05, render 3.04, gui 0.01, end of frame 0.00, present 0.02, gpu 0.64
+[engine] frame counts (per frame over 60): vulkan thread busy 3.81: draws 2.46, texture uploads 0.59, mesh uploads 0.25, targets 0.04, present 0.17; draws 1161, pipeline binds 149, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 85.0 (438 KiB), unchanged 4.2, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.6, found 760, kept 788, image barriers 271 (0.0 from UNDEFINED); presenter per picture (61): frame wait 0.00, begin 0.00, copy 0.00, show 0.35, vsync wait 0.00; interval mean 10.38, slowest 1% 127.37; frame start to present mean 12.69, slowest 1% 20.22; 5 repeats while no frame came
+[engine] raw texture loads (per frame over 60): 0.450 ms, 5.00 calls, 4.40 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.05, update 2.43, late 3.55, post-late 0.58, particles 0.06, render 3.52, gui 0.01, end of frame 0.00, present 0.09, gpu 0.64
+[engine] frame counts (per frame over 60): vulkan thread busy 4.40: draws 2.77, texture uploads 0.72, mesh uploads 0.31, targets 0.04, present 0.24; draws 1163, pipeline binds 155, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 91.9 (468 KiB), unchanged 2.9, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.4, found 756, kept 772, image barriers 284 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.37, vsync wait 0.00; interval mean 10.35, slowest 1% 25.19; frame start to present mean 15.13, slowest 1% 26.89
+[engine] raw texture loads (per frame over 60): 0.517 ms, 5.00 calls, 4.37 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.04, update 1.82, late 2.93, post-late 0.51, particles 0.04, render 2.91, gui 0.01, end of frame 0.00, present 0.01, gpu 0.64
+[engine] frame counts (per frame over 60): vulkan thread busy 3.59: draws 2.32, texture uploads 0.52, mesh uploads 0.29, targets 0.03, present 0.16; draws 1175, pipeline binds 165, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 85.2 (407 KiB), unchanged 3.6, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 752, kept 759, image barriers 271 (0.0 from UNDEFINED); presenter per picture (60): frame wait 0.00, begin 0.00, copy 0.00, show 0.33, vsync wait 0.00; interval mean 8.35, slowest 1% 11.73; frame start to present mean 12.21, slowest 1% 16.23
+[engine] raw texture loads (per frame over 60): 0.429 ms, 5.00 calls, 4.42 unchanged
+[engine] frame stats (ms/frame over 60): early+fixed 0.03, update 1.69, late 2.66, post-late 0.46, particles 0.04, render 2.74, gui 0.01, end of frame 0.00, present 0.01, gpu 1.00
+[engine] frame counts (per frame over 60): vulkan thread busy 3.31: draws 2.15, texture uploads 0.45, mesh uploads 0.27, targets 0.03, present 0.17; draws 1187, pipeline binds 173, render passes 45, passes broken by uploads 4, submits 1.0, programs built 370, pipelines made 77 (124 ms), texture uploads 81.7 (363 KiB), unchanged 4.2, staging waits 0, background read ahead 0 MiB (peak 0), descriptor sets made 0.2, found 752, kept 760, image barriers 264 (0.0 from UNDEFINED); presenter per picture (59): frame wait 0.00, begin 0.00, copy 0.00, show 0.33, vsync wait 0.00; interval mean 7.74, slowest 1% 12.03; frame start to present mean 11.33, slowest 1% 15.50
+[engine] raw texture loads (per frame over 60): 0.418 ms, 5.00 calls, 4.50 unchanged
+[BrutalOni.BenchMod] {"ts":"2026-12-13T04:23:19.7375133Z","runtime":"moono-coreclr","stress":false,"cycle":338,"game_time_s":203060.58,"speed_setting":3,"paused":false,"wall_s":4.997,"frames":616,"fps":123.29,"clock_delta_s":14.844,"effective_speed_x":2.971,"capped_frames":0,"sim_steps":74,"sim_steps_per_real_s":14.81,"frame_ms_avg":8.11,"frame_ms_p50":7.43,"frame_ms_p95":11.64,"frame_ms_p99":14.22,"sim_every_tick_ms_avg":0.68,"unsafe_sim_200ms_avg":1.19,"step_the_sim_ms_avg":0.85,"brains_ms_avg":0.73,"dupes":9,"idle_dupes":3,"avg_stress":0.33,"total_kcal":295295.8,"critters":212,"gas_mass_t":276.2,"liquid_mass_t":13123.0,"solid_mass_t":261825,"avg_temp_k":305.81 }
+[BrutalOni.BenchMod] Benchmark duration reached; quitting.
+[engine] Application.Quit(0) requested by
+UnityEngine.Application:Quit(Int32) (at /_/src/OniMoono.UnityEngine/Core/Application.cs:45)
+BrutalOni.BenchMod.BenchState:RecordSimEveryTick(Single, Int64)
+BrutalOni.BenchMod.GameSimEveryTickPatch:Postfix(Single, Int64)
+(wrapper dynamic-method) Game.SimEveryTick_Patch11(Game, Single)
+(wrapper dynamic-method) Game.Update_Patch7(Game)
+OniMoono.Engine.Lifecycle:Invoke(Action`1, MonoBehaviour) (at /_/src/OniMoono.UnityEngine/Engine/Lifecycle.cs:459)
+OniMoono.Engine.PhaseList:Run() (at /_/src/OniMoono.UnityEngine/Engine/BehaviourManager.cs:191)
+OniMoono.Engine.PlayerLoop:RunFrame(Single) (at /_/src/OniMoono.UnityEngine/Engine/PlayerLoop.cs:249)
+OniMoono.Host.Player:Run(Options, String, Action) (at /_/src/OniMoono.Host/Player.cs:107)
+OniMoono.Host.Program:Main(String[]) (at /_/src/OniMoono.Host/Program.cs:427)
+
+[engine] patched tiering: 268 patched method(s) kept off tier-up; 24 compiled before their patch keep tiering; 164 not tiered anyway
+[engine] detour room: 5,323 compile(s) given room for a 14-byte jump
+Game.OnApplicationQuit()
+[engine] Quit: the window left the screen 76 ms after the last frame
+[BrutalOni.Perf] OPT-0018 RequireInputs mirror: calls=61122, skipped=60733 (99.4%), shadowChecked=0, divergences=0
+[04:23:19.843] [2] [INFO] fix-old-colony-memory: let go of 16592 infrared visualizers and 2 effect requests of the colony torn down
+[engine] fmod-steal-fix: 0 store(s) to a freed event instance skipped
+[engine] Quit took 629 ms
+[engine] Quit memory: working set 6424 MB, private 7174 MB, managed heap 2020 MB; system memory load 15541 of 17078 MB at the last collection
+[engine] Quit steps (ms): OnApplicationQuit 70, saves 0, hiding the window 2, Vulkan thread 1, presenter 1, pipeline cache 5, unloading 546, saves after unloading 0, tweaks 1
+[engine] Quit destroyed 50,293 GameObjects and 441,157 components: OnDisable 22 ms in 267,736 calls, OnDestroy 397 ms in 283,100 calls, engine components 12 ms, releasing 30 ms; 0 garbage collections meanwhile (0 full), paused 0 ms
+[engine] Quit callbacks of 5 ms or more: FMODUnity.RuntimeManager.OnDestroy 326, KObjectManager.OnDestroy 12, Game.OnDestroy 10
+[engine] Exiting after 3247 frames with code 0

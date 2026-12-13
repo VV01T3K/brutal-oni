@@ -1,0 +1,593 @@
+warning: `#[repr(..)]` attribute is specified more than once
+  --> src\a_framework\sim_data.rs:73:8
+   |
+73 | #[repr(C)]
+   |        ^
+74 | /// ElementConsumerData — 消费者注册条目（16B，原版 SimDLL_Source.c L3592+）。
+75 | #[repr(C)]
+   |        ^
+   |
+   = note: for consistency, only specify the representation once
+   = note: `#[warn(repeated_reprs)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:264:9
+    |
+264 |         unsafe { self.frame_mutex.lock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+    |
+    = note: `#[warn(unused_unsafe)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:266:9
+    |
+266 |         unsafe { self.frame_mutex.unlock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:274:13
+    |
+274 |             unsafe {
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:761:9
+    |
+761 |         unsafe { self.frame_mutex.lock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\a_framework\sim_frame_manager.rs:771:9
+    |
+771 |         unsafe { self.frame_mutex.unlock_raw(); }
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+    --> src\a_framework\sim_frame_manager.rs:1232:13
+     |
+1232 |         let mut ac = vec![0u8; 12];
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+     |
+     = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+    --> src\a_framework\sim_frame_manager.rs:1244:13
+     |
+1244 |         let mut rc = vec![0u8; 8];
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\a_framework\sim_frame_manager.rs:1259:13
+     |
+1259 |         let mut rm = vec![0u8; 8];
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\building_temperature.rs:809:13
+    |
+809 |         let mut hot = add_msg(10, 20000.0);
+    |             ----^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\building_to_building.rs:278:17
+    |
+278 |             let mut k = dt
+    |                 ----^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: unused variable: `cell`
+   --> src\c_simulation\element_emitter.rs:423:21
+    |
+423 |                 let cell = rec.cell[0] as usize * w + rec.cell[1] as usize;
+    |                     ^^^^ help: if this is intentional, prefix it with an underscore: `_cell`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unnecessary `unsafe` block
+   --> src\c_simulation\element_emitter.rs:847:9
+    |
+847 |         unsafe {
+    |         ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\element_emitter.rs:809:13
+    |
+809 |         let mut m_sim = crate::a_framework::game_data::GameData::new(4, 4);
+    |             ----^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\element_emitter.rs:810:13
+    |
+810 |         let mut m_game = crate::a_framework::game_data::GameData::new(4, 4);
+    |             ----^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+    --> src\c_simulation\element_emitter.rs:1004:9
+     |
+1004 |         unsafe {
+     |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unused variable: `h`
+    --> src\c_simulation\radiation_emitter.rs:1008:13
+     |
+1008 |         let h = reg.register(&mut sd, &msg);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_h`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\sim_data_ops.rs:813:13
+    |
+813 |         let mut sd = make_test_sim_data();
+    |             ----^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+   --> src\c_simulation\sim_data_ops.rs:839:13
+    |
+839 |         let mut sd = make_test_sim_data();
+    |             ----^^
+    |             |
+    |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\c_simulation\sim_data_ops.rs:1221:13
+     |
+1221 |         let mut old_gd = make_test_game_data();
+     |             ----^^^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4350:13
+     |
+4350 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4355:13
+     |
+4355 |             unsafe {
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4699:9
+     |
+4699 |         unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+     |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4745:13
+     |
+4745 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+     |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+    --> src\c2_physics\liquid_flow.rs:4880:9
+     |
+4880 |         unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+     |         ^^^^^^ unnecessary `unsafe` block
+
+warning: unused variable: `gas_cells`
+    --> src\c2_physics\liquid_flow.rs:4874:17
+     |
+4874 |             let gas_cells = (0..30)
+     |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_gas_cells`
+
+warning: unused variable: `gas_cells`
+    --> src\c2_physics\liquid_flow.rs:4884:17
+     |
+4884 |             let gas_cells = (0..30)
+     |                 ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_gas_cells`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:4969:13
+     |
+4969 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5007:13
+     |
+5007 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5045:13
+     |
+5045 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5084:13
+     |
+5084 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: unused variable: `b`
+    --> src\c2_physics\liquid_flow.rs:5128:13
+     |
+5128 |         let b = crate::d1_activity::full_grid_bounds(&sd);
+     |             ^ help: if this is intentional, prefix it with an underscore: `_b`
+
+warning: variable does not need to be mutable
+    --> src\c2_physics\temperature.rs:1271:13
+     |
+1271 |         let mut mk = |state: u8, low: f32, high: f32, tc: f32, shc: f32, high_trans: u16| {
+     |             ----^^
+     |             |
+     |             help: remove this `mut`
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:624:13
+    |
+624 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:628:13
+    |
+628 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:738:13
+    |
+738 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: unnecessary `unsafe` block
+   --> src\c2_physics\gas_flow.rs:742:13
+    |
+742 |             unsafe { crate::c_simulation::sim_data_ops::copy_updated_cells_to_cells(&mut sd); }
+    |             ^^^^^^ unnecessary `unsafe` block
+
+warning: variable does not need to be mutable
+   --> src\d2_thread\mod.rs:140:17
+    |
+140 |             let mut guard = self.state.lock().unwrap();
+    |                 ----^^^^^
+    |                 |
+    |                 help: remove this `mut`
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:81:59
+   |
+81 |         hook(b"SIM_Initialize\0", sim_api::SIM_Initialize as usize),
+   |                                                           ^^^^^^^^
+   |
+   = note: `#[warn(function_casts_as_integer)]` on by default
+help: first cast to a pointer `as *const ()`
+   |
+81 |         hook(b"SIM_Initialize\0", sim_api::SIM_Initialize as *const () as usize),
+   |                                                           ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:82:55
+   |
+82 |         hook(b"SIM_Shutdown\0", sim_api::SIM_Shutdown as usize),
+   |                                                       ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+82 |         hook(b"SIM_Shutdown\0", sim_api::SIM_Shutdown as *const () as usize),
+   |                                                       ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:83:65
+   |
+83 |         hook(b"SIM_HandleMessage\0", sim_api::SIM_HandleMessage as usize),
+   |                                                                 ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+83 |         hook(b"SIM_HandleMessage\0", sim_api::SIM_HandleMessage as *const () as usize),
+   |                                                                 ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:84:67
+   |
+84 |         hook(b"SIM_HandleMessages\0", sim_api::SIM_HandleMessages as usize),
+   |                                                                   ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+84 |         hook(b"SIM_HandleMessages\0", sim_api::SIM_HandleMessages as *const () as usize),
+   |                                                                   ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:85:57
+   |
+85 |         hook(b"SIM_BeginSave\0", sim_api::SIM_BeginSave as usize),
+   |                                                         ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+85 |         hook(b"SIM_BeginSave\0", sim_api::SIM_BeginSave as *const () as usize),
+   |                                                         ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:86:53
+   |
+86 |         hook(b"SIM_EndSave\0", sim_api::SIM_EndSave as usize),
+   |                                                     ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+86 |         hook(b"SIM_EndSave\0", sim_api::SIM_EndSave as *const () as usize),
+   |                                                     ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:87:59
+   |
+87 |         hook(b"SIM_DebugCrash\0", sim_api::SIM_DebugCrash as usize),
+   |                                                           ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+87 |         hook(b"SIM_DebugCrash\0", sim_api::SIM_DebugCrash as *const () as usize),
+   |                                                           ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:88:61
+   |
+88 |         hook(b"SYSINFO_Acquire\0", sim_api::SYSINFO_Acquire as usize),
+   |                                                             ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+88 |         hook(b"SYSINFO_Acquire\0", sim_api::SYSINFO_Acquire as *const () as usize),
+   |                                                             ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:89:61
+   |
+89 |         hook(b"SYSINFO_Release\0", sim_api::SYSINFO_Release as usize),
+   |                                                             ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+89 |         hook(b"SYSINFO_Release\0", sim_api::SYSINFO_Release as *const () as usize),
+   |                                                             ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:92:71
+   |
+92 |             conduit_temperature::ConduitTemperatureManager_Initialize as usize,
+   |                                                                       ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+92 |             conduit_temperature::ConduitTemperatureManager_Initialize as *const () as usize,
+   |                                                                       ++++++++++++
+
+warning: direct cast of function item into an integer
+  --> src\a_framework\loader_hook.rs:96:69
+   |
+96 |             conduit_temperature::ConduitTemperatureManager_Shutdown as usize,
+   |                                                                     ^^^^^^^^
+   |
+help: first cast to a pointer `as *const ()`
+   |
+96 |             conduit_temperature::ConduitTemperatureManager_Shutdown as *const () as usize,
+   |                                                                     ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:100:64
+    |
+100 |             conduit_temperature::ConduitTemperatureManager_Add as usize,
+    |                                                                ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+100 |             conduit_temperature::ConduitTemperatureManager_Add as *const () as usize,
+    |                                                                ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:104:64
+    |
+104 |             conduit_temperature::ConduitTemperatureManager_Set as usize,
+    |                                                                ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+104 |             conduit_temperature::ConduitTemperatureManager_Set as *const () as usize,
+    |                                                                ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:108:67
+    |
+108 |             conduit_temperature::ConduitTemperatureManager_Remove as usize,
+    |                                                                   ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+108 |             conduit_temperature::ConduitTemperatureManager_Remove as *const () as usize,
+    |                                                                   ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:112:67
+    |
+112 |             conduit_temperature::ConduitTemperatureManager_Update as usize,
+    |                                                                   ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+112 |             conduit_temperature::ConduitTemperatureManager_Update as *const () as usize,
+    |                                                                   ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> src\a_framework\loader_hook.rs:116:66
+    |
+116 |             conduit_temperature::ConduitTemperatureManager_Clear as usize,
+    |                                                                  ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+116 |             conduit_temperature::ConduitTemperatureManager_Clear as *const () as usize,
+    |                                                                  ++++++++++++
+
+warning: comparison is useless due to type limits
+   --> src\d3_rayon\pipeline.rs:293:13
+    |
+293 |             events.substance_change_info.len() >= 0,
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(unused_comparisons)]` on by default
+
+warning: `simdll_rs` (lib test) generated 55 warnings (run `cargo fix --lib -p simdll_rs --tests` to apply 37 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running unittests src\lib.rs (target\debug\build\simdll_rs/a29cba22f560df80\out\SimDLL-a29cba22f560df80.exe)
+
+running 136 tests
+test c_simulation::building_temperature::tests::add_allocates_versioned_handles ... ok
+test c_simulation::building_temperature::tests::build_record_derives_fields_from_message ... ok
+test c_simulation::building_temperature::tests::build_record_rejects_zero_area_and_bad_temperature ... ok
+test c_simulation::building_temperature::tests::building_exchange_emits_no_longer_overheated_when_cooled ... ok
+test c_simulation::building_temperature::tests::building_exchange_emits_overheat_and_melted_events ... ok
+test c_simulation::building_temperature::tests::building_exchange_only_processes_in_region ... ok
+test c_simulation::building_temperature::tests::building_exchange_skips_vacuum_and_exchanges_with_matter_cell ... ok
+test c_simulation::building_temperature::tests::change_building_temperature_updates_record ... ok
+test c_simulation::building_temperature::tests::message_sizes_match_csharp ... ok
+test c_simulation::building_temperature::tests::modify_building_energy_applies_delta_and_clamps ... ok
+test c_simulation::building_temperature::tests::modify_building_energy_rejects_invalid_final_temperature ... ok
+test c_simulation::building_temperature::tests::modify_pushes_no_longer_overheated_at_boundary ... ok
+test c_simulation::building_temperature::tests::modify_updates_record ... ok
+test c_simulation::building_temperature::tests::remove_frees_and_reuses_with_version_bump ... ok
+test c_simulation::building_temperature::tests::write_output_freed_slot_is_minus_one ... ok
+test c_simulation::building_temperature::tests::write_output_is_indexed_by_handle ... ok
+test c_simulation::building_to_building::tests::register_and_contacts_and_unregister ... ok
+test c_simulation::building_to_building::tests::update_data_runs_building_to_building ... ok
+test c_simulation::building_to_building::tests::update_emits_no_longer_overheated_on_contact ... ok
+test c_simulation::building_to_building::tests::update_emits_overheat_on_contact ... ok
+test c_simulation::building_to_building::tests::update_exchanges_between_building_and_contact ... ok
+test c_simulation::conduit_temperature::tests::add_returns_versioned_handle ... ok
+test c_simulation::conduit_temperature::tests::clear_resets_all_state ... ok
+test c_simulation::conduit_temperature::tests::remove_invalid_handle_returns_false ... ok
+test c_simulation::conduit_temperature::tests::remove_is_delayed_two_release_calls ... ok
+test c_simulation::conduit_temperature::tests::update_crossover_uses_weighted_average ... ok
+test c_simulation::conduit_temperature::tests::update_heat_exchange_matches_original_math ... ok
+test c_simulation::conduit_temperature::tests::update_indexes_building_temps_by_building_handle_not_conduit_handle ... ok
+test c_simulation::conduit_temperature::tests::update_insulated_uses_min_conductivity ... ok
+test c_simulation::conduit_temperature::tests::update_phase_transition_detection ... ok
+test c_simulation::conduit_temperature::tests::update_skips_low_heat_capacity ... ok
+test c_simulation::conduit_temperature::tests::update_without_building_data_copies_temperatures ... ok
+test c_simulation::conduit_temperature::tests::update_writes_only_active_handles_after_release ... ok
+test c_simulation::disease_component::tests::cell_disease_modification_direct_and_mixed ... ok
+test c_simulation::disease_component::tests::consume_disease_clears_and_reports_zero ... ok
+test c_simulation::disease_component::tests::consume_disease_rounds_and_clamps ... ok
+test c_simulation::disease_component::tests::disease_consumer_messages_register_and_remove ... ok
+test c_simulation::disease_component::tests::disease_emitter_negative_count_only_same_disease ... ok
+test c_simulation::disease_component::tests::disease_emitter_region_gate_skips_outside ... ok
+test c_simulation::disease_component::tests::disease_emitter_register_modify_remove ... ok
+test c_simulation::disease_component::tests::disease_emitter_update_emits_on_interval ... ok
+test c_simulation::disease_component::tests::get_reachable_cells_depth_gate_and_bounds ... ok
+test c_simulation::disease_component::tests::get_reachable_cells_repeated_calls_are_isolated ... ok
+test c_simulation::disease_component::tests::update_data_emits_disease_via_emitter ... ok
+test c_simulation::disease_component::tests::zombie_spores_100k_burst_survives_update_data ... ok
+test c_simulation::disease_component::tests::zombie_spores_in_co2_survive_one_substep ... ok
+test c_simulation::element_chunk::tests::add_writes_initial_temperature_to_output ... ok
+test c_simulation::element_chunk::tests::duplicant_in_cool_air_produces_negative_delta ... ok
+test c_simulation::element_chunk::tests::element_chunk_output_swaps_into_game_data ... ok
+test c_simulation::element_chunk::tests::exchange_heat_energy_with_world_exchanges_cell_and_chunk ... ok
+test c_simulation::element_chunk::tests::exchange_heat_energy_with_world_gates ... ok
+test c_simulation::element_chunk::tests::exchange_heat_energy_with_world_positive_when_cell_loses_heat ... ok
+test c_simulation::element_chunk::tests::modify_energy_and_adjuster_and_move ... ok
+test c_simulation::element_chunk::tests::out_of_region_chunk_temperature_never_zeroes_across_frames ... ok
+test c_simulation::element_chunk::tests::out_of_region_chunk_temperature_survives_multi_region_pass ... ok
+test c_simulation::element_chunk::tests::out_of_region_chunk_temperature_zero_after_new_chunk_registered ... ok
+test c_simulation::element_chunk::tests::out_of_region_pass_preserves_delta_kj ... ok
+test c_simulation::element_chunk::tests::register_derives_fields_from_message ... ok
+test c_simulation::element_chunk::tests::update_data_list_only_fills_output_per_handle_index ... ok
+test c_simulation::element_chunk::tests::update_emits_melted_event_on_phase_cross ... ok
+test c_simulation::element_chunk::tests::update_exchanges_with_solid_cell_below ... ok
+test c_simulation::element_chunk::tests::update_preserves_released_slot_temperature ... ok
+test c_simulation::element_chunk::tests::update_reports_temperature_even_with_zero_heat_capacity ... ok
+test c_simulation::element_chunk::tests::update_uses_adjuster_when_present ... ok
+test c_simulation::element_emitter::tests::add_returns_versioned_handle_and_modify_writes_fields ... ok
+test c_simulation::element_emitter::tests::add_sizes_output_vector_immediately ... ok
+test c_simulation::element_emitter::tests::modify_resets_offset_idx ... ok
+test c_simulation::element_emitter::tests::modify_with_zero_mass_sets_blocked_state_ff ... ok
+test c_simulation::element_emitter::tests::register_reaches_gdu_emitted_mass_entries ... ok
+test c_simulation::element_emitter::tests::remove_frees_and_versions_bump ... ok
+test c_simulation::element_emitter::tests::solid_emit_pushes_spawn_ore_not_mass_consumed ... ok
+test c_simulation::element_emitter::tests::solid_emit_reaches_gdu_spawn_ore_info ... ok
+test c_simulation::element_emitter::tests::try_emit_negative_temp_falls_back_to_default ... ok
+test c_simulation::element_emitter::tests::update_emits_after_interval_and_accumulates_output ... ok
+test c_simulation::element_emitter::tests::update_emits_into_correct_nonsymmetric_cell ... ok
+test c_simulation::element_emitter::tests::update_fires_blocked_callback_when_no_room ... ok
+test c_simulation::element_emitter::tests::update_multi_region_preserves_earlier_region_emissions ... ok
+test c_simulation::frame_processor::callback_guard_tests::callback_ok_only_rejects_minus_one ... ok
+test c_simulation::frame_processor::tests::cell_energy_modification_heats_cell_and_caps ... ok
+test c_simulation::frame_processor::tests::cell_energy_modification_negative_kj_cools_cell ... ok
+test c_simulation::frame_processor::tests::cell_energy_modification_skips_vacuum_and_tiny_mass ... ok
+test c_simulation::frame_processor::tests::cell_radiation_clamped_callback_reports_original_value ... ok
+test c_simulation::frame_processor::tests::cell_radiation_modification_applies_delta_and_callback ... ok
+test c_simulation::frame_processor::tests::element_consumer_consumes_and_reports_mass ... ok
+test c_simulation::frame_processor::tests::find_reachable_state_rotates_by_offset ... ok
+test c_simulation::frame_processor::tests::find_reachable_state_solid_blocks_bfs_extension ... ok
+test c_simulation::frame_processor::tests::insulation_value_scale_is_255 ... ok
+test c_simulation::frame_processor::tests::mass_emission_adds_mass_and_callback ... ok
+test c_simulation::frame_processor::tests::mass_emission_failure_pushes_failure_callback_without_adding ... ok
+test c_simulation::frame_processor::tests::process_building_to_building_messages_registers_contacts_and_callbacks ... ok
+test c_simulation::frame_processor::tests::process_cell_modifications_add_liquid_to_vacuum ... ok
+test c_simulation::frame_processor::tests::process_cell_modifications_replace_and_displace_squeezes_liquid ... ok
+test c_simulation::frame_processor::tests::process_cell_modifications_replace_solid_spawns_cell ... ok
+test c_simulation::frame_processor::tests::process_cell_modifications_replace_vacuum_destroys_cell ... ok
+test c_simulation::frame_processor::tests::process_cell_properties_sets_and_clears ... ok
+test c_simulation::frame_processor::tests::process_dig_points_clears_solid_cell ... ok
+test c_simulation::frame_processor::tests::process_dig_points_keeps_full_handle_with_high_version ... ok
+test c_simulation::frame_processor::tests::process_dig_points_skips_non_solid ... ok
+test c_simulation::frame_processor::tests::process_dig_points_with_callback_pushes_callback_info ... ok
+test c_simulation::frame_processor::tests::process_element_chunk_add_message_registers_chunk ... ok
+test c_simulation::frame_processor::tests::process_element_chunk_processes_modify_backwall_data ... ok
+test c_simulation::frame_processor::tests::process_frame_copies_debug_properties_to_sim_data ... ok
+test c_simulation::frame_processor::tests::process_mass_consumption_flood_radius_removes_connected ... ok
+test c_simulation::frame_processor::tests::process_mass_consumption_rectangular_removes_region ... ok
+test c_simulation::frame_processor::tests::radiation_params_applies_mapping_and_skips_unknown ... ok
+test c_simulation::radiation_emitter::tests::emitter_constant_ticks_ellipse ... ok
+test c_simulation::radiation_emitter::tests::emitter_constant_ticks_paced_by_step_timer ... ok
+test c_simulation::radiation_emitter::tests::emitter_frame_messages_register_global ... ok
+test c_simulation::radiation_emitter::tests::emitter_gated_by_enabled_flag ... ok
+test c_simulation::radiation_emitter::tests::emitter_message_sizes ... ok
+test c_simulation::radiation_emitter::tests::emitter_pulsing_averaged_center_step ... ok
+test c_simulation::radiation_emitter::tests::emitter_pulsing_expands_ring ... ok
+test c_simulation::radiation_emitter::tests::emitter_pulsing_multistep_wraps_step ... ok
+test c_simulation::radiation_emitter::tests::emitter_pulsing_ring_outline_not_filled ... ok
+test c_simulation::radiation_emitter::tests::emitter_register_modify_remove_and_handle_versions ... ok
+test c_simulation::radiation_emitter::tests::next_random_returns_raw_rand_value ... ok
+test c_simulation::radiation_emitter::tests::radiation_absorption_line_dda_visits_original_cells ... ok
+test c_simulation::radiation_emitter::tests::tick_constant_low_falloff_jitter_matches_original ... ok
+test c_simulation::sim_data_ops::tests::clear_backwall_zeros_three_fields ... ok
+test c_simulation::sim_data_ops::tests::clear_cell_with_null_ptr_does_not_panic ... ok
+test c_simulation::sim_data_ops::tests::clear_cell_zeros_seven_fields ... ok
+test c_simulation::sim_data_ops::tests::clear_flow_regions_falls_back_to_full_clear_without_regions ... ok
+test c_simulation::sim_data_ops::tests::clear_flow_regions_only_touches_active_region ... ok
+test c_simulation::sim_data_ops::tests::clear_flow_zeroes_entire_array ... ok
+test c_simulation::sim_data_ops::tests::copy_region_copies_rectangle_with_halo ... ok
+test c_simulation::sim_data_ops::tests::copy_region_empty_bounds_is_noop ... ok
+test c_simulation::sim_data_ops::tests::copy_sim_data_to_game_clears_event_source ... ok
+test c_simulation::sim_data_ops::tests::copy_sim_data_to_game_copies_accumulated_flow_stripped ... ok
+test c_simulation::sim_data_ops::tests::copy_sim_data_to_game_copies_flow_stripped ... ok
+test c_simulation::sim_data_ops::tests::copy_sim_data_to_game_keeps_emitted_mass_vector_length ... ok
+test c_simulation::sim_data_ops::tests::copy_sim_data_to_game_resets_accumulated_flow_after_15_calls ... ok
+test c_simulation::sim_data_ops::tests::copy_sim_data_to_game_strips_border_correctly ... ok
+test c_simulation::sim_data_ops::tests::copy_sim_data_to_game_swaps_events_and_updates_frame_count ... ok
+test c_simulation::sim_data_ops::tests::copy_updated_cells_to_cells_copies_all_fields ... ok
+test c_simulation::sim_data_ops::tests::new_for_allocate_allocates_sim_events ... ok
+test c_simulation::sim_data_ops::tests::post_process_derives_solid_events_for_dug_cell ... ok
+
+test result: ok. 136 passed; 0 failed; 0 ignored; 0 measured; 461 filtered out; finished in 0.02s
+
