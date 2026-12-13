@@ -64,8 +64,9 @@ its 3× cap, so this save measures turbo headroom and per-frame cost rather than
 
 Notes:
 - Not directly comparable with the Linux `lumas-shadow-cycle-341.sav` numbers in `docs/optimization-ledger.md`
-  (e.g. 75 FPS @ 6×): those ran on an i5-13500H with Intel Iris Xe graphics, with an earlier Moono and ONI build,
-  so they were GPU-bound at a much lower frame rate.
+  (e.g. 75 FPS @ 6×, 83.6 FPS @ 3×): those ran on the same ONI `U60-766861` build (with Moono `origin/master`
+  `751dc92d`), on an Intel i5-13500H with Intel Iris Xe integrated graphics, so they were GPU-bound at a much lower
+  frame rate than the RTX 3090 here.
 - FPS varies a lot run-to-run (±18–22 at 3×) with a desktop in use; the sim timings are much tighter.
 - `SimEveryTick` and `BrainScheduler` are per *frame*, so they scale with turbo speed (more sim per frame);
   `StepTheSim` is per 200 ms sim step and stays flat (~0.84 ms) from 3× to 10× — the native SimDLL has headroom.
