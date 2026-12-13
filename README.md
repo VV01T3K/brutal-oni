@@ -87,6 +87,7 @@ scripts/bench-moono.sh saves/benchmark/ice-city.sav \
 ## Verified Benchmark Results
 
 **Windows (Ryzen 5 5600 + RTX 3090, ONI `U60-766861`, Moono `v2026.12.10.01`, 2026-12-13):** `Lumas Shadow` cycle 338 — vanilla 3× `2.96× / 144 FPS`; brutal-oni 3× `2.97× / 162 FPS` (`StepTheSim -18%`); 6× `5.97× / 135 FPS`; 10× `9.87× / 106 FPS`; OPT-0018 shadow `0` divergences; 369/369 unit tests. Windows PGO gave no gain. Full data: [benchmarks/results/2026-12-13-windows-r5-5600-rtx3090](benchmarks/results/2026-12-13-windows-r5-5600-rtx3090/README.md).
+Megabase `ice-city.sav` (cycle 1126, 21 dupes) — vanilla 3× `2.98× / 86 FPS`; brutal-oni 3× `2.98× / 103 FPS`; 6× `5.99× / 79 FPS` (locked); 10× `9.93× / ~45 FPS` (close, not locked); OPT-0018 shadow `66,740` checks / `0` divergences; heavy-colony PGO also no gain. Full data: [benchmarks/results/2026-12-13-windows-r5-5600-rtx3090-ice-city](benchmarks/results/2026-12-13-windows-r5-5600-rtx3090-ice-city/README.md).
 
 Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel Iris Xe (Mesa 26.2.5 / Vulkan 1.4.354)**, ONI `U60-764025`, Moono `v2026.11.22.01`.
 

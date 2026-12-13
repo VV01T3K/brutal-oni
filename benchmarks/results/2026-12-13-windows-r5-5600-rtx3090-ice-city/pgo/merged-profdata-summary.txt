@@ -1,0 +1,6 @@
+Instrumentation level: IR  entry_first = 0  instrument_loop_entries = 0
+Total functions: 3851
+Maximum function count: 1405494026
+Maximum internal block count: 3828829334
+Total number of blocks: 49223
+Total count: 247387459682
