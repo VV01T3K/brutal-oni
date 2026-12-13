@@ -13,6 +13,8 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `src/BrutalOni.BenchMod/` — Runtime-agnostic Harmony mod (works on both Moono and vanilla ONI) logging JSONL windows with `effective_speed_x` (from `GameClock`), rendered FPS, frame-time percentiles (`p50`/`p95`/`p99`), `SimEveryTick`, `UnsafeSim200ms`, `StepTheSim`, and `BrainScheduler` times. Includes optional `--live-stress` camera panning/zooming + overlay cycling.
 - `src/BrutalOni.TurboSpeed/` — Optional 4×–10× speed mod with multi-substep `SimEveryTick` (keeps each step `≤ 0.20s` so `SimDLL`, `GameClock`, and `Time.deltaTime` stay in lockstep) and proportional Duplicant/Critter `BrainScheduler` quota scaling. In-game hotkeys: `Alt+3/4/5/6/8/0` (3×, 4×, 5×, 6×, 8×, 10×).
 - `scripts/bench-moono.sh` — Automated offline benchmark runner.
+- `scripts/play-moono.sh` — Live play launcher (auto-uses local `oni-moono` + PGO v6 `libSimDLL.so` + `MOONO_SMOOTH_CAMERA=native|presenter|off|full`, defaulting to `native` with `ONI_SMOOTH_CAMERA_NO_SKY=1` for zero-lag hover cards without double-world sky renders).
+- `patches/simdll-rust-rc44-opt0006-0035.patch` & `patches/moono-smooth-camera-no-sky.patch` — Cumulative `SimDLL_Rust RC-4.4` optimization patch and optional Moono smooth-camera no-sky patch.
 - `docs/research/` — Archived Phase 0 feasibility research and engine-replacement notes.
 - `docs/my-mods.md` / `docs/my-mods.json` / `docs/my-mods-u60-audit.md` — Exported list of subscribed Workshop mods and U60 + Moono compatibility audit.
 - `vendor/`, `saves/`, `backups/`, `benchmarks/raw/` — Gitignored local dependencies, read-only benchmark saves, profile backups, and raw logs.
