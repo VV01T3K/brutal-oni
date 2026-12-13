@@ -331,7 +331,7 @@ namespace BrutalOni.BenchMod
 
             string line = string.Format(
                 CultureInfo.InvariantCulture,
-                "{{\"ts\":\"{0}\",\"runtime\":\"{1}\",\"stress\":{2},\"cycle\":{3},\"game_time_s\":{4:F2},\"speed_setting\":{5},\"paused\":{6},\"wall_s\":{7:F3},\"frames\":{8},\"fps\":{9:F2},\"clock_delta_s\":{10:F3},\"effective_speed_x\":{11:F3},\"capped_frames\":{12},\"sim_steps\":{13},\"sim_steps_per_real_s\":{14:F2},\"frame_ms_avg\":{15:F2},\"frame_ms_p50\":{16:F2},\"frame_ms_p95\":{17:F2},\"frame_ms_p99\":{18:F2},\"sim_every_tick_ms_avg\":{19:F2},\"unsafe_sim_200ms_avg\":{20:F2},\"step_the_sim_ms_avg\":{21:F2},\"brains_ms_avg\":{22:F2},\"dupes\":{23},\"idle_dupes\":{24},\"avg_stress\":{25:F2},\"total_kcal\":{26:F1},\"critters\":{27},\"gas_mass_t\":{28:F1},\"liquid_mass_t\":{29:F1},\"solid_mass_t\":{30:F0},\"avg_temp_k\":{31:F2}}}",
+                "{{\"ts\":\"{0}\",\"runtime\":\"{1}\",\"stress\":{2},\"cycle\":{3},\"game_time_s\":{4:F2},\"speed_setting\":{5},\"paused\":{6},\"wall_s\":{7:F3},\"frames\":{8},\"fps\":{9:F2},\"clock_delta_s\":{10:F3},\"effective_speed_x\":{11:F3},\"capped_frames\":{12},\"sim_steps\":{13},\"sim_steps_per_real_s\":{14:F2},\"frame_ms_avg\":{15:F2},\"frame_ms_p50\":{16:F2},\"frame_ms_p95\":{17:F2},\"frame_ms_p99\":{18:F2},\"sim_every_tick_ms_avg\":{19:F2},\"unsafe_sim_200ms_avg\":{20:F2},\"step_the_sim_ms_avg\":{21:F2},\"brains_ms_avg\":{22:F2},\"dupes\":{23},\"idle_dupes\":{24},\"avg_stress\":{25:F2},\"total_kcal\":{26:F1},\"critters\":{27},\"gas_mass_t\":{28:F1},\"liquid_mass_t\":{29:F1},\"solid_mass_t\":{30:F0},\"avg_temp_k\":{31:F2} }}",
                 System.DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
                 RuntimeName,
                 LiveStress ? "true" : "false",
@@ -409,6 +409,24 @@ namespace BrutalOni.BenchMod
         private static void Postfix()
         {
             BenchState.ResetAll();
+            if (BenchState.AutoQuit)
+            {
+                try
+                {
+                    Application.runInBackground = true;
+                    QualitySettings.vSyncCount = 0;
+                    Application.targetFrameRate = -1;
+                    if (Klei.GenericGameSettings.instance != null)
+                    {
+                        var prop = AccessTools.Property(typeof(Klei.GenericGameSettings), "sleepWhenOutOfFocus");
+                        prop?.SetValue(Klei.GenericGameSettings.instance, false, null);
+                    }
+                    var fFocus = AccessTools.Field(typeof(App), "hasFocus");
+                    if (fFocus != null && App.instance != null)
+                        fFocus.SetValue(App.instance, true);
+                }
+                catch { }
+            }
             if (BenchState.HotspotsEnabled)
             {
                 try

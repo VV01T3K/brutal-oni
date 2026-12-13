@@ -131,6 +131,9 @@ cat > "$WRAPPER" <<EOF
 #!/usr/bin/env bash
 unset SteamAppId SteamGameId STEAM_COMPAT_DATA_PATH SteamOverlayGameId
 env \
+  vblank_mode=0 \
+  __GL_SYNC_TO_VBLANK=0 \
+  MESA_VK_WSI_PRESENT_MODE=immediate \
   HOME="$HOME_DIR" \
   XDG_CONFIG_HOME="$HOME_DIR/.config" \
   XDG_DATA_HOME="$HOME_DIR/.local/share" \
