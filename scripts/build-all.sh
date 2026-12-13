@@ -9,7 +9,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SIMDLL_DIR="$ROOT/vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS"
-PGO_PROF="${PGO_PROFDATA:-$ROOT/benchmarks/raw/simdll-pgo-v5/merged.profdata}"
+PGO_PROF="${PGO_PROFDATA:-$ROOT/benchmarks/raw/simdll-pgo-v6/merged.profdata}"
+if [ ! -f "$PGO_PROF" ] && [ -f "$ROOT/benchmarks/raw/simdll-pgo-v5/merged.profdata" ]; then
+  PGO_PROF="$ROOT/benchmarks/raw/simdll-pgo-v5/merged.profdata"
+fi
 if [ ! -f "$PGO_PROF" ] && [ -f "$ROOT/benchmarks/raw/simdll-pgo-v4/merged.profdata" ]; then
   PGO_PROF="$ROOT/benchmarks/raw/simdll-pgo-v4/merged.profdata"
 fi

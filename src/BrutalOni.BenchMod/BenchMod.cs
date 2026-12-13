@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using HarmonyLib;
@@ -18,6 +19,8 @@ namespace BrutalOni.BenchMod
             // base.OnLoad(harmony) already calls harmony.PatchAll(assembly) in ONI's UserMod2.
             BenchState.Init();
             base.OnLoad(harmony);
+            if (BenchState.HotspotsEnabled)
+                LateUpdateHotspotPatch.Install(harmony);
             UnityEngine.Debug.Log($"[BrutalOni.BenchMod] Loaded on {BenchState.RuntimeName}; output -> {BenchState.OutputPath}");
         }
     }
@@ -572,6 +575,7 @@ namespace BrutalOni.BenchMod
         private static readonly Dictionary<string, Acc> _buckets = new Dictionary<string, Acc>(256);
         private static readonly Dictionary<string, Acc> _jobs = new Dictionary<string, Acc>(64);
         private static readonly Dictionary<string, Acc> _brainParts = new Dictionary<string, Acc>(64);
+        private static readonly Dictionary<string, Acc> _lateUpdates = new Dictionary<string, Acc>(128);
         private static long _totalFrames;
         private static int _lastFc = -1;
 
@@ -606,6 +610,15 @@ namespace BrutalOni.BenchMod
             a.Calls++;
             a.Items++;
             _brainParts[key] = a;
+        }
+
+        internal static void AddLateUpdate(string key, long ticks)
+        {
+            _lateUpdates.TryGetValue(key, out var a);
+            a.Ticks += ticks;
+            a.Calls++;
+            a.Items++;
+            _lateUpdates[key] = a;
         }
 
         internal static void Dump(string outPath)
@@ -646,6 +659,21 @@ namespace BrutalOni.BenchMod
                 for (int i = 0; i < Math.Min(20, sList.Count); i++)
                 {
                     var kv = sList[i];
+                    double msPerFrame = (kv.Value.Ticks * ticksToMs) / frames;
+                    double usPerCall = kv.Value.Calls > 0 ? (kv.Value.Ticks * ticksToMs * 1000.0) / kv.Value.Calls : 0;
+                    sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
+                        "  {0,2}. {1,6:F2} ms/frame | {2,8} calls | {3,7:F1} us/call | {4}",
+                        i + 1, msPerFrame, kv.Value.Calls, usPerCall, kv.Key));
+                }
+            }
+            if (_lateUpdates.Count > 0)
+            {
+                sb.AppendLine("--- TOP 25 LATEUPDATE & RENDER-EVERY-TICK METHODS (ms/frame) ---");
+                var lList = new List<KeyValuePair<string, Acc>>(_lateUpdates);
+                lList.Sort((x, y) => y.Value.Ticks.CompareTo(x.Value.Ticks));
+                for (int i = 0; i < Math.Min(25, lList.Count); i++)
+                {
+                    var kv = lList[i];
                     double msPerFrame = (kv.Value.Ticks * ticksToMs) / frames;
                     double usPerCall = kv.Value.Calls > 0 ? (kv.Value.Ticks * ticksToMs * 1000.0) / kv.Value.Calls : 0;
                     sb.AppendLine(string.Format(CultureInfo.InvariantCulture,
@@ -762,6 +790,72 @@ namespace BrutalOni.BenchMod
                 ? "Chore:FindNextChore(Dupe)"
                 : "Chore:FindNextChore(Critter)";
             HotspotTracker.AddBrainPart(tag, Stopwatch.GetTimestamp() - __state);
+        }
+    }
+
+    internal static class LateUpdateHotspotPatch
+    {
+        private static readonly HarmonyMethod PrefixMethod =
+            new HarmonyMethod(typeof(LateUpdateHotspotPatch), nameof(Prefix));
+        private static readonly HarmonyMethod PostfixMethod =
+            new HarmonyMethod(typeof(LateUpdateHotspotPatch), nameof(Postfix));
+
+        internal static void Install(Harmony harmony)
+        {
+            var assemblies = new[] { typeof(Game).Assembly, typeof(KMonoBehaviour).Assembly };
+            var patched = new HashSet<MethodBase>();
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+            foreach (var asm in assemblies)
+            {
+                Type[] types;
+                try { types = asm.GetTypes(); }
+                catch (ReflectionTypeLoadException ex) { types = ex.Types; }
+                if (types == null) continue;
+                foreach (var t in types)
+                {
+                    if (t == null || t.IsGenericTypeDefinition || !typeof(MonoBehaviour).IsAssignableFrom(t))
+                        continue;
+                    var m = t.GetMethod("LateUpdate", flags, null, Type.EmptyTypes, null);
+                    if (m == null || m.IsAbstract || m.ContainsGenericParameters || !patched.Add(m))
+                        continue;
+                    try { harmony.Patch(m, prefix: PrefixMethod, postfix: PostfixMethod); } catch { }
+                }
+            }
+            // Also time key sub-calls inside Game.LateUpdate / Global.LateUpdate
+            var extraTargets = new (Type, string)[]
+            {
+                (typeof(KAnimBatchManager), "UpdateDirty"),
+                (typeof(KAnimBatchManager), "Render"),
+                (typeof(KAnimBatchManager), "CompleteActive"),
+                (typeof(ConduitFlowVisualizer), "Render"),
+                (typeof(PropertyTextures), "Update"),
+                (typeof(StatusItemRenderer), "RenderEveryTick"),
+                (typeof(SimAndRenderScheduler), "RenderEveryTick"),
+            };
+            foreach (var (t, name) in extraTargets)
+            {
+                try
+                {
+                    foreach (var m in t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    {
+                        if (m.Name != name || m.IsAbstract || m.ContainsGenericParameters || !patched.Add(m)) continue;
+                        harmony.Patch(m, prefix: PrefixMethod, postfix: PostfixMethod);
+                    }
+                }
+                catch { }
+            }
+            UnityEngine.Debug.Log($"[BrutalOni.BenchMod] LateUpdate profiler patched {patched.Count} methods");
+        }
+
+        private static void Prefix(out long __state) => __state = Stopwatch.GetTimestamp();
+
+        private static void Postfix(MethodBase __originalMethod, long __state)
+        {
+            if (SpeedControlScreen.Instance != null && SpeedControlScreen.Instance.IsPaused)
+                return;
+            HotspotTracker.NoteFrame();
+            string key = (__originalMethod.DeclaringType?.Name ?? "?") + "." + __originalMethod.Name;
+            HotspotTracker.AddLateUpdate(key, Stopwatch.GetTimestamp() - __state);
         }
     }
 }

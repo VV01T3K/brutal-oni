@@ -10,7 +10,7 @@ ONI_GAME_DIR="${ONI_GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/OxygenNo
 MOONO_VER="2026.12.10.01"
 SIMDLL_REPO="https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 SIMDLL_COMMIT="1f222992bde3f85dc6980d55c0a0acfd67909b83"
-PATCH_FILE="$ROOT/patches/simdll-rust-rc44-opt0006-0030.patch"
+PATCH_FILE="$ROOT/patches/simdll-rust-rc44-opt0006-0035.patch"
 INSTALL_MODS=0
 
 while [ $# -gt 0 ]; do

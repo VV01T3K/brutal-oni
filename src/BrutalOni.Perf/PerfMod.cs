@@ -91,6 +91,8 @@ namespace BrutalOni.Perf
         private static int _lastDecisionFrame = -1;
         private static bool _skipThisFrame;
 
+        internal static bool SkipThisFrame => _skipThisFrame && _lastDecisionFrame == Time.frameCount;
+
         internal static void Install(Harmony harmony)
         {
             var method = AccessTools.Method(typeof(PropertyTextures), "UpdateProperty");
@@ -117,6 +119,31 @@ namespace BrutalOni.Perf
             }
 
             return !_skipThisFrame;
+        }
+    }
+
+    // OPT-0034: Pair TextureLerper.Update() with OPT-0011 PropertyTexturesThrottlePatch.
+    // On odd steady frames at >3x when UpdateProperty was already skipped (camera rect & overlay
+    // unchanged), return the existing GPU RenderTexture directly instead of running ~12 redundant
+    // fullscreen GPU blit passes (saves ~0.4-0.5 ms CPU + ~12 Vulkan render passes on odd frames).
+    [HarmonyPatch(typeof(TextureLerper), "Update")]
+    internal static class TextureLerperThrottlePatch
+    {
+        private static readonly AccessTools.FieldRef<TextureLerper, RenderTexture> FDest =
+            AccessTools.FieldRefAccess<TextureLerper, RenderTexture>("dest");
+
+        private static bool Prefix(TextureLerper __instance, ref Texture __result)
+        {
+            if (PropertyTexturesThrottlePatch.SkipThisFrame && !GameUtil.IsCapturingTimeLapse())
+            {
+                var d = FDest(__instance);
+                if (d != null)
+                {
+                    __result = d;
+                    return false;
+                }
+            }
+            return true;
         }
     }
 

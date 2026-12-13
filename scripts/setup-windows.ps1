@@ -16,7 +16,7 @@ $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $MoonoVer = "2026.12.10.01"
 $SimDllRepo = "https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 $SimDllCommit = "1f222992bde3f85dc6980d55c0a0acfd67909b83"
-$PatchFile = Join-Path $Root "patches\simdll-rust-rc44-opt0006-0030.patch"
+$PatchFile = Join-Path $Root "patches\simdll-rust-rc44-opt0006-0035.patch"
 
 $ManagedDir = Join-Path $OniGameDir "OxygenNotIncluded_Data\Managed"
 if (-not (Test-Path (Join-Path $ManagedDir "Assembly-CSharp.dll"))) {

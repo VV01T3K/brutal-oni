@@ -28,7 +28,7 @@ cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
 ```
-*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0030.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, and prints the Steam Launch Options.)*
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, and prints the Steam Launch Options.)*
 
 ### Windows (PowerShell)
 ```powershell
@@ -37,7 +37,7 @@ cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
 ```
-*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0030.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options.)*
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options.)*
 
 ---
 
@@ -85,6 +85,8 @@ Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel 
 | **Full stack `OPT-0001..0016` @ 10× (1280×720 phys)** | **10.000×** | **10.025×** | **45.28 FPS (29.9 ms)** | **7.84 ms** | **3.29 ms** |
 | **Full stack `OPT-0001..0031` @ 6× (1280×720 phys, PGO v5, Moono `751dc92d`)** | **6.002×** | **6.008×** | **69.55 FPS (19.5 ms)** | **3.09 ms** | **1.51 ms** |
 | **Full stack `OPT-0001..0031` @ 10× (1280×720 phys, PGO v5, Moono `751dc92d`)** | **10.007×** | **10.027×** | **51.37 FPS (25.7 ms)** | **6.41 ms** | **2.40 ms** |
+| **Full stack `OPT-0001..0035` @ 6× (1280×720 phys, PGO v6, Moono `751dc92d`)** | **6.000×** | **6.004×** | **75.03 FPS (17.9 ms)** | **2.63 ms** | **1.46 ms** |
+| **Full stack `OPT-0001..0035` @ 10× (1280×720 phys, PGO v6, Moono `751dc92d`)** | **10.000×** | **10.024×** | **55.59 FPS (23.1 ms)** | **5.13 ms** | **1.84 ms** |
 
 *(1-cycle soak Cycle 340→341 at 10×: 9/9 dupes alive, 0.0% stress, 0–5 idle, ~282k kcal stable, 205→209 critters.)*
 
@@ -93,6 +95,7 @@ Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel 
 | --- | --- | --- | --- | --- | --- |
 | **Full stack `OPT-0001..0016` @ 6× (1280×720 phys)** | **6.001×** | **6.009×** | **64.24 FPS (20.5 ms)** | **4.19 ms** | **2.62 ms** |
 | **Full stack `OPT-0001..0031` @ 6× (1280×720 phys, PGO v5, Moono `751dc92d`)** | **6.004×** | **6.010×** | **72.62 FPS (18.1 ms)** | **4.09 ms** | **2.91 ms** |
+| **Full stack `OPT-0001..0035` @ 6× (1280×720 phys, PGO v6, Moono `751dc92d`)** | **5.999×** | **6.003×** | **77.02 FPS (16.9 ms)** | **3.47 ms** | **2.54 ms** |
 
 ### `ice-city.sav` (Cycle 1126, 14 MB, 9-planetoid megabase)
 | Configuration | Effective Speed | Peak | FPS (p95) | `SimEveryTick` | `StepTheSim` (native) |
@@ -112,5 +115,7 @@ Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel 
 | **Full stack `OPT-0001..0028` @ 10× ceiling (1280×720 phys, PGO v4)** | **9.565×** | **9.614×** | **16.39 FPS (70.1 ms)** | **43.51 ms** | **8.49 ms** |
 | **Full stack `OPT-0001..0031` @ 6× steady (1280×720 phys, PGO v5, Moono `751dc92d`)** | **6.002×** | **6.014×** | **41.47 FPS (32.0 ms)** | **9.05 ms** | **4.36 ms** |
 | **Full stack `OPT-0001..0031` @ 10× ceiling (1280×720 phys, PGO v5, Moono `751dc92d`)** | **9.578×** | **9.738×** | **16.32 FPS (69.2 ms)** | **44.38 ms** | **8.70 ms** |
+| **Full stack `OPT-0001..0035` @ 6× steady (1280×720 phys, PGO v6, Moono `751dc92d`)** | **6.001×** | **6.012×** | **45.53 FPS (28.7 ms)** | **7.44 ms** | **3.72 ms** *(6.73× faster)* |
+| **Full stack `OPT-0001..0035` @ 10× ceiling (1280×720 phys, PGO v6, Moono `751dc92d`)** | **9.946×** | **9.998×** | **20.00 FPS (61.4 ms)** | **34.16 ms** | **7.45 ms** |
 
 *(With `OPT-0024`–`OPT-0028`, `Sensor:PickupableSensor` drops **-58.1%** (`3.27 → 1.37 ms/frame`), `BrainScheduler` drops **-47.6%** (`4.50 → 2.31 ms/frame` — faster at 6× than stock Moono at 3× `2.81 ms`), `radiation` drops **-21.4%** (`2.38 → 1.87 ms`), and `OPT-0026` Red-Black 4-stripe `rayon::join` + PGO v4 cuts native `update_data` wall-clock to **`13.35 ms/step`** (`max 18.26 ms`) and pushes the 10× ceiling to **`9.565×` avg / `9.614×` peak**. Back-to-back matched-game-time soak on `ice-city.sav`: **6.003× @ 38.59 FPS (`p95 34.27 ms`)** vs stock Moono **3.000× @ 36.83 FPS (`p95 37.09 ms`)** with 0.00%–0.017% delta across dupes, stress, kcal, gas/liquid/solid mass, and temperature.)*
