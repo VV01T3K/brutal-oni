@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.10.01 + SimDLL_Rust RC-4.4 + OPT-0001..0028).
-  Prerequisites: Git, .NET 10 SDK (dotnet), Rust stable (cargo + MSVC build tools).
+  Prerequisites: Git, .NET 10 SDK (dotnet), Rust stable (cargo + MSVC build tools), Python 3 (benchmark Steam stub).
 .EXAMPLE
   .\scripts\setup-windows.ps1
   .\scripts\setup-windows.ps1 -InstallMods -OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"
@@ -23,7 +23,7 @@ if (-not (Test-Path (Join-Path $ManagedDir "Assembly-CSharp.dll"))) {
     throw "ONI not found at '$OniGameDir'. Pass -OniGameDir 'D:\Path\To\OxygenNotIncluded'."
 }
 
-Write-Host "=== [1/4] Downloading & SHA-256 verifying ONI Moono v$MoonoVer (Windows) ==="
+Write-Host "=== [1/5] Downloading & SHA-256 verifying ONI Moono v$MoonoVer (Windows) ==="
 $RelDir = Join-Path $Root "vendor\moono-release"
 $MoonoDir = Join-Path $RelDir "oni-moono"
 $MoonoExe = Join-Path $MoonoDir "player\OniMoono.exe"
@@ -54,7 +54,41 @@ if (-not (Test-Path $MoonoExe)) {
     Write-Host "  -> Already installed: $MoonoExe"
 }
 
-Write-Host "=== [2/4] Cloning ONI-SimDLL_Rust (RC-4.4) & applying brutal-oni patch ==="
+Write-Host "=== [2/5] Generating Moono's offline steam_api64.dll stub (for scripts\bench-windows.ps1) ==="
+# Test double from Moono's own source at the release tag (tools/SteamStub/gen.py writes the PE32+ DLL
+# directly; needs Python 3). Benchmarks load it via --native-override steam_api64=... so they never
+# reach Steam (no IPC, achievements, or Cloud/Workshop sync). Live play does not use it.
+$MoonoSrc = Join-Path $Root "vendor\oni-moono-src"
+$StubDll = Join-Path $MoonoSrc "out\steamstub-dlc\steam_api64.dll"
+if (-not (Test-Path $StubDll)) {
+    $Python = (Get-Command python -ErrorAction SilentlyContinue).Source
+    if (-not $Python) {
+        Write-Warning "Python 3 not found: skipping the Steam stub. Install Python and re-run setup before using bench-windows.ps1."
+    } else {
+        if (-not (Test-Path (Join-Path $MoonoSrc ".git"))) {
+            git clone --filter=blob:none --sparse --no-checkout https://github.com/tigin-backwards/oni-moono.git $MoonoSrc
+            if ($LASTEXITCODE -ne 0) { throw "git clone of Moono source failed" }
+        }
+        # Guard: if $MoonoSrc\.git is broken, `git -C` would walk up to the brutal-oni repo and the
+        # sparse-checkout below would hide most of brutal-oni's own files. Only proceed when
+        # $MoonoSrc is its own repository root.
+        $top = git -C $MoonoSrc rev-parse --show-toplevel 2>$null
+        if (-not $top -or ([IO.Path]::GetFullPath($top) -ne [IO.Path]::GetFullPath($MoonoSrc))) {
+            throw "'$MoonoSrc' is not a valid git repository (delete it and re-run setup)."
+        }
+        git -C $MoonoSrc sparse-checkout set tools/SteamStub src/ThirdParty/Steamworks.NET/Runtime/autogen
+        git -C $MoonoSrc -c advice.detachedHead=false checkout "v$MoonoVer"
+        New-Item -ItemType Directory -Force -Path (Split-Path $StubDll) | Out-Null
+        & $Python -I (Join-Path $MoonoSrc "tools\SteamStub\gen.py") `
+            (Join-Path $MoonoSrc "src\ThirdParty\Steamworks.NET\Runtime\autogen\NativeMethods.cs") $StubDll --dlc
+        if (-not (Test-Path $StubDll)) { throw "Steam stub generation failed: $StubDll" }
+        Write-Host "  -> Generated $StubDll"
+    }
+} else {
+    Write-Host "  -> Already generated: $StubDll"
+}
+
+Write-Host "=== [3/5] Cloning ONI-SimDLL_Rust (RC-4.4) & applying brutal-oni patch ==="
 $SimDllRoot = Join-Path $Root "vendor\ONI-SimDLL_Rust"
 if (-not (Test-Path (Join-Path $SimDllRoot ".git"))) {
     git clone $SimDllRepo $SimDllRoot
@@ -65,12 +99,13 @@ if (-not (Test-Path (Join-Path $SimDllRoot ".git"))) {
     Write-Host "  -> Already cloned: $SimDllRoot"
 }
 
-Write-Host "=== [3/4] Building native Windows SimDLL.dll (d3-rayon + target-cpu=native) ==="
+Write-Host "=== [4/5] Building native Windows SimDLL.dll (d3-rayon + target-cpu=native) ==="
 $SimDllCrate = Join-Path $SimDllRoot "simDLL_RS_Kit\simDLL_RS"
 Push-Location $SimDllCrate
 try {
     $env:RUSTFLAGS = "-C target-cpu=native"
     cargo build --release --features d3-rayon --target-dir target-pgo-use
+    if ($LASTEXITCODE -ne 0) { throw "cargo build of SimDLL.dll failed (exit $LASTEXITCODE)" }
 } finally {
     Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
     Pop-Location
@@ -79,13 +114,14 @@ $SimDllOut = Join-Path $SimDllCrate "target-pgo-use\release\SimDLL.dll"
 if (-not (Test-Path $SimDllOut)) { throw "Expected SimDLL.dll not found at $SimDllOut" }
 Write-Host "  -> Built $SimDllOut"
 
-Write-Host "=== [4/4] Building C# Harmony mods ==="
+Write-Host "=== [5/5] Building C# Harmony mods ==="
 foreach ($proj in @(
     "src\BrutalOni.BenchMod\BrutalOni.BenchMod.csproj",
     "src\BrutalOni.TurboSpeed\BrutalOni.TurboSpeed.csproj",
     "src\BrutalOni.Perf\BrutalOni.Perf.csproj"
 )) {
     dotnet build (Join-Path $Root $proj) -c Release -v minimal "-p:OniManagedDir=$ManagedDir"
+    if ($LASTEXITCODE -ne 0) { throw "dotnet build failed for $proj (exit $LASTEXITCODE)" }
 }
 
 if ($InstallMods) {
