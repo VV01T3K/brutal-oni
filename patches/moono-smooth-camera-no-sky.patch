@@ -1,0 +1,23 @@
+diff --git c/src/OniMoono.UnityEngine/Engine/Rendering/AsyncCamera.cs w/src/OniMoono.UnityEngine/Engine/Rendering/AsyncCamera.cs
+index a70329d6..ecf72820 100644
+--- c/src/OniMoono.UnityEngine/Engine/Rendering/AsyncCamera.cs
++++ w/src/OniMoono.UnityEngine/Engine/Rendering/AsyncCamera.cs
+@@ -407,6 +407,9 @@ namespace OniMoono.Engine.Rendering
+             Lead = default;
+         }
+ 
++        static readonly bool skipSkySeparation =
++            Environment.GetEnvironmentVariable("ONI_SMOOTH_CAMERA_NO_SKY") == "1";
++
+         public static void PrepareSky()
+         {
+             SkyFrame = -1;
+@@ -423,7 +426,7 @@ namespace OniMoono.Engine.Rendering
+             if (width <= 0 || height <= 0) return;
+             // Underground too: the lead needs no sky.
+             CaptureLead(width, height);
+-            if (!SkyVisible(scene)) return;
++            if (skipSkySeparation || !SkyVisible(scene)) return;
+             if (!SkyLayer || SkyLayer.width != width || SkyLayer.height != height)
+             {
+                 ReleaseSkyLayers();
