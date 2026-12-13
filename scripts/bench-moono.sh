@@ -14,12 +14,19 @@
 #   --interval SEC       JSONL flush interval in seconds (default: 5)
 #   --workspace N        Hyprland workspace (default: 9)
 #   --simdll PATH        Optional native override for SimDLL
+#   --moono PATH         Optional OniMoono executable override
+#   --no-frame-stats     Omit --frame-stats (measures real-world FPS without Moono HUD overhead)
+#   --env KEY=VAL        Extra environment variable passed to OniMoono (repeatable)
 #   --extra-arg ARG      Extra arg passed to OniMoono (repeatable)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ONI_GAME="${ONI_GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/OxygenNotIncluded}"
-MOONO_EXE="$ROOT/vendor/moono-release/oni-moono/player/OniMoono"
+if [ -x "$ROOT/vendor/oni-moono/out/player/OniMoono" ]; then
+  MOONO_EXE="$ROOT/vendor/oni-moono/out/player/OniMoono"
+else
+  MOONO_EXE="$ROOT/vendor/moono-release/oni-moono/player/OniMoono"
+fi
 STUB="$ROOT/vendor/oni-moono/out/steamstub-dlc/libsteam_api.so"
 BENCH_DLL="$ROOT/src/BrutalOni.BenchMod/bin/Release/netstandard2.1/BrutalOni.BenchMod.dll"
 
@@ -42,7 +49,9 @@ FLOAT=0
 LIVE_STRESS=0
 PERF_MOD=0
 HOTSPOTS=0
+FRAME_STATS=1
 SIMDLL=""
+EXTRA_ENVS=()
 EXTRA_ARGS=()
 
 while [ $# -gt 0 ]; do
@@ -60,7 +69,10 @@ while [ $# -gt 0 ]; do
     --live-stress) LIVE_STRESS=1; shift ;;
     --perf) PERF_MOD=1; shift ;;
     --hotspots) HOTSPOTS=1; shift ;;
+    --no-frame-stats) FRAME_STATS=0; shift ;;
+    --moono) MOONO_EXE="$2"; shift 2 ;;
     --simdll) SIMDLL="$2"; shift 2 ;;
+    --env) EXTRA_ENVS+=("$2"); shift 2 ;;
     --extra-arg) EXTRA_ARGS+=("$2"); shift 2 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
@@ -162,10 +174,14 @@ if [ "$PERF_MOD" = "1" ]; then
     if [ "$a" = "--game-tweak" ]; then HAS_TWEAK=1; break; fi
   done
   if [ "$HAS_TWEAK" = "0" ]; then
+    CONVEYOR_TWEAK="-off-screen-conveyors"
+    if [[ "$MOONO_EXE" == *"/vendor/oni-moono/out/player/OniMoono" ]]; then
+      CONVEYOR_TWEAK="off-screen-conveyors"
+    fi
     EXTRA_ARGS+=(
       --game-tweak all
       --game-tweak fetch-by-cell
-      --game-tweak -off-screen-conveyors
+      --game-tweak "$CONVEYOR_TWEAK"
       --game-tweak off-world-fallers
       --game-tweak critter-needs-first
       --game-tweak -brain-rate
@@ -216,31 +232,37 @@ if [ "$HOTSPOTS" = "1" ]; then
   HOTSPOTS_ENV="BRUTAL_ONI_HOTSPOTS=1 BRUTAL_ONI_HOTSPOTS_OUT=$HOTSPOTS_FILE BRUTAL_ONI_PATCH_DUMP=$PATCH_DUMP_FILE BRUTAL_ONI_SHADOW_VERIFY=1"
 fi
 
+FRAME_STATS_ARG=""
+if [ "$FRAME_STATS" = "1" ]; then
+  FRAME_STATS_ARG="--frame-stats"
+fi
+
 WRAPPER="$RUN_DIR/launch.sh"
 cat > "$WRAPPER" <<EOF
 #!/usr/bin/env bash
 unset SteamAppId SteamGameId STEAM_COMPAT_DATA_PATH SteamOverlayGameId
-env \
-  ONI_HOST_NO_DIALOG=1 \
-  ${TURBO_ENV} \
-  ${STRESS_ENV} \
-  ${HOTSPOTS_ENV} \
-  SIMDLL_LOG_DIR="$RUN_DIR" \
-  BRUTAL_ONI_AUTO_LOAD="$SAVE_DST" \
-  BRUTAL_ONI_AUTO_SPEED="$SPEED" \
-  BRUTAL_ONI_BENCH_WARMUP_SEC="$WARMUP" \
-  BRUTAL_ONI_BENCH_INTERVAL_SEC="$INTERVAL" \
-  BRUTAL_ONI_BENCH_DURATION_SEC="$DURATION" \
-  BRUTAL_ONI_AUTO_QUIT=1 \
-  BRUTAL_ONI_BENCH_OUT="$OUT_JSONL" \
-  timeout 180 "$MOONO_EXE" \
-    --game "$ONI_GAME" \
-    --run-home "$HOME_DIR" \
-    --no-focus --vsync-count 0 --frame-stats --splash none --log-paths full \
-    -screen-width "$WIDTH" -screen-height "$HEIGHT" -screen-fullscreen 0 \
-    ${OVERRIDE_ARGS[@]+"$(printf '%q ' "${OVERRIDE_ARGS[@]}")"} \
-    ${EXTRA_ARGS[@]+"$(printf '%q ' "${EXTRA_ARGS[@]}")"} \
-    --log "$LOG_FILE" \
+env \\
+  ONI_HOST_NO_DIALOG=1 \\
+  ${TURBO_ENV} \\
+  ${STRESS_ENV} \\
+  ${HOTSPOTS_ENV} \\
+  ${EXTRA_ENVS[@]+"$(printf '%q ' "${EXTRA_ENVS[@]}")"} \\
+  SIMDLL_LOG_DIR="$RUN_DIR" \\
+  BRUTAL_ONI_AUTO_LOAD="$SAVE_DST" \\
+  BRUTAL_ONI_AUTO_SPEED="$SPEED" \\
+  BRUTAL_ONI_BENCH_WARMUP_SEC="$WARMUP" \\
+  BRUTAL_ONI_BENCH_INTERVAL_SEC="$INTERVAL" \\
+  BRUTAL_ONI_BENCH_DURATION_SEC="$DURATION" \\
+  BRUTAL_ONI_AUTO_QUIT=1 \\
+  BRUTAL_ONI_BENCH_OUT="$OUT_JSONL" \\
+  timeout 180 "$MOONO_EXE" \\
+    --game "$ONI_GAME" \\
+    --run-home "$HOME_DIR" \\
+    --no-focus --vsync-count 0 ${FRAME_STATS_ARG} --splash none --log-paths full \\
+    -screen-width "$WIDTH" -screen-height "$HEIGHT" -screen-fullscreen 0 \\
+    ${OVERRIDE_ARGS[@]+"$(printf '%q ' "${OVERRIDE_ARGS[@]}")"} \\
+    ${EXTRA_ARGS[@]+"$(printf '%q ' "${EXTRA_ARGS[@]}")"} \\
+    --log "$LOG_FILE" \\
     > "$RUN_DIR/stdout.log" 2>&1
 echo \$? > "$DONE_FILE"
 EOF

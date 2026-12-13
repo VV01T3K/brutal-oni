@@ -1,3 +1,61 @@
+diff --git c/simDLL_RS_Kit/simDLL_RS/Cargo.toml w/simDLL_RS_Kit/simDLL_RS/Cargo.toml
+index 51ae357..04e301a 100644
+--- c/simDLL_RS_Kit/simDLL_RS/Cargo.toml
++++ w/simDLL_RS_Kit/simDLL_RS/Cargo.toml
+@@ -45,6 +45,8 @@ default = []
+ d3-rayon = ["dep:rayon"]
+ # A/B 对拍专用：编译时钟锁（RS_InstallClockLock）。发布版不启用。
+ abtest = []
++# PGO training helper: explicitly flushes LLVM profraw on SIM_Shutdown / every 200 steps.
++pgo-flush = []
+ 
+ [profile.release]
+ panic = "unwind"
+diff --git c/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_api.rs w/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_api.rs
+index 465efc9..2cdb766 100644
+--- c/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_api.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_api.rs
+@@ -110,6 +110,16 @@ pub extern "C" fn SIM_Shutdown() {
+ 
+         // 3. flush 日志
+         logger::flush();
++
++        #[cfg(feature = "pgo-flush")]
++        {
++            extern "C" {
++                fn __llvm_profile_write_file() -> i32;
++            }
++            unsafe {
++                let _ = __llvm_profile_write_file();
++            }
++        }
+     }));
+ }
+ 
+diff --git c/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_thread.rs w/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_thread.rs
+index cc722dd..516c0f1 100644
+--- c/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_thread.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_thread.rs
+@@ -180,6 +180,19 @@ pub fn sim_main_loop(sim_ptr: *mut Sim) {
+                     // 对照源码 L2146-2152: do { UpdateData } while (--uVar5 != 0)
+                     for _ in 0..sub_steps {
+                         unsafe { c2_physics::update_data(&mut *sim_data_ptr); }
++                        #[cfg(feature = "pgo-flush")]
++                        {
++                            static PGO_STEPS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
++                            let n = PGO_STEPS.fetch_add(1, Ordering::Relaxed) + 1;
++                            if n % 200 == 0 {
++                                extern "C" {
++                                    fn __llvm_profile_write_file() -> i32;
++                                }
++                                unsafe {
++                                    let _ = __llvm_profile_write_file();
++                                }
++                            }
++                        }
+                     }
+ 
+                     // 帧末**不再**额外 CopyUpdatedCellsToCells（★15）：
 diff --git c/simDLL_RS_Kit/simDLL_RS/src/b_elements/elements_table.rs w/simDLL_RS_Kit/simDLL_RS/src/b_elements/elements_table.rs
 index 617fd0c..f12482c 100644
 --- c/simDLL_RS_Kit/simDLL_RS/src/b_elements/elements_table.rs
