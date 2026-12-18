@@ -44,6 +44,8 @@ cd brutal-oni
 ```
 *(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.17.02`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
 
+Smooth camera without the double sky render on Windows: run `scripts/build-moono-windows-patch.sh` on Linux, copy `vendor/moono-release/windows-no-sky-<version>/` to the same path on the Windows PC, and `play-moono.ps1` installs the patched DLL and defaults to `-SmoothCamera native` (`presenter`, `full`, `off` also available). Rebuild after each Moono version bump.
+
 Isolated Windows benchmark (never touches `Documents\Klei\OxygenNotIncluded` or Steam):
 ```powershell
 $dll = "vendor\ONI-SimDLL_Rust\simDLL_RS_Kit\simDLL_RS\target-pgo-use\release\SimDLL.dll"

@@ -1,9 +1,19 @@
 <#
 .SYNOPSIS
   Launch Oxygen Not Included on Windows via Moono with brutal-oni's native SimDLL.dll and OPT-0024 tweaks.
+.PARAMETER SmoothCamera
+  native    - smooth camera without the second sky render (ONI_SMOOTH_CAMERA_NO_SKY=1), margin off.
+              Needs vendor\moono-release\windows-no-sky-<version>\ from scripts/build-moono-windows-patch.sh
+              (built on Linux, copied here); the default when that folder exists.
+  presenter - presenter-thread smooth camera (ONI_ASYNC_CAMERA_THREAD=0), margin off.
+  full      - stock Moono smooth camera.
+  off       - smooth camera off.
+  Without -SmoothCamera and without the patched DLL, Moono's own setting is used.
 #>
 param(
     [string]$OniGameDir = "C:\Program Files (x86)\Steam\steamapps\common\OxygenNotIncluded",
+    [ValidateSet("native", "presenter", "full", "off")]
+    [string]$SmoothCamera = "",
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$ExtraArgs
 )
@@ -16,6 +26,36 @@ $SimDll = Join-Path $Root "vendor\ONI-SimDLL_Rust\simDLL_RS_Kit\simDLL_RS\target
 if (-not (Test-Path $MoonoExe)) { throw "Moono not found at $MoonoExe. Run .\scripts\setup-windows.ps1 first." }
 if (-not (Test-Path $SimDll))   { throw "SimDLL.dll not found at $SimDll. Run .\scripts\setup-windows.ps1 first." }
 
+$MoonoDir = Split-Path -Parent (Split-Path -Parent $MoonoExe)
+$MoonoVer = (Get-Content (Join-Path $MoonoDir ".version") -Raw).Trim()
+$NoSkyDir = Join-Path $Root "vendor\moono-release\windows-no-sky-$MoonoVer"
+$NoSkyDll = Join-Path $NoSkyDir "OniMoono.UnityEngine.dll"
+if ($SmoothCamera -eq "" -and (Test-Path $NoSkyDll)) { $SmoothCamera = "native" }
+
+$CameraArgs = @()
+switch ($SmoothCamera) {
+    "native" {
+        if (-not (Test-Path $NoSkyDll)) {
+            throw "No patched DLL for Moono v$MoonoVer at $NoSkyDir. Run scripts/build-moono-windows-patch.sh on Linux and copy that folder here."
+        }
+        $Expected = ((Get-Content (Join-Path $NoSkyDir "SHA256SUMS") -Raw) -split '\s+')[0].ToLowerInvariant()
+        if ((Get-FileHash -Algorithm SHA256 $NoSkyDll).Hash.ToLowerInvariant() -ne $Expected) { throw "$NoSkyDll doesn't match its SHA256SUMS" }
+        $Installed = Join-Path $MoonoDir "player\OniMoono.UnityEngine.dll"
+        if ((Get-FileHash -Algorithm SHA256 $Installed).Hash.ToLowerInvariant() -ne $Expected) {
+            Copy-Item $NoSkyDll $Installed -Force
+            Write-Host "Installed the no-sky OniMoono.UnityEngine.dll for Moono v$MoonoVer"
+        }
+        $env:ONI_SMOOTH_CAMERA_NO_SKY = "1"
+        $CameraArgs = @("--smooth-camera", "on", "--smooth-camera-margin", "off")
+    }
+    "presenter" {
+        $env:ONI_ASYNC_CAMERA_THREAD = "0"
+        $CameraArgs = @("--smooth-camera", "on", "--smooth-camera-margin", "off")
+    }
+    "full" { $CameraArgs = @("--smooth-camera", "on") }
+    "off"  { $CameraArgs = @("--smooth-camera", "off") }
+}
+
 $env:ONI_HOST_NO_DIALOG = "1"
 & $MoonoExe `
     --game $OniGameDir `
@@ -27,4 +67,5 @@ $env:ONI_HOST_NO_DIALOG = "1"
     --game-tweak -off-screen-conveyors `
     --game-tweak off-world-fallers `
     --game-tweak critter-needs-first `
+    @CameraArgs `
     @ExtraArgs
