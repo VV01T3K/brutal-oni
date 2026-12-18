@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.10.01 + SimDLL_Rust RC-4.4 + OPT-0001..0028).
+  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.17.02 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
   Prerequisites: Git, .NET 10 SDK (dotnet), Rust stable (cargo + MSVC build tools), Python 3 (benchmark Steam stub).
 .EXAMPLE
   .\scripts\setup-windows.ps1
@@ -13,7 +13,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$MoonoVer = "2026.12.10.01"
+$MoonoVer = "2026.12.17.02"
 $SimDllRepo = "https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 $SimDllCommit = "1f222992bde3f85dc6980d55c0a0acfd67909b83"
 $PatchFile = Join-Path $Root "patches\simdll-rust-rc44-opt0006-0035.patch"
@@ -29,26 +29,34 @@ $MoonoDir = Join-Path $RelDir "oni-moono"
 $MoonoExe = Join-Path $MoonoDir "player\OniMoono.exe"
 New-Item -ItemType Directory -Force -Path $RelDir | Out-Null
 
-if (-not (Test-Path $MoonoExe)) {
+$VersionFile = Join-Path $MoonoDir ".version"
+if (!(Test-Path $MoonoExe) -or !(Test-Path $VersionFile) -or (Get-Content $VersionFile -Raw).Trim() -ne $MoonoVer) {
     $BaseUrl = "https://github.com/tigin-backwards/oni-moono/releases/download/v$MoonoVer"
     $ZipPath = Join-Path $RelDir "oni-moono-$MoonoVer-windows-x64.zip"
     $SumPath = Join-Path $RelDir "oni-moono-$MoonoVer-windows-x64.SHA256SUMS"
     Invoke-WebRequest -Uri "$BaseUrl/oni-moono-$MoonoVer-windows-x64.zip" -OutFile $ZipPath
     Invoke-WebRequest -Uri "$BaseUrl/oni-moono-$MoonoVer-windows-x64.SHA256SUMS" -OutFile $SumPath
-    if (Test-Path $MoonoDir) { Remove-Item -Recurse -Force $MoonoDir }
-    Expand-Archive -Path $ZipPath -DestinationPath $RelDir -Force
+    $Stage = Join-Path $RelDir ([guid]::NewGuid().ToString())
+    Expand-Archive -Path $ZipPath -DestinationPath $Stage
+    $Candidate = Join-Path $Stage "oni-moono"
 
     # Verify extracted files against official SHA256SUMS
     foreach ($line in Get-Content $SumPath) {
         if ($line -match '^([0-9a-fA-F]{64})\s+\*?(.+)$') {
             $expected = $Matches[1].ToLowerInvariant()
             $relPath = $Matches[2].Trim()
-            $fullPath = Join-Path $MoonoDir $relPath
+            $fullPath = Join-Path $Candidate $relPath
             if (-not (Test-Path $fullPath)) { throw "Missing expected Moono file: $relPath" }
             $actual = (Get-FileHash -Algorithm SHA256 $fullPath).Hash.ToLowerInvariant()
             if ($actual -ne $expected) { throw "SHA-256 mismatch for ${relPath}: expected $expected, got $actual" }
         }
     }
+    Set-Content (Join-Path $Candidate ".version") $MoonoVer -Encoding ascii
+    if (Test-Path $MoonoDir) {
+        Move-Item $MoonoDir (Join-Path $RelDir "previous.$([guid]::NewGuid())")
+    }
+    Move-Item $Candidate $MoonoDir
+    Remove-Item $Stage
     Write-Host "  -> All Moono v$MoonoVer files SHA-256 verified OK!"
 } else {
     Write-Host "  -> Already installed: $MoonoExe"

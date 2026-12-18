@@ -1,8 +1,10 @@
 # U60 + Moono Compatibility Audit of Your 68 Workshop Mods
 
+Checked all 68 installed Workshop IDs on 2026-12-18 against [Moono v2026.12.17.02's compatibility table](https://github.com/tigin-backwards/oni-moono/blob/v2026.12.17.02/docs/MOD_COMPATIBILITY.md). Mod Profile Manager now passes. These are upstream U60 results across several builds. The isolated 766861 benchmarks load only the three BrutalOni mods.
+
 - **Total subscribed:** 68
-- **✅ Clean on U60 + Moono:** 54
-- **⚠️ Minor warning:** 7
+- **✅ Clean on U60 + Moono:** 55
+- **⚠️ Minor warning:** 6
 - **❌ Broken on U60 / upstream:** 6
 - **⬜ Not in Moono's table:** 1
 
@@ -24,7 +26,6 @@
 | Automatic Geyser Calculation | [2631833478](https://steamcommunity.com/sharedfiles/filedetails/?id=2631833478) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/2631833478-automatic-geyser-calculation.yaml: a steam vent placed in the base and selected shows the Flow Information section (average active flow, eruption buffer, totals "(Requires Analysis)") as in the original, but its heat lines differ: the game formats them with StringBuilder.Append(float), "Erupting: 498.1159 kDTU/s" in the original and "498.11588 kDTU/s" in ours (ARCHITECTURE D2, shortest round-trip on .NET), so two labels are 7 px wider; known findings: `float-tostring-shortest` |
 | Bionics Access Control | [3438001141](https://steamcommunity.com/sharedfiles/filedetails/?id=3438001141) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/3438001141-bionics-access-control.yaml: a Pneumatic Door built and selected carries the mod's component; its access screen as in the original; known findings: `scroll-normalized-position` |
 | Blueprints Expanded | [3468585385](https://steamcommunity.com/sharedfiles/filedetails/?id=3468585385) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/3468585385-blueprints-expanded.yaml: a blueprint created, chosen, rotated and placed through its windows ([#6](https://github.com/tigin-backwards/oni-moono/issues/6) fixed), screens within 0.6 % of the original's pixels; the preview's scroll view reports normalizedPosition x 1 (0 in the original) and its content sits up to 30 px aside (no more than 0.4 % of the window's pixels differ) |
-| Mod Profile Manager [MPM] | [2854869130](https://steamcommunity.com/sharedfiles/filedetails/?id=2854869130) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/2854869130-mod-profile-manager.yaml: with Mod Updater: from a colony to the main menu's Mods screen, the Mod Profiles button opens its window with the save's profile, which opens its mod list; the window's layout as in the original; known findings: `scroll-normalized-position` |
 | Pip Plant Overlay | [2493100777](https://steamcommunity.com/sharedfiles/filedetails/?id=2493100777) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/2493100777-pip-plant-overlay.yaml: the Pip Planting overlay from its overlay-bar button: mode, legend and world view match (shots within 1 %); fails on the legend's scrollbar, value 1 in ours, 0 in the original (content fits; the Scrollbar side of scroll-normalized-position); known findings: `scroll-normalized-position` |
 | Smart Pumps | [1887986467](https://steamcommunity.com/sharedfiles/filedetails/?id=1887986467) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/1887986467-smart-pumps.yaml: a Filtered Gas Pump built from copper and a plastic gasket gets the element filter side screen; Oxygen chosen there becomes what the pump takes in; the side screen's layout and pixels match; known findings: `unused-input-caret-layout` |
 | Sweep By Type | [1863428350](https://steamcommunity.com/sharedfiles/filedetails/?id=1863428350) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/1863428350-sweep-by-type.yaml: the filtered sweep marks only the checked material, and its list looks as in the original (no pixel differs); its layout dump does not match: a nested canvas reports scaleFactor 1 (0.86 in the original), its scroll view normalizedPosition x 1 (0), and an unused input field has laid out its caret |
@@ -59,6 +60,7 @@
 | Fast Save | [1867707267](https://steamcommunity.com/sharedfiles/filedetails/?id=1867707267) | ✅ | ✅ | ✅ |
 | Insulated Joint Plate [FIXED] | [3434920353](https://steamcommunity.com/sharedfiles/filedetails/?id=3434920353) | ✅ | ✅ | ✅ |
 | Lumos Maxima | [1793933820](https://steamcommunity.com/sharedfiles/filedetails/?id=1793933820) | ✅ | ✅ | ✅ |
+| Mod Profile Manager [MPM] | [2854869130](https://steamcommunity.com/sharedfiles/filedetails/?id=2854869130) | ✅ | ✅ | ✅ |
 | Mod Updater | [2018291283](https://steamcommunity.com/sharedfiles/filedetails/?id=2018291283) | ✅ | ✅ | ✅ |
 | More Marble Sculptures | [2789182100](https://steamcommunity.com/sharedfiles/filedetails/?id=2789182100) | ✅ | ✅ | ✅ |
 | More Small Sculptures | [2875363453](https://steamcommunity.com/sharedfiles/filedetails/?id=2875363453) | ✅ | ✅ | ✅ |

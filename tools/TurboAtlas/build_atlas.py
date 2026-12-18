@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Build or query the Frozen-Build Turbo Atlas SQLite database (oni-u60-764025.db)."""
-import json, os, sqlite3, subprocess, sys
+"""Build or query the Turbo Atlas SQLite database for the verified game build."""
+import hashlib, json, os, sqlite3, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DB_PATH = os.path.join(ROOT, "atlas", "oni-u60-764025.db")
+with open(os.path.join(ROOT, "docs", "u60-patch-manifest.json")) as manifest:
+    PIN = json.load(manifest)
+BUILD = PIN["oni_build"].split("-")
+DB_PATH = os.path.join(ROOT, "atlas", f"oni-{BUILD[0].lower()}-{BUILD[1]}.db")
 ONI_MANAGED = os.environ.get(
     "ONI_MANAGED_DIR",
     os.path.expanduser("~/.local/share/Steam/steamapps/common/OxygenNotIncluded/OxygenNotIncluded_Data/Managed"),
@@ -11,6 +14,9 @@ ONI_MANAGED = os.environ.get(
 
 
 def build():
+    with open(os.path.join(ONI_MANAGED, "Assembly-CSharp.dll"), "rb") as source:
+        if hashlib.sha256(source.read()).hexdigest() != PIN["source_sha256"]:
+            sys.exit("Game assembly differs from the patch manifest. Verify the new build before indexing.")
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     if os.path.exists(DB_PATH):
         os.remove(DB_PATH)

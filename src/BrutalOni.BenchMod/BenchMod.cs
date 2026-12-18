@@ -406,6 +406,8 @@ namespace BrutalOni.BenchMod
         [DllImport("SimDLL", CallingConvention = CallingConvention.Cdecl)]
         private static extern int RS_SetLogEnabled([MarshalAs(UnmanagedType.I1)] bool enabled);
 
+        // Include patches installed by Perf during Game.OnSpawn in the runtime graph.
+        [HarmonyAfter("BrutalOni.Perf")]
         private static void Postfix()
         {
             BenchState.ResetAll();

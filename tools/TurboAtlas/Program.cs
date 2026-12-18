@@ -8,7 +8,7 @@ using System.Text.Json;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
-// Deterministic bulk indexer for frozen ONI U60-764025 managed assemblies.
+// Deterministic bulk indexer for ONI managed assemblies.
 // Emits NDJSON records (types, methods with normalized IL hashes, call edges, P/Invokes)
 // consumed by tools/TurboAtlas/build_atlas.py to build an FTS5-indexed SQLite database.
 if (args.Length < 2)

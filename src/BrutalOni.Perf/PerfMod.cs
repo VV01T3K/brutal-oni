@@ -18,9 +18,11 @@ namespace BrutalOni.Perf
             base.OnLoad(harmony);
             AdaptiveBrainBudgetPatch.Install(harmony);
             PropertyTexturesThrottlePatch.Install(harmony);
-            AnimUpdaterThrottlePatch.Install(harmony);
+            bool throttleAnimations = Environment.GetEnvironmentVariable("BRUTAL_ONI_ANIM_THROTTLE") != "0";
+            if (throttleAnimations)
+                AnimUpdaterThrottlePatch.Install(harmony);
             RequireInputsMirrorPatch.Init();
-            UnityEngine.Debug.Log($"[BrutalOni.Perf] Loaded (OPT-0007..0020: RoomProber + ColonyDiagnostic debounce, adaptive critter brain pacing, PropertyTextures + KAnim half-rate >3x, SustainedLowLatency GC, RequireInputs SoA mirror [shadow={RequireInputsMirrorPatch.ShadowVerify}], SafeCellQuery early-exit, O(1) AchievementTracker, off-screen critter idle throttle).");
+            UnityEngine.Debug.Log($"[BrutalOni.Perf] Loaded. Room debounce={RoomProberDebouncePatch.Enabled}, animation throttle={throttleAnimations}, RequireInputs shadow={RequireInputsMirrorPatch.ShadowVerify}.");
         }
     }
 
@@ -30,6 +32,11 @@ namespace BrutalOni.Perf
     [HarmonyPatch(typeof(RoomProber), "Sim1000ms")]
     internal static class RoomProberDebouncePatch
     {
+        internal static readonly bool Enabled = Environment.GetEnvironmentVariable("BRUTAL_ONI_ROOM_DEBOUNCE") != "0";
+
+        [HarmonyPrepare]
+        private static bool Prepare() => Enabled;
+
         private static long _lastRefreshTicks;
         private static readonly long MinIntervalTicks = (long)(0.5 * Stopwatch.Frequency);
 
@@ -413,7 +420,7 @@ namespace BrutalOni.Perf
 
     // OPT-0020a (ported from FastTrack, MIT): Cancel SafeCellQuery BFS as soon as a cell
     // meets all SafeFlags criteria at <= current cost, instead of scanning the entire NavGrid.
-    [HarmonyPatch(typeof(SafeCellQuery), "IsMatch")]
+    [HarmonyPatch(typeof(SafeCellQuery), nameof(SafeCellQuery.IsMatch), typeof(int), typeof(int), typeof(int))]
     internal static class SafeCellQueryEarlyExitPatch
     {
         private const SafeCellQuery.SafeFlags MaxFlags =

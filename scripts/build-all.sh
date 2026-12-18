@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproducible one-command build & verification script for brutal-oni (ONI U60-764025).
+# Reproducible one-command build & verification script for brutal-oni (ONI U60-766861).
 # Builds:
 #   1. All 3 C# Harmony mods (BrutalOni.BenchMod, BrutalOni.TurboSpeed, BrutalOni.Perf)
 #   2. Moono's offline --dlc Steam stub (libsteam_api.so)

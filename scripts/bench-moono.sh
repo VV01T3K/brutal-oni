@@ -158,7 +158,7 @@ if [ "$PERF_MOD" = "1" ]; then
       "label": {
         "distribution_platform": 0,
         "id": "BrutalOni.Perf",
-        "title": "BrutalOni Perf (U60-764025)",
+        "title": "BrutalOni Perf (U60-766861)",
         "version": 1
       },
       "status": 1,

@@ -1,6 +1,6 @@
 # brutal-oni
 
-Measurement-first performance harness, 4×–10× multi-substep speed mod, and native Linux `SimDLL_Rust` benchmark setup for **Oxygen Not Included** (build `U60-764025`) running on **ONI Moono** (.NET 10 CoreCLR + BRUTAL).
+Measurement-first performance harness, 4×–10× multi-substep speed mod, and native Linux `SimDLL_Rust` benchmark setup for **Oxygen Not Included** (build `U60-766861`) running on **ONI Moono** (.NET 10 CoreCLR + BRUTAL).
 
 Every benchmark runs **100% detached from Steam and your personal profile**:
 - Overrides `libsteam_api.so` with Moono's offline `--dlc` test stub (`vendor/oni-moono/out/steamstub-dlc/libsteam_api.so`) — zero Steam IPC, zero achievement unlocks, zero Cloud/Workshop sync.
@@ -33,7 +33,7 @@ cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
 ```
-*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, and prints the Steam Launch Options.)*
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.17.02`, builds all 3 C# mods, and prints the Steam Launch Options.)*
 
 ### Windows (PowerShell)
 ```powershell
@@ -42,7 +42,7 @@ cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
 ```
-*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.10.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.17.02`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
 
 Isolated Windows benchmark (never touches `Documents\Klei\OxygenNotIncluded` or Steam):
 ```powershell
@@ -85,6 +85,8 @@ scripts/bench-moono.sh saves/benchmark/ice-city.sav \
 *(Note: on a 2× HiDPI Hyprland monitor, `--width 1280 --height 720` creates a `2560×1440` physical swapchain; pass `--width 960 --height 540` for `1920×1080` physical pixels or `--width 640 --height 360` for `1280×720` physical pixels.)*
 
 ## Verified Benchmark Results
+
+**Linux, December 18, ONI U60-766861.** [Moono upgrade and throttle comparisons](benchmarks/results/2026-12-18-linux-moono/README.md) include both colonies at 6×, the [performance mod review](docs/fasttrack-audit.md) and [Workshop compatibility check](docs/my-mods-u60-audit.md). Both setup scripts keep the previous packaged player when upgrading. A local Linux build in `vendor/oni-moono/out/player` still takes precedence over the packaged player. Rebuild that checkout separately when changing releases.
 
 **Windows (Ryzen 5 5600 + RTX 3090, ONI `U60-766861`, Moono `v2026.12.10.01`, 2026-12-13):** `Lumas Shadow` cycle 338 — vanilla 3× `2.96× / 144 FPS`; brutal-oni 3× `2.97× / 162 FPS` (`StepTheSim -18%`); 6× `5.97× / 135 FPS`; 10× `9.87× / 106 FPS`; OPT-0018 shadow `0` divergences; 369/369 unit tests. Windows PGO gave no gain. Full data: [benchmarks/results/2026-12-13-windows-r5-5600-rtx3090](benchmarks/results/2026-12-13-windows-r5-5600-rtx3090/README.md).
 Megabase `ice-city.sav` (cycle 1126, 21 dupes) — vanilla 3× `2.98× / 86 FPS`; brutal-oni 3× `2.98× / 103 FPS`; 6× `5.99× / 79 FPS` (locked); 10× `9.93× / ~45 FPS` (close, not locked); OPT-0018 shadow `66,740` checks / `0` divergences; heavy-colony PGO also no gain. Full data: [benchmarks/results/2026-12-13-windows-r5-5600-rtx3090-ice-city](benchmarks/results/2026-12-13-windows-r5-5600-rtx3090-ice-city/README.md).

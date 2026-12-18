@@ -4,11 +4,9 @@ using System.Text.Json;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
-// ONI Turbo.Patcher (Frozen Build U60-764025)
-// Pre-start Mono.Cecil IL verification & manifest generator.
-// NEVER modifies the Steam installation in place: reads a read-only source DLL, verifies its
-// pinned U60-764025 SHA-256 hash, validates target method IL hashes, and emits a deterministic
-// patched assembly + JSON rollback manifest to an isolated output directory.
+// Verify the installed game assembly and its patch targets without rewriting it.
+// The release label comes from the game log. The hash identifies the assembly.
+const string GameBuild = "U60-766861-SCRPAN";
 const string ExpectedU60AssemblyCSharpSha256 = "d407104bd75d76a30a6a5d31c59a12f7c3b67acd89a706ab8325086ec0c23a09";
 
 if (args.Length < 2)
@@ -28,7 +26,7 @@ if (!File.Exists(srcDll))
 string actualSha = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(srcDll))).ToLowerInvariant();
 bool shaMatches = actualSha == ExpectedU60AssemblyCSharpSha256;
 Console.WriteLine($"[TurboPatcher] Source: {srcDll}");
-Console.WriteLine($"[TurboPatcher] SHA-256: {actualSha} ({(shaMatches ? "MATCHES U60-764025" : "MISMATCH!")})");
+Console.WriteLine($"[TurboPatcher] SHA-256: {actualSha} ({(shaMatches ? $"MATCHES {GameBuild}" : "MISMATCH!")})");
 if (!shaMatches)
 {
     Console.Error.WriteLine("[TurboPatcher] Refusing to operate on non-pinned ONI build.");
@@ -50,7 +48,7 @@ static string ComputeIlHash(MethodDefinition m)
     return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())), 0, 8).ToLowerInvariant();
 }
 
-// Frozen U60-764025 optimization target fingerprints (must all match before any IL rewrite).
+// Frozen U60-766861 optimization target fingerprints (must all match before any IL rewrite).
 var pinnedTargets = new (string TypeName, string MethodName, string ExpectedHash, string OptId)[]
 {
     ("Game", "SimEveryTick", "03cff73a2854c311", "OPT-0002"),
@@ -59,6 +57,13 @@ var pinnedTargets = new (string TypeName, string MethodName, string ExpectedHash
     ("PropertyTextures", "UpdateProperty", "f3818952536e32f1", "OPT-0011"),
     ("RequireInputs", "Sim200ms", "08fe4166b3ea247c", "OPT-0018"),
     ("KBatchedAnimUpdater", "UpdateRegisteredAnims", "93ac3ae92f161a8e", "OPT-0019"),
+    ("SafeCellQuery", "IsMatch", "c69139ab9d037f09", "OPT-0020"),
+    ("ColonyAchievementTracker", "RenderEveryTick", "758ab6b1abbc3907", "OPT-0020"),
+    ("IdleStates", "MoveToNewCell", "325047799ebc50d0", "OPT-0020"),
+    ("BuzzStates", "MoveToNewCell", "4f74f547b1dc26bb", "OPT-0020"),
+    ("KAnimSynchronizedController", "Dirty", "f4d3728c81905f90", "OPT-0022"),
+    ("KAnimControllerBase", "StartQueuedAnim", "b5144d3509e851cf", "OPT-0022"),
+    ("PickupableSensor", "Update", "7186ebc6c4a7341d", "OPT-0025"),
 };
 
 using var asm = AssemblyDefinition.ReadAssembly(srcDll, new ReaderParameters { ReadSymbols = false });
@@ -80,7 +85,7 @@ if (args.Length >= 3)
 {
     var manifest = new
     {
-        oni_build = "U60-764025-SCRPAN",
+        oni_build = GameBuild,
         source_sha256 = actualSha,
         verified_utc = DateTime.UtcNow.ToString("O"),
         mismatches,

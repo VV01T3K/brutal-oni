@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.10.01 + SimDLL_Rust RC-4.4 + OPT-0001..0028).
+# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.17.02 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
 # Prerequisites: git, curl, python3, dotnet SDK (10+), rust/cargo (stable).
 # Usage:
 #   ./scripts/setup-linux.sh [--install-mods] [--oni-dir /path/to/OxygenNotIncluded]
@@ -7,7 +7,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ONI_GAME_DIR="${ONI_GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/OxygenNotIncluded}"
-MOONO_VER="2026.12.10.01"
+MOONO_VER="2026.12.17.02"
 SIMDLL_REPO="https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 SIMDLL_COMMIT="1f222992bde3f85dc6980d55c0a0acfd67909b83"
 PATCH_FILE="$ROOT/patches/simdll-rust-rc44-opt0006-0035.patch"
@@ -37,14 +37,20 @@ fi
 echo "=== [1/4] Downloading & SHA-256 verifying ONI Moono v${MOONO_VER} (Linux) ==="
 REL="$ROOT/vendor/moono-release"
 mkdir -p "$REL"
-if [ ! -x "$REL/oni-moono/player/OniMoono" ]; then
+if [[ ! -x "$REL/oni-moono/player/OniMoono" || ! -f "$REL/oni-moono/.version" || $(<"$REL/oni-moono/.version") != "$MOONO_VER" ]]; then
+  stage=$(mktemp -d "$REL/install.XXXXXXXX")
+  trap 'rm -rf "$stage"' EXIT
   BASE_URL="https://github.com/tigin-backwards/oni-moono/releases/download/v${MOONO_VER}"
   curl -fsSL -o "$REL/oni-moono-${MOONO_VER}-linux-x64.zip" "$BASE_URL/oni-moono-${MOONO_VER}-linux-x64.zip"
   curl -fsSL -o "$REL/oni-moono-${MOONO_VER}-linux-x64.SHA256SUMS" "$BASE_URL/oni-moono-${MOONO_VER}-linux-x64.SHA256SUMS"
-  rm -rf "$REL/oni-moono"
-  python3 -c "import zipfile; zipfile.ZipFile('$REL/oni-moono-${MOONO_VER}-linux-x64.zip').extractall('$REL')"
-  chmod +x "$REL/oni-moono/player/OniMoono"
-  (cd "$REL/oni-moono" && sha256sum -c "$REL/oni-moono-${MOONO_VER}-linux-x64.SHA256SUMS" --quiet)
+  python3 -m zipfile -e "$REL/oni-moono-${MOONO_VER}-linux-x64.zip" "$stage"
+  (cd "$stage/oni-moono" && sha256sum -c "$REL/oni-moono-${MOONO_VER}-linux-x64.SHA256SUMS" --quiet)
+  chmod +x "$stage/oni-moono/player/OniMoono"
+  echo "$MOONO_VER" > "$stage/oni-moono/.version"
+  if [ -d "$REL/oni-moono" ]; then
+    mv "$REL/oni-moono" "$(mktemp -d "$REL/previous.XXXXXXXX")/"
+  fi
+  mv "$stage/oni-moono" "$REL/"
   echo "  -> Verified Moono v${MOONO_VER}"
 else
   echo "  -> Already installed: $REL/oni-moono/player/OniMoono"

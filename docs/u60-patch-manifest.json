@@ -1,7 +1,7 @@
 {
-  "oni_build": "U60-764025-SCRPAN",
+  "oni_build": "U60-766861-SCRPAN",
   "source_sha256": "d407104bd75d76a30a6a5d31c59a12f7c3b67acd89a706ab8325086ec0c23a09",
-  "verified_utc": "2026-12-12T21:44:44.1512127Z",
+  "verified_utc": "2026-12-18T12:49:54.6929956Z",
   "mismatches": 0,
   "targets": [
     {
@@ -44,6 +44,55 @@
       "target": "KBatchedAnimUpdater.UpdateRegisteredAnims",
       "il_hash": "93ac3ae92f161a8e",
       "expected": "93ac3ae92f161a8e",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0020",
+      "target": "SafeCellQuery.IsMatch",
+      "il_hash": "c69139ab9d037f09",
+      "expected": "c69139ab9d037f09",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0020",
+      "target": "ColonyAchievementTracker.RenderEveryTick",
+      "il_hash": "758ab6b1abbc3907",
+      "expected": "758ab6b1abbc3907",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0020",
+      "target": "IdleStates.MoveToNewCell",
+      "il_hash": "325047799ebc50d0",
+      "expected": "325047799ebc50d0",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0020",
+      "target": "BuzzStates.MoveToNewCell",
+      "il_hash": "4f74f547b1dc26bb",
+      "expected": "4f74f547b1dc26bb",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0022",
+      "target": "KAnimSynchronizedController.Dirty",
+      "il_hash": "f4d3728c81905f90",
+      "expected": "f4d3728c81905f90",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0022",
+      "target": "KAnimControllerBase.StartQueuedAnim",
+      "il_hash": "b5144d3509e851cf",
+      "expected": "b5144d3509e851cf",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0025",
+      "target": "PickupableSensor.Update",
+      "il_hash": "7186ebc6c4a7341d",
+      "expected": "7186ebc6c4a7341d",
       "ok": true
     }
   ]
