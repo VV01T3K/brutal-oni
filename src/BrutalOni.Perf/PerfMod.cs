@@ -26,6 +26,40 @@ namespace BrutalOni.Perf
         }
     }
 
+    // Camera fix (not a perf change): opening or closing the starmap with a pan key held left stale pan state.
+    //  - The starmap's KScrollRect sets panLeft/Right/Up/Down on key down and clears them on key up. Closed
+    //    (Z) with a key still held, it never sees the up, so the next time it opens it scrolls by itself.
+    //  - The colony camera keeps its eased pan (keyPanDelta) while the starmap is up and plays it out on
+    //    return: a ~10-cell glide at 10x, measured with Moono's camera trace.
+    // Both are cleared whenever the starmap is shown or hidden.
+    [HarmonyPatch(typeof(ClusterMapScreen), "OnShow")]
+    internal static class StarmapPanResetPatch
+    {
+        static readonly string[] ScrollFlags = { "panLeft", "panRight", "panUp", "panDown", "zoomInPan", "zoomOutPan" };
+        static readonly AccessTools.FieldRef<CameraController, Vector3> KeyPanDelta =
+            AccessTools.FieldRefAccess<CameraController, Vector3>("keyPanDelta");
+
+        static void Prefix(ClusterMapScreen __instance)
+        {
+            try
+            {
+                if (AccessTools.Field(typeof(ClusterMapScreen), "mapScrollRect")?.GetValue(__instance) is object rect)
+                {
+                    var type = rect.GetType();
+                    foreach (var name in ScrollFlags)
+                        if (AccessTools.Field(type, name) is { FieldType: var t } f && t == typeof(bool)) f.SetValue(rect, false);
+                    if (AccessTools.Field(type, "keyboardScrollDelta") is { } delta && delta.FieldType.IsValueType)
+                        delta.SetValue(rect, Activator.CreateInstance(delta.FieldType));
+                }
+                if (CameraController.Instance != null) KeyPanDelta(CameraController.Instance) = Vector3.zero;
+            }
+            catch (Exception e)
+            {
+                UnityEngine.Debug.LogWarning($"[BrutalOni.Perf] Starmap pan reset failed: {e.Message}");
+            }
+        }
+    }
+
     // OPT-0007a: At 6x-10x speed, RoomProber.Sim1000ms fires 6-10 times per real second.
     // Debounce dirty cavity refreshes to at most once every 0.5 real seconds when timeScale > 3x
     // (still runs immediately at <=3x so vanilla responsiveness is untouched).
