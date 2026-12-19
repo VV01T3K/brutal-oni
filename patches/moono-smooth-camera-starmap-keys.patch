@@ -1,0 +1,32 @@
+diff --git a/src/OniMoono.GameTweaks/AsyncCameraView.cs b/src/OniMoono.GameTweaks/AsyncCameraView.cs
+index 435b130..572fe69 100644
+--- a/src/OniMoono.GameTweaks/AsyncCameraView.cs
++++ b/src/OniMoono.GameTweaks/AsyncCameraView.cs
+@@ -1251,6 +1251,7 @@ namespace OniMoono.GameTweaks
+         // (CameraSteer): the keyboard controller's camera bindings and the zoom's limits,
+         // sent when they change, and whether keys and the wheel move the camera now, each frame.
+         static bool bindingsDirty = true;
++        static bool keysAway;
+         static int bindingsVersion;
+         static int[] cameraBindings;
+         static Vector4 zoomLimits;
+@@ -1387,7 +1388,18 @@ namespace OniMoono.GameTweaks
+                 checkedCamera = c;
+                 if (Foreign()) return default;
+             }
+-            if (!Ready(c, out var world)) return default;
++            if (!Ready(c, out var world))
++            {
++                // brutal-oni: the starmap (or anything else that turns the camera's input off)
++                // takes the pan keys' ups, so the display thread's held keys can outlive them.
++                if (c != null && (c.DisableUserCameraControl ||
++                    (ClusterMapScreen.Instance != null && ClusterMapScreen.Instance.gameObject.activeInHierarchy)))
++                    keysAway = true;
++                return default;
++            }
++            // Back in the colony: resend the bindings, which lets the display thread's keys go
++            // (as RebindControls), as DisableUserCameraControl let the game's own go.
++            if (keysAway) { keysAway = false; bindingsDirty = true; }
+             var cam = c.baseCamera;
+             var p = cam.transform.position;
+             var offset = world.WorldOffset;

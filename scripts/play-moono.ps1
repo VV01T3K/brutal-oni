@@ -36,14 +36,19 @@ $CameraArgs = @()
 switch ($SmoothCamera) {
     "native" {
         if (-not (Test-Path $NoSkyDll)) {
-            throw "No patched DLL for Moono v$MoonoVer at $NoSkyDir. Run scripts/build-moono-windows-patch.sh on Linux and copy that folder here."
+            throw "No patched DLLs for Moono v$MoonoVer at $NoSkyDir. Run scripts/build-moono-windows-patch.sh (Git Bash or Linux)."
         }
-        $Expected = ((Get-Content (Join-Path $NoSkyDir "SHA256SUMS") -Raw) -split '\s+')[0].ToLowerInvariant()
-        if ((Get-FileHash -Algorithm SHA256 $NoSkyDll).Hash.ToLowerInvariant() -ne $Expected) { throw "$NoSkyDll doesn't match its SHA256SUMS" }
-        $Installed = Join-Path $MoonoDir "player\OniMoono.UnityEngine.dll"
-        if ((Get-FileHash -Algorithm SHA256 $Installed).Hash.ToLowerInvariant() -ne $Expected) {
-            Copy-Item $NoSkyDll $Installed -Force
-            Write-Host "Installed the no-sky OniMoono.UnityEngine.dll for Moono v$MoonoVer"
+        # Every DLL SHA256SUMS lists (no-sky UnityEngine, starmap-keys GameTweaks) goes into the player.
+        foreach ($line in Get-Content (Join-Path $NoSkyDir "SHA256SUMS")) {
+            if ($line -notmatch '^([0-9a-fA-F]{64})\s+\*?(.+)$') { continue }
+            $Expected = $Matches[1].ToLowerInvariant(); $Name = $Matches[2].Trim()
+            $Patched = Join-Path $NoSkyDir $Name
+            if ((Get-FileHash -Algorithm SHA256 $Patched).Hash.ToLowerInvariant() -ne $Expected) { throw "$Patched doesn't match its SHA256SUMS" }
+            $Installed = Join-Path $MoonoDir "player\$Name"
+            if ((Get-FileHash -Algorithm SHA256 $Installed).Hash.ToLowerInvariant() -ne $Expected) {
+                Copy-Item $Patched $Installed -Force
+                Write-Host "Installed the patched $Name for Moono v$MoonoVer"
+            }
         }
         $env:ONI_SMOOTH_CAMERA_NO_SKY = "1"
         $CameraArgs = @("--smooth-camera", "on", "--smooth-camera-margin", "off")

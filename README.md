@@ -17,7 +17,7 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `scripts/summarize-bench.py` — Summarizes a folder of BenchMod JSONL runs into per-run / per-config tables and CSVs.
 - `benchmarks/results/` — Committed benchmark result sets (raw JSONL, sanitized logs, launch configs, CSV summaries, test output). Saves are never committed.
 - `scripts/play-moono.sh` — Live play launcher (auto-uses local `oni-moono` + PGO v6 `libSimDLL.so` + `MOONO_SMOOTH_CAMERA=native|presenter|off|full`, defaulting to `native` with `ONI_SMOOTH_CAMERA_NO_SKY=1` for zero-lag hover cards without double-world sky renders).
-- `patches/simdll-rust-rc44-opt0006-0035.patch` & `patches/moono-smooth-camera-no-sky.patch` — Cumulative `SimDLL_Rust RC-4.4` optimization patch and optional Moono smooth-camera no-sky patch.
+- `patches/simdll-rust-rc44-opt0006-0035.patch`, `patches/moono-smooth-camera-no-sky.patch` & `patches/moono-smooth-camera-starmap-keys.patch` — Cumulative `SimDLL_Rust RC-4.4` optimization patch and optional Moono smooth-camera patches (no second sky render; no runaway pan after opening the starmap with a pan key held).
 - `docs/research/` — Archived Phase 0 feasibility research and engine-replacement notes.
 - `docs/my-mods.md` / `docs/my-mods.json` / `docs/my-mods-u60-audit.md` — Exported list of subscribed Workshop mods and U60 + Moono compatibility audit.
 - `vendor/`, `saves/`, `backups/`, `benchmarks/raw/` — Gitignored local dependencies, read-only benchmark saves, profile backups, and raw logs.
@@ -33,7 +33,7 @@ cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
 ```
-*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.17.02`, builds all 3 C# mods, and prints the Steam Launch Options.)*
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.18.01`, builds all 3 C# mods, and prints the Steam Launch Options.)*
 
 ### Windows (PowerShell)
 ```powershell
@@ -42,9 +42,9 @@ cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
 ```
-*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.17.02`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.18.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
 
-Smooth camera without the double sky render on Windows: run `scripts/build-moono-windows-patch.sh` on Linux, copy `vendor/moono-release/windows-no-sky-<version>/` to the same path on the Windows PC, and `play-moono.ps1` installs the patched DLL and defaults to `-SmoothCamera native` (`presenter`, `full`, `off` also available). Rebuild after each Moono version bump.
+Smooth camera fixes on Windows (no double sky render, no runaway pan after the starmap): run `scripts/build-moono-windows-patch.sh` in Git Bash (or on Linux and copy `vendor/moono-release/windows-no-sky-<version>/` to the same path on the Windows PC); `play-moono.ps1` installs the patched DLLs and defaults to `-SmoothCamera native` (`presenter`, `full`, `off` also available). When Steam starts Moono directly, copy the folder's DLLs into `vendor\moono-release\oni-moono\player\` and set the user variable `ONI_SMOOTH_CAMERA_NO_SKY=1`. Rebuild after each Moono version bump.
 
 Isolated Windows benchmark (never touches `Documents\Klei\OxygenNotIncluded` or Steam):
 ```powershell
