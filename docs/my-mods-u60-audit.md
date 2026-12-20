@@ -1,11 +1,11 @@
 # U60 + Moono Compatibility Audit of Your 68 Workshop Mods
 
-Checked all 68 installed Workshop IDs on 2026-12-18 against [Moono v2026.12.17.02's compatibility table](https://github.com/tigin-backwards/oni-moono/blob/v2026.12.17.02/docs/MOD_COMPATIBILITY.md). Mod Profile Manager now passes. These are upstream U60 results across several builds. The isolated 766861 benchmarks load only the three BrutalOni mods.
+Checked all 68 installed Workshop IDs on 2026-12-20 against [Moono v2026.12.20.01's compatibility table](https://github.com/tigin-backwards/oni-moono/blob/v2026.12.20.01/docs/MOD_COMPATIBILITY.md). More Plants (`2819853217`) now passes on U60 (`6d8fe9ea`). These are upstream U60 results across several builds. The isolated 766861 benchmarks load only the three BrutalOni mods.
 
 - **Total subscribed:** 68
-- **✅ Clean on U60 + Moono:** 55
+- **✅ Clean on U60 + Moono:** 56
 - **⚠️ Minor warning:** 6
-- **❌ Broken on U60 / upstream:** 6
+- **❌ Broken on U60 / upstream:** 5
 - **⬜ Not in Moono's table:** 1
 
 ## ❌ Broken on U60 / Upstream (Disable These First)
@@ -13,11 +13,10 @@ Checked all 68 installed Workshop IDs on 2026-12-18 against [Moono v2026.12.17.0
 | Mod | ID | Original | Moono | Parity | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Analyzer Doors | [2841162578](https://steamcommunity.com/sharedfiles/filedetails/?id=2841162578) | ❌ | ❌ | ⬜ | fails to load in the original as well, in the colony, in its sweep batch: the crash screen opens while the save loads; PeterHan.PLib.Detours.DetourException: Unable to find sideScreenConfigContentBody on type DetailsScre |
-| Better Farming Effects and Tweaks | [2778941969](https://steamcommunity.com/sharedfiles/filedetails/?id=2778941969) | ❌ | ❌ | ⬜ | broken on U60 (builds 761015 to 764025): it reads `Database.PlantAttributes.YieldAmount`, which U60 renamed `YieldFactor`; on build 763023 its patch on `SpaceTreeConfig.CreatePrefab` throws a MissingFieldException in `Assets.OnPrefabInit` and the original exits while loading; not run in ours |
+| Better Farming Effects and Tweaks | [2778941969](https://steamcommunity.com/sharedfiles/filedetails/?id=2778941969) | ❌ | ❌ | ⬜ | broken on U60 (builds 761015 to 766861): it reads `Database.PlantAttributes.YieldAmount`, which U60 renamed `YieldFactor`; on build 763023 its patch on `SpaceTreeConfig.CreatePrefab` throws a MissingFieldException in `Assets.OnPrefabInit` and the original exits while loading; not run in ours |
 | Better Info Cards | [1960947963](https://steamcommunity.com/sharedfiles/filedetails/?id=1960947963) | ❌ | ❌ | ⬜ | broken on U60 (seen on builds 761211 and 763023): its patch on `SelectToolHoverTextCard.UpdateHoverElements` fails (HarmonyException) and the original exits at start; not run in ours |
 | Bio-Inks: Rechargeable Printing Pods | [2869608898](https://steamcommunity.com/sharedfiles/filedetails/?id=2869608898) | ❌ | ❌ | ⬜ | broken upstream: its printing pod side screen calls `Dropdown.OptionData(string, Sprite)`, which the game's UI library no longer has, so the selected pod (with the mod's BioPrinter) shows no Bio-Ink screen and the crash report screen opens (spec tests/e2e/mods/2869608898-bio-inks.yaml) (same in the original) |
 | Lightning fast Menus | [1852077143](https://steamcommunity.com/sharedfiles/filedetails/?id=1852077143) | ❌ | ❌ | ⬜ | broken upstream: ships no mod_info.yaml, which KMod requires since 2021: it logs "Is missing a mod_info.yaml file and will not be loaded" and leaves the mod disabled (spec tests/e2e/mods/flagged-no-mod-info.yaml) (same in the original) |
-| More Plants | [2819853217](https://steamcommunity.com/sharedfiles/filedetails/?id=2819853217) | ❌ | ❌ | ⬜ | fails to load in the original as well, in its sweep batch |
 
 ## ⚠️ Minor Warnings
 
@@ -63,6 +62,7 @@ Checked all 68 installed Workshop IDs on 2026-12-18 against [Moono v2026.12.17.0
 | Mod Profile Manager [MPM] | [2854869130](https://steamcommunity.com/sharedfiles/filedetails/?id=2854869130) | ✅ | ✅ | ✅ |
 | Mod Updater | [2018291283](https://steamcommunity.com/sharedfiles/filedetails/?id=2018291283) | ✅ | ✅ | ✅ |
 | More Marble Sculptures | [2789182100](https://steamcommunity.com/sharedfiles/filedetails/?id=2789182100) | ✅ | ✅ | ✅ |
+| More Plants | [2819853217](https://steamcommunity.com/sharedfiles/filedetails/?id=2819853217) | ✅ | ✅ | ⬜ |
 | More Small Sculptures | [2875363453](https://steamcommunity.com/sharedfiles/filedetails/?id=2875363453) | ✅ | ✅ | ✅ |
 | No Drop // by @Ony 👾 | [1868454866](https://steamcommunity.com/sharedfiles/filedetails/?id=1868454866) | ✅ | ✅ | ✅ |
 | No Long Commutes | [1725950119](https://steamcommunity.com/sharedfiles/filedetails/?id=1725950119) | ✅ | ✅ | ✅ |

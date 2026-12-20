@@ -233,6 +233,8 @@ namespace BrutalOni.Perf
         private static void Prefix()
         {
             RequireInputsMirrorPatch.LogAndReset();
+            AnimUpdaterThrottlePatch.Reset();
+            PickupableSensorBusyThrottlePatch.Reset();
             try
             {
                 if (GCSettings.LatencyMode == GCLatencyMode.SustainedLowLatency)
@@ -411,6 +413,8 @@ namespace BrutalOni.Perf
     internal static class AnimUpdaterThrottlePatch
     {
         private static readonly Dictionary<object, float> _accDt = new Dictionary<object, float>(8);
+
+        internal static void Reset() => _accDt.Clear();
 
         internal static void Install(Harmony harmony)
         {
@@ -712,6 +716,8 @@ namespace BrutalOni.Perf
         private static readonly AccessTools.FieldRef<PickupableSensor, WorkerBase> FWorker =
             AccessTools.FieldRefAccess<PickupableSensor, WorkerBase>("worker");
         private static readonly HashSet<int> _skipNext = new HashSet<int>(64);
+
+        internal static void Reset() => _skipNext.Clear();
 
         private static bool Prefix(PickupableSensor __instance)
         {

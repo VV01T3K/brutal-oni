@@ -1,7 +1,7 @@
 {
   "oni_build": "U60-766861-SCRPAN",
   "source_sha256": "d407104bd75d76a30a6a5d31c59a12f7c3b67acd89a706ab8325086ec0c23a09",
-  "verified_utc": "2026-12-18T12:49:54.6929956Z",
+  "verified_utc": "2026-12-20T20:06:42.8593684Z",
   "mismatches": 0,
   "targets": [
     {
@@ -30,6 +30,13 @@
       "target": "PropertyTextures.UpdateProperty",
       "il_hash": "f3818952536e32f1",
       "expected": "f3818952536e32f1",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0012",
+      "target": "ColonyDiagnosticUtility.Sim1000ms",
+      "il_hash": "71f96cbf4cf833ca",
+      "expected": "71f96cbf4cf833ca",
       "ok": true
     },
     {
@@ -93,6 +100,20 @@
       "target": "PickupableSensor.Update",
       "il_hash": "7186ebc6c4a7341d",
       "expected": "7186ebc6c4a7341d",
+      "ok": true
+    },
+    {
+      "opt_id": "OPT-0034",
+      "target": "TextureLerper.Update",
+      "il_hash": "3a1e7a3ce7e25c2e",
+      "expected": "3a1e7a3ce7e25c2e",
+      "ok": true
+    },
+    {
+      "opt_id": "FIX-STARMAP",
+      "target": "ClusterMapScreen.OnShow",
+      "il_hash": "d485a4a71d91d46b",
+      "expected": "d485a4a71d91d46b",
       "ok": true
     }
   ]

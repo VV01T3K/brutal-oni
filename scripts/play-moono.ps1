@@ -68,9 +68,7 @@ $env:ONI_HOST_NO_DIALOG = "1"
     --vsync-count 0 `
     --max-frame-rate 120 `
     --game-tweak all `
-    --game-tweak fetch-by-cell `
-    --game-tweak -off-screen-conveyors `
-    --game-tweak off-world-fallers `
-    --game-tweak critter-needs-first `
+    --game-tweak -brain-rate `
+    --game-tweak -low-fps-timing `
     @CameraArgs `
     @ExtraArgs

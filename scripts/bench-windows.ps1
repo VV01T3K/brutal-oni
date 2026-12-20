@@ -98,9 +98,7 @@ $argv = @("--game", $OniGameDir, "--run-home", $HomeDir,
 if ($Headless) { $argv += @("--headless") }
 if ($SimDll) { $argv += @("--native-override", "SimDLL=$SimDll") }
 if ($Perf -and -not ($ExtraArgs -contains "--game-tweak")) {
-    $argv += @("--game-tweak", "all", "--game-tweak", "fetch-by-cell", "--game-tweak", "-off-screen-conveyors",
-               "--game-tweak", "off-world-fallers", "--game-tweak", "critter-needs-first",
-               "--game-tweak", "-brain-rate", "--game-tweak", "-low-fps-timing")
+    $argv += @("--game-tweak", "all", "--game-tweak", "-brain-rate", "--game-tweak", "-low-fps-timing")
 }
 $argv += $ExtraArgs
 $argv += @("--log", $LogFile)
