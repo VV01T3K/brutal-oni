@@ -147,5 +147,11 @@ if ($InstallMods) {
 Write-Host ""
 Write-Host "=== Setup complete! ==="
 Write-Host "Run directly:  .\scripts\play-moono.ps1"
-Write-Host "Or Steam Launch Options:"
-Write-Host "  cmd /c `"set ONI_HOST_NO_DIALOG=1 && `"$MoonoExe`" --native-override `"SimDLL=$SimDllOut`" --vsync-count 0 --max-frame-rate 120 --game-tweak all --game-tweak -brain-rate --game-tweak -low-fps-timing -- %command%`""
+$NoSkyDll = Join-Path $RelDir "windows-no-sky-$MoonoVer\OniMoono.UnityEngine.dll"
+$CameraFlags = if (Test-Path $NoSkyDll) { " --smooth-camera on --smooth-camera-margin off" } else { "" }
+Write-Host "Or Steam Launch Options (direct, no cmd /c so Steam overlay works and no console window opens):"
+Write-Host "  `"$MoonoExe`" --native-override `"SimDLL=$SimDllOut`" --vsync-count 0 --max-frame-rate 120 --game-tweak all --game-tweak -brain-rate --game-tweak -low-fps-timing$CameraFlags -- %command%"
+if ([Environment]::GetEnvironmentVariable("ONI_HOST_NO_DIALOG", "User") -ne "1") {
+    Write-Host "Note: to skip Moono's launcher dialog without cmd /c, set ONI_HOST_NO_DIALOG=1 in your Windows user environment (then restart Steam):"
+    Write-Host "  [Environment]::SetEnvironmentVariable('ONI_HOST_NO_DIALOG', '1', 'User')"
+}
