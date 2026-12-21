@@ -60,6 +60,40 @@ namespace BrutalOni.Perf
         }
     }
 
+    // Stability fix (not a perf change): vanilla Storage.ConsumeAllIgnoringDisease(Tag) and
+    // Storage.ConsumeIgnoringDisease(GameObject) lack the Unity null check that Constructable.OnCompleteWork
+    // and Storage.ConsumeAndGetDisease already have. If a destroyed GameObject remains in Storage.items,
+    // FinishConstruction -> ConsumeAllIgnoringDisease throws NullReferenceException inside GetComponent<PrimaryElement>().
+    [HarmonyPatch(typeof(Storage), nameof(Storage.ConsumeAllIgnoringDisease), typeof(Tag))]
+    internal static class StorageConsumeAllDestroyedGuardPatch
+    {
+        private static void Prefix(Storage __instance)
+        {
+            var items = __instance?.items;
+            if (items == null)
+                return;
+
+            for (int i = items.Count - 1; i >= 0; i--)
+            {
+                if (items[i] == null)
+                    items.RemoveAt(i);
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(Storage), nameof(Storage.ConsumeIgnoringDisease), typeof(GameObject))]
+    internal static class StorageConsumeItemDestroyedGuardPatch
+    {
+        private static bool Prefix(Storage __instance, GameObject item_go)
+        {
+            if (item_go != null)
+                return true;
+
+            __instance?.items?.Remove(item_go);
+            return false;
+        }
+    }
+
     // OPT-0007a: At 6x-10x speed, RoomProber.Sim1000ms fires 6-10 times per real second.
     // Debounce dirty cavity refreshes to at most once every 0.5 real seconds when timeScale > 3x
     // (still runs immediately at <=3x so vanilla responsiveness is untouched).
