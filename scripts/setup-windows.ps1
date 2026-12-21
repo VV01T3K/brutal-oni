@@ -126,7 +126,8 @@ Write-Host "=== [5/5] Building C# Harmony mods ==="
 foreach ($proj in @(
     "src\BrutalOni.BenchMod\BrutalOni.BenchMod.csproj",
     "src\BrutalOni.TurboSpeed\BrutalOni.TurboSpeed.csproj",
-    "src\BrutalOni.Perf\BrutalOni.Perf.csproj"
+    "src\BrutalOni.Perf\BrutalOni.Perf.csproj",
+    "src\BrutalOni.Sweepy\BrutalOni.Sweepy.csproj"
 )) {
     dotnet build (Join-Path $Root $proj) -c Release -v minimal "-p:OniManagedDir=$ManagedDir"
     if ($LASTEXITCODE -ne 0) { throw "dotnet build failed for $proj (exit $LASTEXITCODE)" }
@@ -134,7 +135,7 @@ foreach ($proj in @(
 
 if ($InstallMods) {
     $ModsLocal = Join-Path $env:USERPROFILE "Documents\Klei\OxygenNotIncluded\mods\Local"
-    foreach ($mod in @("BrutalOni.TurboSpeed", "BrutalOni.Perf")) {
+    foreach ($mod in @("BrutalOni.TurboSpeed", "BrutalOni.Perf", "BrutalOni.Sweepy")) {
         $dst = Join-Path $ModsLocal $mod
         New-Item -ItemType Directory -Force -Path $dst | Out-Null
         $srcDir = Join-Path $Root "src\$mod\bin\Release\netstandard2.1"

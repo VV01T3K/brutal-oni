@@ -21,7 +21,8 @@ echo "=== [1/4] Building C# Harmony mods (.NET 10 via mise) ==="
 for proj in \
   "$ROOT/src/BrutalOni.BenchMod/BrutalOni.BenchMod.csproj" \
   "$ROOT/src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj" \
-  "$ROOT/src/BrutalOni.Perf/BrutalOni.Perf.csproj"; do
+  "$ROOT/src/BrutalOni.Perf/BrutalOni.Perf.csproj" \
+  "$ROOT/src/BrutalOni.Sweepy/BrutalOni.Sweepy.csproj"; do
   echo "  -> $(basename "$proj")"
   mise exec -- dotnet build "$proj" -c Release -v minimal
 done
