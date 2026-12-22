@@ -1,6 +1,6 @@
 # U60 + Moono Compatibility Audit of Your 68 Workshop Mods
 
-Checked all 68 installed Workshop IDs on 2026-12-20 against [Moono v2026.12.20.01's compatibility table](https://github.com/tigin-backwards/oni-moono/blob/v2026.12.20.01/docs/MOD_COMPATIBILITY.md). More Plants (`2819853217`) now passes on U60 (`6d8fe9ea`). These are upstream U60 results across several builds. The isolated 766861 benchmarks load only the three BrutalOni mods.
+Checked all 68 installed Workshop IDs on 2026-12-22 against [Moono v2026.12.22.01's compatibility table](https://github.com/tigin-backwards/oni-moono/blob/v2026.12.22.01/docs/MOD_COMPATIBILITY.md). More Plants (`2819853217`) now passes on U60 (`6d8fe9ea`). These are upstream U60 results across several builds. The isolated 766861 benchmarks load only the three BrutalOni mods.
 
 - **Total subscribed:** 68
 - **✅ Clean on U60 + Moono:** 56

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.20.02 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
+# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.22.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
 # Prerequisites: git, curl, python3, dotnet SDK (10+), rust/cargo (stable).
 # Usage:
 #   ./scripts/setup-linux.sh [--install-mods] [--oni-dir /path/to/OxygenNotIncluded]
@@ -7,7 +7,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ONI_GAME_DIR="${ONI_GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/OxygenNotIncluded}"
-MOONO_VER="2026.12.20.02"
+MOONO_VER="2026.12.22.01"
 SIMDLL_REPO="https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 SIMDLL_COMMIT="1f222992bde3f85dc6980d55c0a0acfd67909b83"
 PATCH_FILE="$ROOT/patches/simdll-rust-rc44-opt0006-0035.patch"
