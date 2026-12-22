@@ -1,7 +1,7 @@
 {
   "oni_build": "U60-766861-SCRPAN",
   "source_sha256": "d407104bd75d76a30a6a5d31c59a12f7c3b67acd89a706ab8325086ec0c23a09",
-  "verified_utc": "2026-12-20T20:06:42.8593684Z",
+  "verified_utc": "2026-12-21T19:12:56.6376640Z",
   "mismatches": 0,
   "targets": [
     {
@@ -114,6 +114,27 @@
       "target": "ClusterMapScreen.OnShow",
       "il_hash": "d485a4a71d91d46b",
       "expected": "d485a4a71d91d46b",
+      "ok": true
+    },
+    {
+      "opt_id": "FIX-STORAGE",
+      "target": "Storage.ConsumeAllIgnoringDisease",
+      "il_hash": "910ff786c9863556",
+      "expected": "910ff786c9863556",
+      "ok": true
+    },
+    {
+      "opt_id": "FIX-STORAGE",
+      "target": "Storage.ConsumeIgnoringDisease",
+      "il_hash": "e299bbcce8f1217b",
+      "expected": "e299bbcce8f1217b",
+      "ok": true
+    },
+    {
+      "opt_id": "MOD-SWEEPY",
+      "target": "SweepStates.TryStore",
+      "il_hash": "a35730185e2537f4",
+      "expected": "a35730185e2537f4",
       "ok": true
     }
   ]

@@ -12,6 +12,8 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `mise.toml` — Pins `.NET 10` and `rust@stable` locally via `mise`.
 - `src/BrutalOni.BenchMod/` — Runtime-agnostic Harmony mod (works on both Moono and vanilla ONI) logging JSONL windows with `effective_speed_x` (from `GameClock`), rendered FPS, frame-time percentiles (`p50`/`p95`/`p99`), `SimEveryTick`, `UnsafeSim200ms`, `StepTheSim`, and `BrainScheduler` times. Includes optional `--live-stress` camera panning/zooming + overlay cycling.
 - `src/BrutalOni.TurboSpeed/` — Optional 4×–10× speed mod with multi-substep `SimEveryTick` (keeps each step `≤ 0.20s` so `SimDLL`, `GameClock`, and `Time.deltaTime` stay in lockstep) and proportional Duplicant/Critter `BrainScheduler` quota scaling. In-game hotkeys: `Alt+3/4/5/6/8/0` (3×, 4×, 5×, 6×, 8×, 10×).
+- `src/BrutalOni.Perf/` — Frozen-build `U60-766861` C# runtime optimizations (RoomProber debounce, RequireInputs shadow-verified cache, anim/sensor throttles, starmap pan reset).
+- `src/BrutalOni.Sweepy/` — Allows Sweepy to sweep critter eggs and empty Eco Power Banks.
 - `scripts/bench-moono.sh` — Automated offline benchmark runner.
 - `scripts/bench-windows.ps1` — Windows benchmark runner (isolated `--run-home`, offline `steam_api64.dll` stub, keeps the game window behind your other windows; `-Headless` for sim-only runs).
 - `scripts/summarize-bench.py` — Summarizes a folder of BenchMod JSONL runs into per-run / per-config tables and CSVs.
@@ -33,7 +35,7 @@ cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
 ```
-*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.20.01`, builds all 3 C# mods, and prints the Steam Launch Options.)*
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.20.02`, builds all 4 C# mods, and prints the Steam Launch Options.)*
 
 ### Windows (PowerShell)
 ```powershell
@@ -42,7 +44,7 @@ cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
 ```
-*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.20.01`, builds all 3 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.20.02`, builds all 4 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` + `BrutalOni.Sweepy` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
 
 Smooth camera fixes on Windows (no double sky render, no runaway pan after the starmap): run `scripts/build-moono-windows-patch.sh` in Git Bash (or on Linux and copy `vendor/moono-release/windows-no-sky-<version>/` to the same path on the Windows PC); `play-moono.ps1` installs the patched DLLs and defaults to `-SmoothCamera native` (`presenter`, `full`, `off` also available). When Steam starts Moono directly, copy the folder's DLLs into `vendor\moono-release\oni-moono\player\` and set the user variable `ONI_SMOOTH_CAMERA_NO_SKY=1`. Rebuild after each Moono version bump.
 

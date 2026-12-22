@@ -67,6 +67,9 @@ var pinnedTargets = new (string TypeName, string MethodName, int? ParamCount, st
     ("PickupableSensor", "Update", 0, "7186ebc6c4a7341d", "OPT-0025"),
     ("TextureLerper", "Update", 0, "3a1e7a3ce7e25c2e", "OPT-0034"),
     ("ClusterMapScreen", "OnShow", 1, "d485a4a71d91d46b", "FIX-STARMAP"),
+    ("Storage", "ConsumeAllIgnoringDisease", 1, "910ff786c9863556", "FIX-STORAGE"),
+    ("Storage", "ConsumeIgnoringDisease", 1, "e299bbcce8f1217b", "FIX-STORAGE"),
+    ("SweepStates", "TryStore", 2, "a35730185e2537f4", "MOD-SWEEPY"),
 };
 
 using var asm = AssemblyDefinition.ReadAssembly(srcDll, new ReaderParameters { ReadSymbols = false });
@@ -76,7 +79,7 @@ int mismatches = 0;
 foreach (var (typeName, methodName, paramCount, expectedHash, optId) in pinnedTargets)
 {
     var t = asm.MainModule.GetType(typeName);
-    var m = t?.Methods.FirstOrDefault(x => x.Name == methodName && (paramCount == null || x.Parameters.Count == paramCount));
+    var m = t?.Methods.SingleOrDefault(x => x.Name == methodName && (paramCount == null || x.Parameters.Count == paramCount));
     string got = m != null ? ComputeIlHash(m) : "<missing>";
     bool ok = got == expectedHash;
     if (!ok) mismatches++;
