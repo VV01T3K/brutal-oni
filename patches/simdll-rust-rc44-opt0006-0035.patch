@@ -1,8 +1,16 @@
 diff --git c/simDLL_RS_Kit/simDLL_RS/Cargo.toml w/simDLL_RS_Kit/simDLL_RS/Cargo.toml
-index 51ae357..04e301a 100644
+index 51ae357..976881e 100644
 --- c/simDLL_RS_Kit/simDLL_RS/Cargo.toml
 +++ w/simDLL_RS_Kit/simDLL_RS/Cargo.toml
-@@ -45,6 +45,8 @@ default = []
+@@ -17,7 +17,6 @@ tracing-appender = "0.2"
+ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+ parking_lot = "0.12"
+ once_cell = "1.19"
+-chrono = "0.4"
+ rayon = { version = "1", optional = true }
+ 
+ # Windows 专属：SRWLOCK/条件变量、loader hook（VirtualProtect）、crash dump（SEH/MiniDump）、
+@@ -45,6 +44,8 @@ default = []
  d3-rayon = ["dep:rayon"]
  # A/B 对拍专用：编译时钟锁（RS_InstallClockLock）。发布版不启用。
  abtest = []
@@ -11,6 +19,43 @@ index 51ae357..04e301a 100644
  
  [profile.release]
  panic = "unwind"
+diff --git c/simDLL_RS_Kit/simDLL_RS/src/a_framework/crashdump.rs w/simDLL_RS_Kit/simDLL_RS/src/a_framework/crashdump.rs
+index 6f85d3f..bc25322 100644
+--- c/simDLL_RS_Kit/simDLL_RS/src/a_framework/crashdump.rs
++++ w/simDLL_RS_Kit/simDLL_RS/src/a_framework/crashdump.rs
+@@ -13,6 +13,7 @@ use windows::Win32::System::Diagnostics::Debug::{
+     MiniDumpWriteDump, MINIDUMP_TYPE, EXCEPTION_POINTERS, EXCEPTION_CONTINUE_SEARCH,
+     SetUnhandledExceptionFilter, IsDebuggerPresent,
+ };
++use windows::Win32::System::SystemInformation::GetLocalTime;
+ use windows::Win32::System::Threading::{GetCurrentProcess, GetCurrentProcessId, SwitchToThread};
+ use windows::Win32::Storage::FileSystem::{
+     CreateFileA, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+@@ -63,8 +64,11 @@ unsafe extern "system" fn sim_dll_unhandled_exception_filter(
+     }
+ 
+     // 步骤 3：生成 dump 文件名
+-    let now = chrono::Local::now();
+-    let dump_filename = format!("SimDLL_CRASH_{}.dmp", now.format("%Y%m%d_%H%M%S"));
++    let now = unsafe { GetLocalTime() };
++    let dump_filename = format!(
++        "SimDLL_CRASH_{:04}{:02}{:02}_{:02}{:02}{:02}.dmp",
++        now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond
++    );
+     let dump_path = format!("./logs/{}\0", dump_filename);
+ 
+     tracing::error!(
+@@ -113,8 +117,8 @@ unsafe extern "system" fn sim_dll_unhandled_exception_filter(
+     // 步骤 7：通知 GameMessageHandler（如果已注册）
+     if let Some(handler) = *G_GAME_MESSAGE_HANDLER.lock() {
+         let stacktrace_str = format!(
+-            "simDLL_RS crash at {}\n{} frames captured:\n",
+-            now.format("%Y-%m-%d %H:%M:%S"),
++            "simDLL_RS crash at {:04}-{:02}-{:02} {:02}:{:02}:{:02}\n{} frames captured:\n",
++            now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond,
+             frame_count
+         );
+         let mut trace = stacktrace_str;
 diff --git c/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_api.rs w/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_api.rs
 index 465efc9..2cdb766 100644
 --- c/simDLL_RS_Kit/simDLL_RS/src/a_framework/sim_api.rs
