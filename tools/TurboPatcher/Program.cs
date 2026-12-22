@@ -7,7 +7,11 @@ using Mono.Cecil.Cil;
 // Verify the installed game assembly and its patch targets without rewriting it.
 // The release label comes from the game log. The hash identifies the assembly.
 const string GameBuild = "U60-766861-SCRPAN";
-const string ExpectedU60AssemblyCSharpSha256 = "d407104bd75d76a30a6a5d31c59a12f7c3b67acd89a706ab8325086ec0c23a09";
+var expectedU60AssemblyCSharpSha256 = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+{
+    ["d407104bd75d76a30a6a5d31c59a12f7c3b67acd89a706ab8325086ec0c23a09"] = "linux",
+    ["cba727d58fbf6deb267bae45fa79f00f1138c24b594902308da1ee90794ef9e5"] = "windows",
+};
 
 if (args.Length < 2)
 {
@@ -24,9 +28,9 @@ if (!File.Exists(srcDll))
 }
 
 string actualSha = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(srcDll))).ToLowerInvariant();
-bool shaMatches = actualSha == ExpectedU60AssemblyCSharpSha256;
+bool shaMatches = expectedU60AssemblyCSharpSha256.TryGetValue(actualSha, out string? platform);
 Console.WriteLine($"[TurboPatcher] Source: {srcDll}");
-Console.WriteLine($"[TurboPatcher] SHA-256: {actualSha} ({(shaMatches ? $"MATCHES {GameBuild}" : "MISMATCH!")})");
+Console.WriteLine($"[TurboPatcher] SHA-256: {actualSha} ({(shaMatches ? $"MATCHES {GameBuild} ({platform})" : "MISMATCH!")})");
 if (!shaMatches)
 {
     Console.Error.WriteLine("[TurboPatcher] Refusing to operate on non-pinned ONI build.");
@@ -51,7 +55,7 @@ static string ComputeIlHash(MethodDefinition m)
 // Frozen U60-766861 optimization target fingerprints (must all match before any IL rewrite).
 var pinnedTargets = new (string TypeName, string MethodName, int? ParamCount, string ExpectedHash, string OptId)[]
 {
-    ("Game", "SimEveryTick", 1, "03cff73a2854c311", "OPT-0002"),
+    ("Game", "SimEveryTick", 1, platform == "windows" ? "fe9556f0cf77247c" : "03cff73a2854c311", "OPT-0002"),
     ("SpeedControlScreen", "OnChanged", 0, "cf68443434899f26", "OPT-0002"),
     ("RoomProber", "Sim1000ms", 1, "5b50d3b1f9c576c2", "OPT-0007"),
     ("PropertyTextures", "UpdateProperty", 5, "f3818952536e32f1", "OPT-0011"),

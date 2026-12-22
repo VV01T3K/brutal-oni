@@ -123,13 +123,18 @@ if (-not (Test-Path $SimDllOut)) { throw "Expected SimDLL.dll not found at $SimD
 Write-Host "  -> Built $SimDllOut"
 
 Write-Host "=== [5/5] Building C# Harmony mods ==="
+$Dotnet = "dotnet"
+$UserDotnet = Join-Path $env:USERPROFILE ".dotnet\dotnet.exe"
+if ((Test-Path $UserDotnet) -and -not (& dotnet --list-sdks 2>$null)) {
+    $Dotnet = $UserDotnet
+}
 foreach ($proj in @(
     "src\BrutalOni.BenchMod\BrutalOni.BenchMod.csproj",
     "src\BrutalOni.TurboSpeed\BrutalOni.TurboSpeed.csproj",
     "src\BrutalOni.Perf\BrutalOni.Perf.csproj",
     "src\BrutalOni.Sweepy\BrutalOni.Sweepy.csproj"
 )) {
-    dotnet build (Join-Path $Root $proj) -c Release -v minimal "-p:OniManagedDir=$ManagedDir"
+    & $Dotnet build (Join-Path $Root $proj) -c Release -v minimal "-p:OniManagedDir=$ManagedDir"
     if ($LASTEXITCODE -ne 0) { throw "dotnet build failed for $proj (exit $LASTEXITCODE)" }
 }
 

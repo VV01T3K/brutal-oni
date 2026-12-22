@@ -28,6 +28,9 @@ OUT="$ROOT/vendor/moono-release/windows-no-sky-$VER"
 
 [ -d "$GAME/OxygenNotIncluded_Data/Managed" ] || { echo "ONI not found at $GAME (set ONI_GAME_DIR)" >&2; exit 1; }
 DOTNET="${DOTNET:-$(cd "$ROOT" && mise which dotnet 2>/dev/null || command -v dotnet)}"
+if [ -x "$HOME/.dotnet/dotnet.exe" ] && ! "$DOTNET" --list-sdks 2>/dev/null | grep -q .; then
+  DOTNET="$HOME/.dotnet/dotnet.exe"
+fi
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
