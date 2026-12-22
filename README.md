@@ -139,3 +139,13 @@ Hardware: **Linux (Omarchy 7.2.15), Intel i5-13500H (12C/16T), 23 GB RAM, Intel 
 | **Full stack `OPT-0001..0035` @ 10× ceiling (1280×720 phys, PGO v6, Moono `751dc92d`)** | **9.946×** | **9.998×** | **20.00 FPS (61.4 ms)** | **34.16 ms** | **7.45 ms** |
 
 *(With `OPT-0024`–`OPT-0028`, `Sensor:PickupableSensor` drops **-58.1%** (`3.27 → 1.37 ms/frame`), `BrainScheduler` drops **-47.6%** (`4.50 → 2.31 ms/frame` — faster at 6× than stock Moono at 3× `2.81 ms`), `radiation` drops **-21.4%** (`2.38 → 1.87 ms`), and `OPT-0026` Red-Black 4-stripe `rayon::join` + PGO v4 cuts native `update_data` wall-clock to **`13.35 ms/step`** (`max 18.26 ms`) and pushes the 10× ceiling to **`9.565×` avg / `9.614×` peak**. Back-to-back matched-game-time soak on `ice-city.sav`: **6.003× @ 38.59 FPS (`p95 34.27 ms`)** vs stock Moono **3.000× @ 36.83 FPS (`p95 37.09 ms`)** with 0.00%–0.017% delta across dupes, stress, kcal, gas/liquid/solid mass, and temperature.)*
+
+## License & Third-Party Notices
+
+Original code, mods, tools, scripts, and benchmark harnesses in this repository are licensed under the [MIT License](LICENSE).
+
+This repository does **not** redistribute any game files, binaries, or upstream source trees; setup scripts fetch upstream dependencies directly:
+- **Oxygen Not Included** is © Klei Entertainment. This project is unofficial and not affiliated with or endorsed by Klei Entertainment.
+- **[ONI Moono](https://github.com/tigin-backwards/oni-moono)** is **All rights reserved** (built on [BRUTAL](https://github.com/ahwootech/BRUTAL), Copyright (c) 2024 Ahwoo Limited).
+- **[ONI-SimDLL_Rust](https://github.com/KeringFa/ONI-SimDLL_Rust)** carries no upstream open-source license (all rights reserved by default).
+- Patch files under `patches/` contain original changes applied locally at build time; surrounding upstream context lines remain the property of their respective authors and are not covered by this repository's MIT License.
