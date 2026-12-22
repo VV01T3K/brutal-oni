@@ -28,10 +28,8 @@ export ONI_GAME_DIR
 }
 
 DOTNET=(dotnet)
-CARGO=(cargo)
 if command -v mise >/dev/null 2>&1 && [ -f "$ROOT/mise.toml" ]; then
   DOTNET=(mise exec -- dotnet)
-  CARGO=(mise exec -- cargo)
 fi
 
 echo "=== [1/4] Downloading & SHA-256 verifying ONI Moono v${MOONO_VER} (Linux) ==="
@@ -69,11 +67,7 @@ fi
 
 echo "=== [3/4] Building native Linux libSimDLL.so (d3-rayon + target-cpu=native) ==="
 SIMDLL_CRATE="$SIMDLL_ROOT/simDLL_RS_Kit/simDLL_RS"
-(
-  cd "$SIMDLL_CRATE"
-  RUSTFLAGS="-C target-cpu=native" "${CARGO[@]}" build --release --features d3-rayon --target-dir target-pgo-use
-)
-ls -lh "$SIMDLL_CRATE/target-pgo-use/release/libSimDLL.so"
+"$ROOT/scripts/build-simdll.sh"
 
 echo "=== [4/4] Building C# Harmony mods ==="
 for proj in \

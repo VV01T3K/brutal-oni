@@ -18,6 +18,7 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `scripts/bench-windows.ps1` — Windows benchmark runner (isolated `--run-home`, offline `steam_api64.dll` stub, keeps the game window behind your other windows; `-Headless` for sim-only runs).
 - `scripts/summarize-bench.py` — Summarizes a folder of BenchMod JSONL runs into per-run / per-config tables and CSVs.
 - `benchmarks/results/` — Committed benchmark result sets (raw JSONL, sanitized logs, launch configs, CSV summaries, test output). Saves are never committed.
+- `scripts/build-simdll.sh` — Builds `libSimDLL.so` for `setup-linux.sh` and `build-all.sh`, using the newest local PGO profile if there is one.
 - `scripts/play-moono.sh` — Live play launcher (auto-uses local `oni-moono` + PGO v6 `libSimDLL.so` + `MOONO_SMOOTH_CAMERA=native|presenter|off|full`, defaulting to `native` with `ONI_SMOOTH_CAMERA_NO_SKY=1` for zero-lag hover cards without double-world sky renders).
 - `patches/simdll-rust-rc44-opt0006-0035.patch`, `patches/moono-smooth-camera-no-sky.patch` & `patches/moono-smooth-camera-starmap-keys.patch` — Cumulative `SimDLL_Rust RC-4.4` optimization patch and optional Moono smooth-camera patches (no second sky render; no runaway pan after opening the starmap with a pan key held).
 - `docs/research/` — Archived Phase 0 feasibility research and engine-replacement notes.

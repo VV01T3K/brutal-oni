@@ -9,13 +9,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SIMDLL_DIR="$ROOT/vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS"
-PGO_PROF="${PGO_PROFDATA:-$ROOT/benchmarks/raw/simdll-pgo-v6/merged.profdata}"
-if [ ! -f "$PGO_PROF" ] && [ -f "$ROOT/benchmarks/raw/simdll-pgo-v5/merged.profdata" ]; then
-  PGO_PROF="$ROOT/benchmarks/raw/simdll-pgo-v5/merged.profdata"
-fi
-if [ ! -f "$PGO_PROF" ] && [ -f "$ROOT/benchmarks/raw/simdll-pgo-v4/merged.profdata" ]; then
-  PGO_PROF="$ROOT/benchmarks/raw/simdll-pgo-v4/merged.profdata"
-fi
 
 echo "=== [1/4] Building C# Harmony mods (.NET 10 via mise) ==="
 for proj in \
@@ -44,20 +37,6 @@ echo "=== [3/4] Running SimDLL_Rust unit tests ==="
 )
 
 echo "=== [4/4] Building native Linux libSimDLL.so (d3-rayon + target-cpu=native) ==="
-(
-  cd "$SIMDLL_DIR"
-  if [ -f "$PGO_PROF" ]; then
-    echo "  -> Using PGO profdata: $PGO_PROF"
-    RUSTFLAGS="-C target-cpu=native -C profile-use=$PGO_PROF -C llvm-args=-pgo-warn-missing-function=false" \
-      mise exec -- cargo build --release --features d3-rayon --target-dir target-pgo-use
-    OUT="$SIMDLL_DIR/target-pgo-use/release/libSimDLL.so"
-  else
-    echo "  -> No PGO profdata found; building non-PGO target-cpu=native release"
-    RUSTFLAGS="-C target-cpu=native" \
-      mise exec -- cargo build --release --features d3-rayon --target-dir target-pgo-use
-    OUT="$SIMDLL_DIR/target-pgo-use/release/libSimDLL.so"
-  fi
-  ls -lh "$OUT"
-)
+"$ROOT/scripts/build-simdll.sh"
 
 echo "=== Build complete! ==="
