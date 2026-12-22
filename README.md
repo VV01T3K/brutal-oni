@@ -148,4 +148,5 @@ This repository does **not** redistribute any game files, binaries, or upstream 
 - **Oxygen Not Included** is © Klei Entertainment. This project is unofficial and not affiliated with or endorsed by Klei Entertainment.
 - **[ONI Moono](https://github.com/tigin-backwards/oni-moono)** is **All rights reserved** (built on [BRUTAL](https://github.com/ahwootech/BRUTAL), Copyright (c) 2024 Ahwoo Limited).
 - **[ONI-SimDLL_Rust](https://github.com/KeringFa/ONI-SimDLL_Rust)** carries no upstream open-source license (all rights reserved by default).
-- Patch files under `patches/` contain original changes applied locally at build time; surrounding upstream context lines remain the property of their respective authors and are not covered by this repository's MIT License.
+- **[Fast Track](https://github.com/peterhaneve/ONIMods)** is MIT, Copyright (c) 2024 Peter Han. `src/BrutalOni.Perf/PerfMod.cs` contains code ported from it; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Patch files under `patches/` are not covered by the MIT License. They modify the projects above and quote lines of their source, which remain the property of their respective authors.
