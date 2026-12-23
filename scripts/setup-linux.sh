@@ -86,13 +86,14 @@ for proj in \
   "$ROOT/src/BrutalOni.BenchMod/BrutalOni.BenchMod.csproj" \
   "$ROOT/src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj" \
   "$ROOT/src/BrutalOni.Perf/BrutalOni.Perf.csproj" \
-  "$ROOT/src/BrutalOni.Sweepy/BrutalOni.Sweepy.csproj"; do
+  "$ROOT/src/BrutalOni.Sweepy/BrutalOni.Sweepy.csproj" \
+  "$ROOT/src/BrutalOni.Flydo/BrutalOni.Flydo.csproj"; do
   "${DOTNET[@]}" build "$proj" -c Release -v minimal
 done
 
 if [ "$INSTALL_MODS" = "1" ]; then
   MODS_LOCAL="$HOME/.config/unity3d/Klei/Oxygen Not Included/mods/Local"
-  for mod in BrutalOni.TurboSpeed BrutalOni.Perf BrutalOni.Sweepy; do
+  for mod in BrutalOni.TurboSpeed BrutalOni.Perf BrutalOni.Sweepy BrutalOni.Flydo; do
     mkdir -p "$MODS_LOCAL/$mod"
     cp "$ROOT/src/$mod/bin/Release/netstandard2.1/"{"$mod.dll",mod.yaml,mod_info.yaml} "$MODS_LOCAL/$mod/"
     echo "  -> Installed $mod to $MODS_LOCAL/$mod"
