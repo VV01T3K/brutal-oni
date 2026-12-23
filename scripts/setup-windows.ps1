@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.22.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
+  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.22.02 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
   Prerequisites: Git, .NET 10 SDK (dotnet), Rust stable (cargo + MSVC build tools), Python 3 (benchmark Steam stub).
 .EXAMPLE
   .\scripts\setup-windows.ps1
@@ -13,7 +13,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$MoonoVer = "2026.12.22.01"
+$MoonoVer = "2026.12.22.02"
 $SimDllRepo = "https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 $SimDllCommit = "1f222992bde3f85dc6980d55c0a0acfd67909b83"
 $PatchFile = Join-Path $Root "patches\simdll-rust-rc44-opt0006-0035.patch"
