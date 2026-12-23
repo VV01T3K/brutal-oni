@@ -36,7 +36,7 @@ cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
 ```
-*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.22.02`, builds all 4 C# mods, and prints the Steam Launch Options.)*
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.22.02`, clones Moono's source for the offline Steam stub, builds all 4 C# mods, and prints the Steam Launch Options.)*
 
 ### Windows (PowerShell)
 ```powershell
@@ -67,7 +67,7 @@ mise exec -- dotnet build src/BrutalOni.BenchMod/BrutalOni.BenchMod.csproj -c Re
 mise exec -- dotnet build src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj -c Release
 ```
 
-### 2. Build the offline `--dlc` Steam stub & native Linux `SimDLL_Rust` (`d3-rayon`)
+### 2. Build the offline `--dlc` Steam stub (`setup-linux.sh` already does) & native Linux `SimDLL_Rust` (`d3-rayon`)
 ```bash
 vendor/oni-moono/tools/SteamStub/build.sh --dlc
 (cd vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS && RUSTUP_TOOLCHAIN=stable mise exec -- cargo build --release --features d3-rayon)

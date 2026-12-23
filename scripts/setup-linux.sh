@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.22.02 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
-# Prerequisites: git, curl, python3, dotnet SDK (10+), rust/cargo (stable).
+# Prerequisites: git, curl, python3, C compiler (cc), dotnet SDK (10+), rust/cargo (stable).
 # Usage:
 #   ./scripts/setup-linux.sh [--install-mods] [--oni-dir /path/to/OxygenNotIncluded]
 set -euo pipefail
@@ -32,7 +32,7 @@ if command -v mise >/dev/null 2>&1 && [ -f "$ROOT/mise.toml" ]; then
   DOTNET=(mise exec -- dotnet)
 fi
 
-echo "=== [1/4] Downloading & SHA-256 verifying ONI Moono v${MOONO_VER} (Linux) ==="
+echo "=== [1/5] Downloading & SHA-256 verifying ONI Moono v${MOONO_VER} (Linux) ==="
 REL="$ROOT/vendor/moono-release"
 mkdir -p "$REL"
 if [[ ! -x "$REL/oni-moono/player/OniMoono" || ! -f "$REL/oni-moono/.version" || $(<"$REL/oni-moono/.version") != "$MOONO_VER" ]]; then
@@ -54,7 +54,19 @@ else
   echo "  -> Already installed: $REL/oni-moono/player/OniMoono"
 fi
 
-echo "=== [2/4] Cloning ONI-SimDLL_Rust (RC-4.4) & applying brutal-oni patch ==="
+echo "=== [2/5] Building Moono's offline Steam stub (for benchmarks and build-all.sh) ==="
+# From Moono's own source at the release tag. Live play does not use it.
+MOONO_SRC="$ROOT/vendor/oni-moono"
+if [ ! -d "$MOONO_SRC/.git" ]; then
+  git -c advice.detachedHead=false clone --depth 1 --branch "v$MOONO_VER" https://github.com/tigin-backwards/oni-moono.git "$MOONO_SRC"
+fi
+if [ ! -f "$MOONO_SRC/out/steamstub-dlc/libsteam_api.so" ]; then
+  "$MOONO_SRC/tools/SteamStub/build.sh" --dlc
+else
+  echo "  -> Already built: $MOONO_SRC/out/steamstub-dlc/libsteam_api.so"
+fi
+
+echo "=== [3/5] Cloning ONI-SimDLL_Rust (RC-4.4) & applying brutal-oni patch ==="
 SIMDLL_ROOT="$ROOT/vendor/ONI-SimDLL_Rust"
 if [ ! -d "$SIMDLL_ROOT/.git" ]; then
   git clone "$SIMDLL_REPO" "$SIMDLL_ROOT"
@@ -65,11 +77,11 @@ else
   echo "  -> Already cloned: $SIMDLL_ROOT"
 fi
 
-echo "=== [3/4] Building native Linux libSimDLL.so (d3-rayon + target-cpu=native) ==="
+echo "=== [4/5] Building native Linux libSimDLL.so (d3-rayon + target-cpu=native) ==="
 SIMDLL_CRATE="$SIMDLL_ROOT/simDLL_RS_Kit/simDLL_RS"
 "$ROOT/scripts/build-simdll.sh"
 
-echo "=== [4/4] Building C# Harmony mods ==="
+echo "=== [5/5] Building C# Harmony mods ==="
 for proj in \
   "$ROOT/src/BrutalOni.BenchMod/BrutalOni.BenchMod.csproj" \
   "$ROOT/src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj" \
