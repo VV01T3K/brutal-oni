@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.22.02 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
+  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.25.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
   Prerequisites: Git, .NET 10 SDK (dotnet), Rust stable (cargo + MSVC build tools), Python 3 (benchmark Steam stub).
 .EXAMPLE
   .\scripts\setup-windows.ps1
@@ -13,7 +13,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$MoonoVer = "2026.12.22.02"
+$MoonoVer = "2026.12.25.01"
 $SimDllRepo = "https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 $SimDllCommit = "1f222992bde3f85dc6980d55c0a0acfd67909b83"
 $PatchFile = Join-Path $Root "patches\simdll-rust-rc44-opt0006-0035.patch"
@@ -156,7 +156,7 @@ Write-Host "Run directly:  .\scripts\play-moono.ps1"
 $NoSkyDll = Join-Path $RelDir "windows-no-sky-$MoonoVer\OniMoono.UnityEngine.dll"
 $CameraFlags = if (Test-Path $NoSkyDll) { " --smooth-camera on --smooth-camera-margin off" } else { "" }
 Write-Host "Or Steam Launch Options (direct, no cmd /c so Steam overlay works and no console window opens):"
-Write-Host "  `"$MoonoExe`" --native-override `"SimDLL=$SimDllOut`" --vsync-count 0 --max-frame-rate 120 --game-tweak all --game-tweak -brain-rate --game-tweak -low-fps-timing$CameraFlags -- %command%"
+Write-Host "  `"$MoonoExe`" --native-override `"SimDLL=$SimDllOut`" --vsync-count 0 --max-frame-rate 120 --game-tweak all --game-tweak -brain-rate --game-tweak -low-fps-timing --game-tweak -more-critter-turns --game-tweak -keep-mods-after-crash$CameraFlags -- %command%"
 if ([Environment]::GetEnvironmentVariable("ONI_HOST_NO_DIALOG", "User") -ne "1") {
     Write-Host "Note: to skip Moono's launcher dialog without cmd /c, set ONI_HOST_NO_DIALOG=1 in your Windows user environment (then restart Steam):"
     Write-Host "  [Environment]::SetEnvironmentVariable('ONI_HOST_NO_DIALOG', '1', 'User')"

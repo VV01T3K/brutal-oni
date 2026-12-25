@@ -70,5 +70,7 @@ $env:ONI_HOST_NO_DIALOG = "1"
     --game-tweak all `
     --game-tweak -brain-rate `
     --game-tweak -low-fps-timing `
+    --game-tweak -more-critter-turns `
+    --game-tweak -keep-mods-after-crash `
     @CameraArgs `
     @ExtraArgs

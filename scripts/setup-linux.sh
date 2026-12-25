@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.22.02 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
+# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.25.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
 # Prerequisites: git, curl, python3, C compiler (cc), dotnet SDK (10+), rust/cargo (stable).
 # Usage:
 #   ./scripts/setup-linux.sh [--install-mods] [--oni-dir /path/to/OxygenNotIncluded]
@@ -7,7 +7,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ONI_GAME_DIR="${ONI_GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/OxygenNotIncluded}"
-MOONO_VER="2026.12.22.02"
+MOONO_VER="2026.12.25.01"
 SIMDLL_REPO="https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 SIMDLL_COMMIT="1f222992bde3f85dc6980d55c0a0acfd67909b83"
 PATCH_FILE="$ROOT/patches/simdll-rust-rc44-opt0006-0035.patch"
@@ -104,4 +104,4 @@ echo ""
 echo "=== Setup complete! ==="
 echo "Run directly:  $ROOT/scripts/play-moono.sh"
 echo "Or Steam Launch Options:"
-echo "  ONI_HOST_NO_DIALOG=1 \"$REL/oni-moono/player/OniMoono\" --native-override \"SimDLL=$SIMDLL_CRATE/target-pgo-use/release/libSimDLL.so\" --vsync-count 0 --max-frame-rate 120 --game-tweak all --game-tweak -brain-rate --game-tweak -low-fps-timing -- %command%"
+echo "  ONI_HOST_NO_DIALOG=1 \"$REL/oni-moono/player/OniMoono\" --native-override \"SimDLL=$SIMDLL_CRATE/target-pgo-use/release/libSimDLL.so\" --vsync-count 0 --max-frame-rate 120 --game-tweak all --game-tweak -brain-rate --game-tweak -low-fps-timing --game-tweak -more-critter-turns --game-tweak -keep-mods-after-crash -- %command%"
