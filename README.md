@@ -20,6 +20,7 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `scripts/summarize-bench.py` — Summarizes a folder of BenchMod JSONL runs into per-run / per-config tables and CSVs.
 - `benchmarks/results/` — Committed benchmark result sets (raw JSONL, sanitized logs, launch configs, CSV summaries, test output). Saves are never committed.
 - `scripts/build-simdll.sh` — Builds `libSimDLL.so` for `setup-linux.sh` and `build-all.sh`, using the newest local PGO profile if there is one.
+- `scripts/build-moono-linux.sh` — Builds the Linux player `play-moono.sh` prefers, with the smooth-camera patches, for the Moono version `setup-linux.sh` pins.
 - `scripts/play-moono.sh` — Live play launcher (auto-uses local `oni-moono` + PGO v6 `libSimDLL.so` + `MOONO_SMOOTH_CAMERA=native|presenter|off|full`, defaulting to `native` with `ONI_SMOOTH_CAMERA_NO_SKY=1` for zero-lag hover cards without double-world sky renders).
 - `patches/simdll-rust-rc44-opt0006-0035.patch`, `patches/moono-smooth-camera-no-sky.patch` & `patches/moono-smooth-camera-starmap-keys.patch` — Cumulative `SimDLL_Rust RC-4.4` optimization patch and optional Moono smooth-camera patches (no second sky render; no runaway pan after opening the starmap with a pan key held).
 - `docs/research/` — Archived Phase 0 feasibility research and engine-replacement notes.
@@ -37,7 +38,7 @@ cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
 ```
-*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.22.02`, clones Moono's source for the offline Steam stub, builds all 5 C# mods, and prints the Steam Launch Options.)*
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.25.01`, clones Moono's source for the offline Steam stub, builds all 5 C# mods, and prints the Steam Launch Options.)*
 
 ### Windows (PowerShell)
 ```powershell
@@ -46,7 +47,7 @@ cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
 ```
-*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.22.02`, builds all 5 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` + `BrutalOni.Sweepy` + `BrutalOni.Flydo` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.25.01`, builds all 5 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` + `BrutalOni.Sweepy` + `BrutalOni.Flydo` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
 
 Smooth camera fixes on Windows (no double sky render, no runaway pan after the starmap): run `scripts/build-moono-windows-patch.sh` in Git Bash (or on Linux and copy `vendor/moono-release/windows-no-sky-<version>/` to the same path on the Windows PC); `play-moono.ps1` installs the patched DLLs and defaults to `-SmoothCamera native` (`presenter`, `full`, `off` also available). When Steam starts Moono directly, copy the folder's DLLs into `vendor\moono-release\oni-moono\player\` and set the user variable `ONI_SMOOTH_CAMERA_NO_SKY=1`. Rebuild after each Moono version bump.
 
@@ -92,7 +93,7 @@ scripts/bench-moono.sh saves/benchmark/ice-city.sav \
 
 ## Verified Benchmark Results
 
-**Linux, December 18, ONI U60-766861.** [Moono upgrade and throttle comparisons](benchmarks/results/2026-12-18-linux-moono/README.md) include both colonies at 6×, the [performance mod review](docs/fasttrack-audit.md) and [Workshop compatibility check](docs/my-mods-u60-audit.md). Both setup scripts keep the previous packaged player when upgrading. A local Linux build in `vendor/oni-moono/out/player` still takes precedence over the packaged player. Rebuild that checkout separately when changing releases.
+**Linux, December 18, ONI U60-766861.** [Moono upgrade and throttle comparisons](benchmarks/results/2026-12-18-linux-moono/README.md) include both colonies at 6×, the [performance mod review](docs/fasttrack-audit.md) and [Workshop compatibility check](docs/my-mods-u60-audit.md). Both setup scripts keep the previous packaged player when upgrading. A local Linux build in `vendor/oni-moono/out/player` still takes precedence over the packaged player. Run `scripts/build-moono-linux.sh` after each Moono version bump to rebuild it with the smooth-camera patches.
 
 **Windows (Ryzen 5 5600 + RTX 3090, ONI `U60-766861`, Moono `v2026.12.10.01`, 2026-12-13):** `Lumas Shadow` cycle 338 — vanilla 3× `2.96× / 144 FPS`; brutal-oni 3× `2.97× / 162 FPS` (`StepTheSim -18%`); 6× `5.97× / 135 FPS`; 10× `9.87× / 106 FPS`; OPT-0018 shadow `0` divergences; 369/369 unit tests. Windows PGO gave no gain. Full data: [benchmarks/results/2026-12-13-windows-r5-5600-rtx3090](benchmarks/results/2026-12-13-windows-r5-5600-rtx3090/README.md).
 Megabase `ice-city.sav` (cycle 1126, 21 dupes) — vanilla 3× `2.98× / 86 FPS`; brutal-oni 3× `2.98× / 103 FPS`; 6× `5.99× / 79 FPS` (locked); 10× `9.93× / ~45 FPS` (close, not locked); OPT-0018 shadow `66,740` checks / `0` divergences; heavy-colony PGO also no gain. Full data: [benchmarks/results/2026-12-13-windows-r5-5600-rtx3090-ice-city](benchmarks/results/2026-12-13-windows-r5-5600-rtx3090-ice-city/README.md).
