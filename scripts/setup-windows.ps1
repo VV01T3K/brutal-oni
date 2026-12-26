@@ -133,7 +133,8 @@ foreach ($proj in @(
     "src\BrutalOni.TurboSpeed\BrutalOni.TurboSpeed.csproj",
     "src\BrutalOni.Perf\BrutalOni.Perf.csproj",
     "src\BrutalOni.Sweepy\BrutalOni.Sweepy.csproj",
-    "src\BrutalOni.Flydo\BrutalOni.Flydo.csproj"
+    "src\BrutalOni.Flydo\BrutalOni.Flydo.csproj",
+    "src\BrutalOni.MiniFridge\BrutalOni.MiniFridge.csproj"
 )) {
     & $Dotnet build (Join-Path $Root $proj) -c Release -v minimal "-p:OniManagedDir=$ManagedDir"
     if ($LASTEXITCODE -ne 0) { throw "dotnet build failed for $proj (exit $LASTEXITCODE)" }
@@ -141,7 +142,7 @@ foreach ($proj in @(
 
 if ($InstallMods) {
     $ModsLocal = Join-Path $env:USERPROFILE "Documents\Klei\OxygenNotIncluded\mods\Local"
-    foreach ($mod in @("BrutalOni.TurboSpeed", "BrutalOni.Perf", "BrutalOni.Sweepy", "BrutalOni.Flydo")) {
+    foreach ($mod in @("BrutalOni.TurboSpeed", "BrutalOni.Perf", "BrutalOni.Sweepy", "BrutalOni.Flydo", "BrutalOni.MiniFridge")) {
         $dst = Join-Path $ModsLocal $mod
         New-Item -ItemType Directory -Force -Path $dst | Out-Null
         $srcDir = Join-Path $Root "src\$mod\bin\Release\netstandard2.1"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reproducible one-command build & verification script for brutal-oni (ONI U60-766861).
 # Builds:
-#   1. All 5 C# Harmony mods (BrutalOni.BenchMod, BrutalOni.TurboSpeed, BrutalOni.Perf, BrutalOni.Sweepy, BrutalOni.Flydo)
+#   1. All 6 C# Harmony mods (BrutalOni.BenchMod, BrutalOni.TurboSpeed, BrutalOni.Perf, BrutalOni.Sweepy, BrutalOni.Flydo, BrutalOni.MiniFridge)
 #   2. Moono's offline --dlc Steam stub (libsteam_api.so)
 #   3. Native Linux SimDLL_Rust (--features d3-rayon, -C target-cpu=native, PGO if profdata exists)
 #   4. Runs Rust c2_physics + c_simulation + d3_rayon unit tests
@@ -16,7 +16,8 @@ for proj in \
   "$ROOT/src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj" \
   "$ROOT/src/BrutalOni.Perf/BrutalOni.Perf.csproj" \
   "$ROOT/src/BrutalOni.Sweepy/BrutalOni.Sweepy.csproj" \
-  "$ROOT/src/BrutalOni.Flydo/BrutalOni.Flydo.csproj"; do
+  "$ROOT/src/BrutalOni.Flydo/BrutalOni.Flydo.csproj" \
+  "$ROOT/src/BrutalOni.MiniFridge/BrutalOni.MiniFridge.csproj"; do
   echo "  -> $(basename "$proj")"
   mise exec -- dotnet build "$proj" -c Release -v minimal
 done
