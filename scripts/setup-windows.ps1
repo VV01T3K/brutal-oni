@@ -14,6 +14,9 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $MoonoVer = "2026.12.25.01"
+# Bump these with $MoonoVer, once `gh attestation verify <zip> -R tigin-backwards/oni-moono` passes.
+$MoonoCommit = "7fca9cd2ec64c0e6d2b8346e10fb9a76ab481fe4"
+$MoonoZipSha256 = "e1db2ba75c853dd85ee5dd579222bd52cd66cba838b60a0cf4661b71eaf54c08"
 $SimDllRepo = "https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 $SimDllCommit = "1f222992bde3f85dc6980d55c0a0acfd67909b83"
 $PatchFile = Join-Path $Root "patches\simdll-rust-rc44-opt0006-0035.patch"
@@ -33,31 +36,20 @@ $VersionFile = Join-Path $MoonoDir ".version"
 if (!(Test-Path $MoonoExe) -or !(Test-Path $VersionFile) -or (Get-Content $VersionFile -Raw).Trim() -ne $MoonoVer) {
     $BaseUrl = "https://github.com/tigin-backwards/oni-moono/releases/download/v$MoonoVer"
     $ZipPath = Join-Path $RelDir "oni-moono-$MoonoVer-windows-x64.zip"
-    $SumPath = Join-Path $RelDir "oni-moono-$MoonoVer-windows-x64.SHA256SUMS"
     Invoke-WebRequest -Uri "$BaseUrl/oni-moono-$MoonoVer-windows-x64.zip" -OutFile $ZipPath
-    Invoke-WebRequest -Uri "$BaseUrl/oni-moono-$MoonoVer-windows-x64.SHA256SUMS" -OutFile $SumPath
+    $ZipHash = (Get-FileHash -Algorithm SHA256 $ZipPath).Hash
+    if ($ZipHash -ne $MoonoZipSha256) { throw "SHA-256 mismatch for ${ZipPath}: expected $MoonoZipSha256, got $ZipHash" }
     $Stage = Join-Path $RelDir ([guid]::NewGuid().ToString())
     Expand-Archive -Path $ZipPath -DestinationPath $Stage
     $Candidate = Join-Path $Stage "oni-moono"
 
-    # Verify extracted files against official SHA256SUMS
-    foreach ($line in Get-Content $SumPath) {
-        if ($line -match '^([0-9a-fA-F]{64})\s+\*?(.+)$') {
-            $expected = $Matches[1].ToLowerInvariant()
-            $relPath = $Matches[2].Trim()
-            $fullPath = Join-Path $Candidate $relPath
-            if (-not (Test-Path $fullPath)) { throw "Missing expected Moono file: $relPath" }
-            $actual = (Get-FileHash -Algorithm SHA256 $fullPath).Hash.ToLowerInvariant()
-            if ($actual -ne $expected) { throw "SHA-256 mismatch for ${relPath}: expected $expected, got $actual" }
-        }
-    }
     Set-Content (Join-Path $Candidate ".version") $MoonoVer -Encoding ascii
     if (Test-Path $MoonoDir) {
         Move-Item $MoonoDir (Join-Path $RelDir "previous.$([guid]::NewGuid())")
     }
     Move-Item $Candidate $MoonoDir
     Remove-Item $Stage
-    Write-Host "  -> All Moono v$MoonoVer files SHA-256 verified OK!"
+    Write-Host "  -> Verified Moono v$MoonoVer"
 } else {
     Write-Host "  -> Already installed: $MoonoExe"
 }
@@ -85,7 +77,8 @@ if (-not (Test-Path $StubDll)) {
             throw "'$MoonoSrc' is not a valid git repository (delete it and re-run setup)."
         }
         git -C $MoonoSrc sparse-checkout set tools/SteamStub src/ThirdParty/Steamworks.NET/Runtime/autogen
-        git -C $MoonoSrc -c advice.detachedHead=false checkout "v$MoonoVer"
+        git -C $MoonoSrc -c advice.detachedHead=false checkout $MoonoCommit
+        if ($LASTEXITCODE -ne 0) { throw "git checkout of Moono $MoonoCommit failed" }
         New-Item -ItemType Directory -Force -Path (Split-Path $StubDll) | Out-Null
         & $Python -I (Join-Path $MoonoSrc "tools\SteamStub\gen.py") `
             (Join-Path $MoonoSrc "src\ThirdParty\Steamworks.NET\Runtime\autogen\NativeMethods.cs") $StubDll --dlc
@@ -109,10 +102,12 @@ if (-not (Test-Path (Join-Path $SimDllRoot ".git"))) {
 
 Write-Host "=== [4/5] Building native Windows SimDLL.dll (d3-rayon + target-cpu=native) ==="
 $SimDllCrate = Join-Path $SimDllRoot "simDLL_RS_Kit\simDLL_RS"
+# Upstream has no Cargo.lock, so without ours cargo would pick the newest crates.
+Copy-Item (Join-Path $Root "patches\simdll-rust-Cargo.lock") (Join-Path $SimDllCrate "Cargo.lock") -Force
 Push-Location $SimDllCrate
 try {
     $env:RUSTFLAGS = "-C target-cpu=native"
-    cargo build --release --features d3-rayon --target-dir target-pgo-use
+    cargo build --locked --release --features d3-rayon --target-dir target-pgo-use
     if ($LASTEXITCODE -ne 0) { throw "cargo build of SimDLL.dll failed (exit $LASTEXITCODE)" }
 } finally {
     Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
