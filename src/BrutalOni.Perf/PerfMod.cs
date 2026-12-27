@@ -94,6 +94,39 @@ namespace BrutalOni.Perf
         }
     }
 
+    // Stability fix (not a perf change): on load, a stored duplicant found outside any storage is respawned
+    // (StoredMinionIdentity.CleanupLimboMinions), which queues the "Changed Outfit" effect. WearableAccessorizer.Update
+    // can then run before the new colony's LockerNavigator activates, while the static still points at the previous
+    // colony's destroyed one, and throws NullReferenceException. Waiting keeps the effect queued until it exists.
+    [HarmonyPatch(typeof(WearableAccessorizer), "Update")]
+    internal static class OutfitChangeFxLockerGuardPatch
+    {
+        private static bool Prefix() => LockerNavigator.Instance != null;
+    }
+
+    // Stability fix (not a perf change): a Trailblazer/Rover lander takes its module's material but starts at 293 K,
+    // so one made of e.g. solid mercury (melts at 234 K) melted as soon as it left the module, and the duplicant
+    // stored inside was lost. The melt is held back until the lander has landed and let its passenger or cargo out.
+    // The sim repeats the melt event on every pass, so the lander then melts by itself.
+    [HarmonyPatch(typeof(SimTemperatureTransfer), nameof(SimTemperatureTransfer.DoOreMeltTransition))]
+    internal static class LanderMeltAfterLandingPatch
+    {
+        private static readonly Dictionary<int, SimTemperatureTransfer> Instances =
+            AccessTools.StaticFieldRefAccess<Dictionary<int, SimTemperatureTransfer>>(
+                AccessTools.Field(typeof(SimTemperatureTransfer), "handleInstanceMap"))();
+
+        private static bool Prefix(int sim_handle)
+        {
+            if (!Instances.TryGetValue(sim_handle, out var transfer) || transfer == null)
+                return true;
+            if (transfer.gameObject.GetDef<CargoLander.Def>() == null)
+                return true;
+
+            var smi = transfer.gameObject.GetSMI<CargoLander.StatesInstance>();
+            return smi != null && smi.IsInsideState(smi.sm.grounded.empty);
+        }
+    }
+
     // OPT-0007a: At 6x-10x speed, RoomProber.Sim1000ms fires 6-10 times per real second.
     // Debounce dirty cavity refreshes to at most once every 0.5 real seconds when timeScale > 3x
     // (still runs immediately at <=3x so vanilla responsiveness is untouched).
