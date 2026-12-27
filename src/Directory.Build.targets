@@ -1,0 +1,7 @@
+<Project>
+  <!-- Not in Directory.Build.props: Update only sees the files the SDK has already listed. -->
+  <ItemGroup>
+    <None Update="mod.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="mod_info.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
