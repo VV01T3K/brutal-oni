@@ -10,6 +10,7 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 ## Layout
 
 - `mise.toml` — Pins `.NET 10` and `rust@stable` locally via `mise`.
+- `src/Directory.Build.props`, `src/Directory.Build.targets` — Build settings and game references shared by all the mods.
 - `src/BrutalOni.BenchMod/` — Runtime-agnostic Harmony mod (works on both Moono and vanilla ONI) logging JSONL windows with `effective_speed_x` (from `GameClock`), rendered FPS, frame-time percentiles (`p50`/`p95`/`p99`), `SimEveryTick`, `UnsafeSim200ms`, `StepTheSim`, and `BrainScheduler` times. Includes optional `--live-stress` camera panning/zooming + overlay cycling.
 - `src/BrutalOni.TurboSpeed/` — Optional 4×–10× speed mod with multi-substep `SimEveryTick` (keeps each step `≤ 0.20s` so `SimDLL`, `GameClock`, and `Time.deltaTime` stay in lockstep) and proportional Duplicant/Critter `BrainScheduler` quota scaling. In-game hotkeys: `Alt+3/4/5/6/8/0` (3×, 4×, 5×, 6×, 8×, 10×).
 - `src/BrutalOni.Perf/` — Frozen-build `U60-766861` C# runtime optimizations (RoomProber debounce, RequireInputs shadow-verified cache, anim/sensor throttles, starmap pan reset).
@@ -17,6 +18,7 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `src/BrutalOni.Flydo/` — New Flydos start at priority 9 with Eco Power Banks enabled; On-Demand Production (Workshop `3797420331`) can maintain a number of Flydos.
 - `src/BrutalOni.MiniFridge/` — Mini-Fridges can be built on a back wall (e.g. drywall) or against a side wall, not just on the floor.
 - `scripts/bench-moono.sh` — Automated offline benchmark runner.
+- `scripts/bench-vanilla.sh` — The same benchmark on the original Unity game, for comparison.
 - `scripts/bench-windows.ps1` — Windows benchmark runner (isolated `--run-home`, offline `steam_api64.dll` stub, keeps the game window behind your other windows; `-Headless` for sim-only runs).
 - `scripts/summarize-bench.py` — Summarizes a folder of BenchMod JSONL runs into per-run / per-config tables and CSVs.
 - `benchmarks/results/` — Committed benchmark result sets (raw JSONL, sanitized logs, launch configs, CSV summaries, test output). Saves are never committed.
@@ -30,7 +32,7 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 
 ## Moving to a New Machine (Linux & Windows)
 
-Prerequisites: **Git**, **.NET 10 SDK** (`dotnet`), and **Rust stable** (`cargo`; on Windows also Visual Studio C++ Build Tools), plus a Steam install of **Oxygen Not Included** (build `766861`).
+Prerequisites: **Git**, **.NET 10 SDK** (`dotnet`), and **Rust stable** (`cargo`; on Windows also Visual Studio C++ Build Tools), plus a Steam install of **Oxygen Not Included** (build `766861`). On Linux, `scripts/build-all.sh` and the benchmark scripts also need [mise](https://mise.jdx.dev).
 
 ### Linux
 ```bash
@@ -73,7 +75,7 @@ mise exec -- dotnet build src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj -
 ### 2. Build the offline `--dlc` Steam stub (`setup-linux.sh` already does) & native Linux `SimDLL_Rust` (`d3-rayon`)
 ```bash
 vendor/oni-moono/tools/SteamStub/build.sh --dlc
-(cd vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS && RUSTUP_TOOLCHAIN=stable mise exec -- cargo build --release --features d3-rayon)
+scripts/build-simdll.sh
 ```
 
 ### 3. Run an isolated benchmark
@@ -85,7 +87,7 @@ scripts/bench-moono.sh saves/benchmark/ice-city.sav --name moono-icecity --speed
 scripts/bench-moono.sh saves/benchmark/ice-city.sav \
   --name icecity-720p-6x-stress \
   --speed 2 --turbo-speed 6 \
-  --simdll vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS/target/release/libSimDLL.so \
+  --simdll vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS/target-pgo-use/release/libSimDLL.so \
   --float --width 1280 --height 720 --live-stress \
   --warmup 5 --duration 20 --workspace 9
 ```
