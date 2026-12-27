@@ -24,5 +24,5 @@ else
 fi
 
 cd "$SIMDLL_DIR"
-RUSTFLAGS="$FLAGS" "${CARGO[@]}" build --release --features d3-rayon --target-dir target-pgo-use
+RUSTFLAGS="$FLAGS" "${CARGO[@]}" build --locked --release --features d3-rayon --target-dir target-pgo-use
 ls -lh "$SIMDLL_DIR/target-pgo-use/release/libSimDLL.so"

@@ -12,7 +12,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PATCHES=("$ROOT/patches/moono-smooth-camera-no-sky.patch" "$ROOT/patches/moono-smooth-camera-starmap-keys.patch")
 GAME="${ONI_GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/OxygenNotIncluded}"
 VER="$(sed -n 's/^MOONO_VER="\(.*\)"/\1/p' "$ROOT/scripts/setup-linux.sh")"
-[ -n "$VER" ] || { echo "No MOONO_VER in scripts/setup-linux.sh" >&2; exit 1; }
+COMMIT="$(sed -n 's/^MOONO_COMMIT="\(.*\)"/\1/p' "$ROOT/scripts/setup-linux.sh")"
+[ -n "$VER" ] && [ -n "$COMMIT" ] || { echo "No MOONO_VER or MOONO_COMMIT in scripts/setup-linux.sh" >&2; exit 1; }
 [ -d "$ROOT/vendor/oni-moono/.git" ] || { echo "vendor/oni-moono is missing: run scripts/setup-linux.sh first" >&2; exit 1; }
 [ -d "$GAME/OxygenNotIncluded_Data/Managed" ] || { echo "ONI not found at $GAME (set ONI_GAME_DIR)" >&2; exit 1; }
 DOTNET="${DOTNET:-$(cd "$ROOT" && mise which dotnet 2>/dev/null || command -v dotnet)}"
@@ -20,7 +21,7 @@ OUT="$ROOT/vendor/oni-moono/out"
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-git -c advice.detachedHead=false clone -q --depth 1 --branch "v$VER" https://github.com/tigin-backwards/oni-moono.git "$WORK/src"
+"$ROOT/scripts/clone-moono.sh" "$VER" "$COMMIT" "$WORK/src"
 for p in "${PATCHES[@]}"; do git -C "$WORK/src" apply "$p"; done
 
 echo "=== Building Moono v$VER + brutal-oni smooth-camera patches ==="

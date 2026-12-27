@@ -33,9 +33,9 @@ fi
 echo "=== [3/4] Running SimDLL_Rust unit tests ==="
 (
   cd "$SIMDLL_DIR"
-  mise exec -- cargo test --features d3-rayon --lib c2_physics:: -- --test-threads=1 -q
-  mise exec -- cargo test --features d3-rayon --lib c_simulation:: -- --test-threads=1 -q
-  mise exec -- cargo test --features d3-rayon --lib d3_rayon:: -- --test-threads=1 -q
+  mise exec -- cargo test --locked --features d3-rayon --lib c2_physics:: -- --test-threads=1 -q
+  mise exec -- cargo test --locked --features d3-rayon --lib c_simulation:: -- --test-threads=1 -q
+  mise exec -- cargo test --locked --features d3-rayon --lib d3_rayon:: -- --test-threads=1 -q
 )
 
 echo "=== [4/4] Building native Linux libSimDLL.so (d3-rayon + target-cpu=native) ==="

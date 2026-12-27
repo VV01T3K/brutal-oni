@@ -22,7 +22,8 @@ case "$(uname -s)" in
 esac
 GAME="${ONI_GAME_DIR:-$DEFAULT_GAME}"
 VER="$(sed -n 's/^\$MoonoVer = "\(.*\)"/\1/p' "$ROOT/scripts/setup-windows.ps1")"
-[ -n "$VER" ] || { echo "No \$MoonoVer in scripts/setup-windows.ps1" >&2; exit 1; }
+COMMIT="$(sed -n 's/^\$MoonoCommit = "\(.*\)"/\1/p' "$ROOT/scripts/setup-windows.ps1")"
+[ -n "$VER" ] && [ -n "$COMMIT" ] || { echo "No \$MoonoVer or \$MoonoCommit in scripts/setup-windows.ps1" >&2; exit 1; }
 TAG="v$VER"
 OUT="$ROOT/vendor/moono-release/windows-no-sky-$VER"
 
@@ -34,7 +35,7 @@ fi
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-git clone -q --depth 1 --branch "$TAG" https://github.com/tigin-backwards/oni-moono.git "$WORK/src" 2>/dev/null
+"$ROOT/scripts/clone-moono.sh" "$VER" "$COMMIT" "$WORK/src"
 for p in "${PATCHES[@]}"; do git -C "$WORK/src" apply "$p"; done
 # Moono's global.json pins an exact SDK; use whichever .NET 10 SDK is installed.
 "$DOTNET" --list-sdks | grep -q "^$(sed -n 's/.*"version": "\(.*\)".*/\1/p' "$WORK/src/global.json") " || rm "$WORK/src/global.json"

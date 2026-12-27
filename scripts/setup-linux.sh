@@ -8,6 +8,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ONI_GAME_DIR="${ONI_GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/OxygenNotIncluded}"
 MOONO_VER="2026.12.25.01"
+# Bump these with MOONO_VER, once `gh attestation verify <zip> -R tigin-backwards/oni-moono` passes.
+MOONO_COMMIT="7fca9cd2ec64c0e6d2b8346e10fb9a76ab481fe4"
+MOONO_ZIP_SHA256="c9ce4ec526af4895cef0fa468ca405da7da52c00ecc0d5bd8e789f39d486bd89"
+# Microsoft's .NET runtime, put into the Moono release when that bundles an older one (security fixes).
+NET_VER="10.0.16"
+NET_NUPKG_SHA256="6a811607ee89e2927046bf0786cf8c8d0acbb884dbd2a6606cac3ad6f0ba234d"
 SIMDLL_REPO="https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 SIMDLL_COMMIT="1f222992bde3f85dc6980d55c0a0acfd67909b83"
 PATCH_FILE="$ROOT/patches/simdll-rust-rc44-opt0006-0035.patch"
@@ -40,9 +46,8 @@ if [[ ! -x "$REL/oni-moono/player/OniMoono" || ! -f "$REL/oni-moono/.version" ||
   trap 'rm -rf "$stage"' EXIT
   BASE_URL="https://github.com/tigin-backwards/oni-moono/releases/download/v${MOONO_VER}"
   curl -fsSL -o "$REL/oni-moono-${MOONO_VER}-linux-x64.zip" "$BASE_URL/oni-moono-${MOONO_VER}-linux-x64.zip"
-  curl -fsSL -o "$REL/oni-moono-${MOONO_VER}-linux-x64.SHA256SUMS" "$BASE_URL/oni-moono-${MOONO_VER}-linux-x64.SHA256SUMS"
+  echo "$MOONO_ZIP_SHA256  $REL/oni-moono-${MOONO_VER}-linux-x64.zip" | sha256sum -c --quiet
   python3 -m zipfile -e "$REL/oni-moono-${MOONO_VER}-linux-x64.zip" "$stage"
-  (cd "$stage/oni-moono" && sha256sum -c "$REL/oni-moono-${MOONO_VER}-linux-x64.SHA256SUMS" --quiet)
   chmod +x "$stage/oni-moono/player/OniMoono"
   echo "$MOONO_VER" > "$stage/oni-moono/.version"
   if [ -d "$REL/oni-moono" ]; then
@@ -54,11 +59,40 @@ else
   echo "  -> Already installed: $REL/oni-moono/player/OniMoono"
 fi
 
+PLAYER="$REL/oni-moono/player"
+NET_PACK="Microsoft.NETCore.App.Runtime.linux-x64"
+BUNDLED_NET="$(grep -oPm1 "runtimepack\.$NET_PACK/\K[0-9.]+" "$PLAYER/OniMoono.deps.json")"
+if [ "$BUNDLED_NET" != "$NET_VER" ] && [ "$(printf '%s\n' "$BUNDLED_NET" "$NET_VER" | sort -V | tail -1)" = "$NET_VER" ]; then
+  net=$(mktemp -d "$REL/dotnet.XXXXXXXX")
+  trap 'rm -rf "${stage:-}" "$net"' EXIT
+  curl -fsSL -o "$net/net.nupkg" "https://api.nuget.org/v3-flatcontainer/${NET_PACK,,}/$NET_VER/${NET_PACK,,}.$NET_VER.nupkg"
+  echo "$NET_NUPKG_SHA256  $net/net.nupkg" | sha256sum -c --quiet
+  python3 -m zipfile -e "$net/net.nupkg" "$net/pack"
+  # Only the files deps.json takes from the runtime: Moono replaces some of .NET's own, such as
+  # System.Runtime.Serialization.Formatters.dll, whose stock copy crashes the game.
+  python3 - "$PLAYER" "$net/pack/runtimes/linux-x64" <<'PY'
+import json, os, shutil, sys
+player, pack = sys.argv[1:]
+deps = json.load(open(f"{player}/OniMoono.deps.json"))
+libraries = next(t for t in deps["targets"].values() if t)
+runtime = next(v for k, v in libraries.items() if k.startswith("runtimepack.Microsoft.NETCore.App.Runtime."))
+for kind, folder in (("runtime", "lib/net10.0"), ("native", "native")):
+    for name in runtime[kind]:
+        # A new file, not a write into the old one, which a running game may have mapped.
+        os.remove(f"{player}/{name}")
+        shutil.copyfile(f"{pack}/{folder}/{name}", f"{player}/{name}")
+PY
+  chmod +x "$PLAYER/createdump"
+  sed -i "s/\"version\": \"$BUNDLED_NET\"/\"version\": \"$NET_VER\"/" "$PLAYER/OniMoono.runtimeconfig.json"
+  sed -i "/runtimepack\.$NET_PACK/s/$BUNDLED_NET/$NET_VER/" "$PLAYER/OniMoono.deps.json"
+  echo "  -> Updated Moono's .NET runtime from $BUNDLED_NET to $NET_VER"
+fi
+
 echo "=== [2/5] Building Moono's offline Steam stub (for benchmarks and build-all.sh) ==="
 # From Moono's own source at the release tag. Live play does not use it.
 MOONO_SRC="$ROOT/vendor/oni-moono"
 if [ ! -d "$MOONO_SRC/.git" ]; then
-  git -c advice.detachedHead=false clone --depth 1 --branch "v$MOONO_VER" https://github.com/tigin-backwards/oni-moono.git "$MOONO_SRC"
+  "$ROOT/scripts/clone-moono.sh" "$MOONO_VER" "$MOONO_COMMIT" "$MOONO_SRC"
 fi
 if [ ! -f "$MOONO_SRC/out/steamstub-dlc/libsteam_api.so" ]; then
   "$MOONO_SRC/tools/SteamStub/build.sh" --dlc
@@ -79,6 +113,8 @@ fi
 
 echo "=== [4/5] Building native Linux libSimDLL.so (d3-rayon + target-cpu=native) ==="
 SIMDLL_CRATE="$SIMDLL_ROOT/simDLL_RS_Kit/simDLL_RS"
+# Upstream has no Cargo.lock, so without ours cargo would pick the newest crates.
+cp "$ROOT/patches/simdll-rust-Cargo.lock" "$SIMDLL_CRATE/Cargo.lock"
 "$ROOT/scripts/build-simdll.sh"
 
 echo "=== [5/5] Building C# Harmony mods ==="
