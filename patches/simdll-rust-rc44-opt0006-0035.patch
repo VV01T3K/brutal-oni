@@ -1071,7 +1071,7 @@ index a70526c..00cc54c 100644
  }
  
 diff --git c/simDLL_RS_Kit/simDLL_RS/src/c2_physics/property_texture.rs w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/property_texture.rs
-index 647dc71..8c3bbc7 100644
+index 647dc71..c38cb6a 100644
 --- c/simDLL_RS_Kit/simDLL_RS/src/c2_physics/property_texture.rs
 +++ w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/property_texture.rs
 @@ -54,6 +54,12 @@ pub fn update_exposed_to_sun_property_texture(sim: &SimData, game: &mut GameData
@@ -1178,10 +1178,10 @@ index 647dc71..8c3bbc7 100644
 +                let f = flow[s];
 +                // OPT-0033: Fast-path for ~90% zero/balanced-flow cells (solids, vacuum, unrevealed):
 +                // skips 3 array loads (updated/cells element_idx + mass), avoids 1/m division,
-+                // and avoids dirtying tex[g] when it is already (0, 0).
++                // and avoids dirtying tex[g] when its bits are already 0 (-0.0 is not).
 +                if f.x == f.y && f.w == f.z {
 +                    let prev = tex[g];
-+                    if prev.x != 0.0 || prev.y != 0.0 {
++                    if (prev.x.to_bits() | prev.y.to_bits()) != 0 {
 +                        tex[g] = Vector2f { x: 0.0, y: 0.0 };
 +                    }
 +                    continue;
@@ -1249,6 +1249,34 @@ index 647dc71..8c3bbc7 100644
              }
          }
      }
+@@ -583,6 +623,27 @@ mod tests {
+         }
+     }
+ 
++    /// A cell at rest must hold the same bytes in both GameData buffers. A cell whose element
++    /// changed writes -0.0, which `!= 0.0` takes for already cleared; Moono's paused-sim verify
++    /// mode compares the buffers' bytes.
++    #[test]
++    fn update_flow_texture_clears_negative_zero() {
++        let _lock = LIB_TESTS_LOCK.lock();
++        let sd = SimData::new_for_allocate(6, 5, 1, true, false);
++        let mut gd = GameData::new(4, 3);
++        let flow = unsafe { std::slice::from_raw_parts_mut(sd.flow.ptr, 6 * 5) };
++        unsafe {
++            (*sd.cells.ptr).element_idx.set(7, 0);
++            (*sd.updated_cells.ptr).element_idx.set(7, 1);
++        }
++        flow[7] = Vector4f { x: 2.0, y: 5.0, z: 7.0, w: 3.0 };
++        update_flow_texture(&sd, &mut gd);
++        flow[7] = Vector4f::default();
++        update_flow_texture(&sd, &mut gd);
++        let v = unsafe { &*gd.property_texture_flow.ptr };
++        assert_eq!((v.x.to_bits(), v.y.to_bits()), (0, 0));
++    }
++
+     /// 液体格（state & 3 == 2）应写出非零颜色（propertyTextureLiquid）——
+     /// 液体黑屏的直接修复点。自建元素表，强断言精确值。
+     #[test]
 diff --git c/simDLL_RS_Kit/simDLL_RS/src/c2_physics/radiation.rs w/simDLL_RS_Kit/simDLL_RS/src/c2_physics/radiation.rs
 index 1b15407..089e2d2 100644
 --- c/simDLL_RS_Kit/simDLL_RS/src/c2_physics/radiation.rs
