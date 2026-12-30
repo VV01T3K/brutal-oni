@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.25.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
+# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.29.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
 # Prerequisites: git, curl, python3, C compiler (cc), dotnet SDK (10+), rust/cargo (stable).
 # Usage:
 #   ./scripts/setup-linux.sh [--install-mods] [--oni-dir /path/to/OxygenNotIncluded]
@@ -7,13 +7,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ONI_GAME_DIR="${ONI_GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/OxygenNotIncluded}"
-MOONO_VER="2026.12.25.01"
+MOONO_VER="2026.12.29.01"
 # Bump these with MOONO_VER, once `gh attestation verify <zip> -R tigin-backwards/oni-moono` passes.
-MOONO_COMMIT="7fca9cd2ec64c0e6d2b8346e10fb9a76ab481fe4"
-MOONO_ZIP_SHA256="c9ce4ec526af4895cef0fa468ca405da7da52c00ecc0d5bd8e789f39d486bd89"
-# Microsoft's .NET runtime, put into the Moono release when that bundles an older one (security fixes).
-NET_VER="10.0.16"
-NET_NUPKG_SHA256="6a811607ee89e2927046bf0786cf8c8d0acbb884dbd2a6606cac3ad6f0ba234d"
+MOONO_COMMIT="9d63ec2a581c55b8d6cb1460b6471e34163e35f5"
+MOONO_ZIP_SHA256="f836aad5bbe9930726fe127e83980a8706e09c6bcdeae7a373e36cf285d3eedf"
 SIMDLL_REPO="https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 SIMDLL_COMMIT="1f222992bde3f85dc6980d55c0a0acfd67909b83"
 PATCH_FILE="$ROOT/patches/simdll-rust-rc44-opt0006-0035.patch"
@@ -57,35 +54,6 @@ if [[ ! -x "$REL/oni-moono/player/OniMoono" || ! -f "$REL/oni-moono/.version" ||
   echo "  -> Verified Moono v${MOONO_VER}"
 else
   echo "  -> Already installed: $REL/oni-moono/player/OniMoono"
-fi
-
-PLAYER="$REL/oni-moono/player"
-NET_PACK="Microsoft.NETCore.App.Runtime.linux-x64"
-BUNDLED_NET="$(grep -oPm1 "runtimepack\.$NET_PACK/\K[0-9.]+" "$PLAYER/OniMoono.deps.json")"
-if [ "$BUNDLED_NET" != "$NET_VER" ] && [ "$(printf '%s\n' "$BUNDLED_NET" "$NET_VER" | sort -V | tail -1)" = "$NET_VER" ]; then
-  net=$(mktemp -d "$REL/dotnet.XXXXXXXX")
-  trap 'rm -rf "${stage:-}" "$net"' EXIT
-  curl -fsSL -o "$net/net.nupkg" "https://api.nuget.org/v3-flatcontainer/${NET_PACK,,}/$NET_VER/${NET_PACK,,}.$NET_VER.nupkg"
-  echo "$NET_NUPKG_SHA256  $net/net.nupkg" | sha256sum -c --quiet
-  python3 -m zipfile -e "$net/net.nupkg" "$net/pack"
-  # Only the files deps.json takes from the runtime: Moono replaces some of .NET's own, such as
-  # System.Runtime.Serialization.Formatters.dll, whose stock copy crashes the game.
-  python3 - "$PLAYER" "$net/pack/runtimes/linux-x64" <<'PY'
-import json, os, shutil, sys
-player, pack = sys.argv[1:]
-deps = json.load(open(f"{player}/OniMoono.deps.json"))
-libraries = next(t for t in deps["targets"].values() if t)
-runtime = next(v for k, v in libraries.items() if k.startswith("runtimepack.Microsoft.NETCore.App.Runtime."))
-for kind, folder in (("runtime", "lib/net10.0"), ("native", "native")):
-    for name in runtime[kind]:
-        # A new file, not a write into the old one, which a running game may have mapped.
-        os.remove(f"{player}/{name}")
-        shutil.copyfile(f"{pack}/{folder}/{name}", f"{player}/{name}")
-PY
-  chmod +x "$PLAYER/createdump"
-  sed -i "s/\"version\": \"$BUNDLED_NET\"/\"version\": \"$NET_VER\"/" "$PLAYER/OniMoono.runtimeconfig.json"
-  sed -i "/runtimepack\.$NET_PACK/s/$BUNDLED_NET/$NET_VER/" "$PLAYER/OniMoono.deps.json"
-  echo "  -> Updated Moono's .NET runtime from $BUNDLED_NET to $NET_VER"
 fi
 
 echo "=== [2/5] Building Moono's offline Steam stub (for benchmarks and build-all.sh) ==="

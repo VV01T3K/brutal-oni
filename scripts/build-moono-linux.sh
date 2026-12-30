@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Linux Moono player that play-moono.sh and bench-moono.sh prefer, with brutal-oni's
 # smooth-camera patches (see build-moono-windows-patch.sh), for the Moono version setup-linux.sh pins.
+# Needs a C compiler and the Vulkan headers (vulkan/vulkan.h).
 # Run setup-linux.sh first, and run this again after each Moono version bump: the launch scripts pass
 # tweak names that an older player refuses.
 #
@@ -16,6 +17,10 @@ COMMIT="$(sed -n 's/^MOONO_COMMIT="\(.*\)"/\1/p' "$ROOT/scripts/setup-linux.sh")
 [ -n "$VER" ] && [ -n "$COMMIT" ] || { echo "No MOONO_VER or MOONO_COMMIT in scripts/setup-linux.sh" >&2; exit 1; }
 [ -d "$ROOT/vendor/oni-moono/.git" ] || { echo "vendor/oni-moono is missing: run scripts/setup-linux.sh first" >&2; exit 1; }
 [ -d "$GAME/OxygenNotIncluded_Data/Managed" ] || { echo "ONI not found at $GAME (set ONI_GAME_DIR)" >&2; exit 1; }
+# Moono's native libraries come from the release, as building them needs Docker.
+RELEASE="$ROOT/vendor/moono-release/oni-moono"
+[ "$(cat "$RELEASE/.version" 2>/dev/null)" = "$VER" ] || { echo "Moono v$VER is not in $RELEASE: run scripts/setup-linux.sh first" >&2; exit 1; }
+export ONI_NATIVE_LIBS="$RELEASE/player"
 DOTNET="${DOTNET:-$(cd "$ROOT" && mise which dotnet 2>/dev/null || command -v dotnet)}"
 OUT="$ROOT/vendor/oni-moono/out"
 
