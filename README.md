@@ -1,6 +1,6 @@
 # brutal-oni
 
-Measurement-first performance harness, 4×–10× multi-substep speed mod, and native Linux `SimDLL_Rust` benchmark setup for **Oxygen Not Included** (build `U60-766861`) running on **ONI Moono** (.NET 10 CoreCLR + BRUTAL).
+Measurement-first performance harness, 4×–10× multi-substep speed mod, and native Linux `SimDLL_Rust` benchmark setup for **Oxygen Not Included** (build `U60-766861`) running on **ONI Moono** (.NET 10 CoreCLR).
 
 Every benchmark runs **100% detached from Steam and your personal profile**:
 - Overrides `libsteam_api.so` with Moono's offline `--dlc` test stub (`vendor/oni-moono/out/steamstub-dlc/libsteam_api.so`) — zero Steam IPC, zero achievement unlocks, zero Cloud/Workshop sync.
@@ -41,7 +41,7 @@ cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
 ```
-*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.25.01`, clones Moono's source for the offline Steam stub, builds all 6 C# mods, and prints the Steam Launch Options.)*
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.29.01`, clones Moono's source for the offline Steam stub, builds all 6 C# mods, and prints the Steam Launch Options.)*
 
 ### Windows (PowerShell)
 ```powershell
@@ -50,7 +50,7 @@ cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
 ```
-*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.25.01`, builds all 6 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` + `BrutalOni.Sweepy` + `BrutalOni.Flydo` + `BrutalOni.MiniFridge` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.29.01`, builds all 6 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` + `BrutalOni.Sweepy` + `BrutalOni.Flydo` + `BrutalOni.MiniFridge` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
 
 Smooth camera fixes on Windows (no double sky render, no runaway pan after the starmap): run `scripts/build-moono-windows-patch.sh` in Git Bash (or on Linux and copy `vendor/moono-release/windows-no-sky-<version>/` to the same path on the Windows PC); `play-moono.ps1` installs the patched DLLs and defaults to `-SmoothCamera native` (`presenter`, `full`, `off` also available). When Steam starts Moono directly, copy the folder's DLLs into `vendor\moono-release\oni-moono\player\` and set the user variable `ONI_SMOOTH_CAMERA_NO_SKY=1`. Rebuild after each Moono version bump.
 
@@ -154,7 +154,7 @@ Original code, mods, tools, scripts, and benchmark harnesses in this repository 
 
 This repository does **not** redistribute any game files, binaries, or upstream source trees; setup scripts fetch upstream dependencies directly:
 - **Oxygen Not Included** is © Klei Entertainment. This project is unofficial and not affiliated with or endorsed by Klei Entertainment.
-- **[ONI Moono](https://github.com/tigin-backwards/oni-moono)** is **All rights reserved** (built on [BRUTAL](https://github.com/ahwootech/BRUTAL), Copyright (c) 2024 Ahwoo Limited).
+- **[ONI Moono](https://github.com/tigin-backwards/oni-moono)** is **All rights reserved**.
 - **[ONI-SimDLL_Rust](https://github.com/KeringFa/ONI-SimDLL_Rust)** carries no upstream open-source license (all rights reserved by default).
 - **[Fast Track](https://github.com/peterhaneve/ONIMods)** is MIT, Copyright (c) 2024 Peter Han. `src/BrutalOni.Perf/PerfMod.cs` contains code ported from it; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Patch files under `patches/` are not covered by the MIT License. They modify the projects above and quote lines of their source, which remain the property of their respective authors.

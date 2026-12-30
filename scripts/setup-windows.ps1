@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.25.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
+  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.29.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
   Prerequisites: Git, .NET 10 SDK (dotnet), Rust stable (cargo + MSVC build tools), Python 3 (benchmark Steam stub).
 .EXAMPLE
   .\scripts\setup-windows.ps1
@@ -13,13 +13,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$MoonoVer = "2026.12.25.01"
+$MoonoVer = "2026.12.29.01"
 # Bump these with $MoonoVer, once `gh attestation verify <zip> -R tigin-backwards/oni-moono` passes.
-$MoonoCommit = "7fca9cd2ec64c0e6d2b8346e10fb9a76ab481fe4"
-$MoonoZipSha256 = "e1db2ba75c853dd85ee5dd579222bd52cd66cba838b60a0cf4661b71eaf54c08"
-# Microsoft's .NET runtime, put into the Moono release when that bundles an older one (security fixes).
-$NetVer = "10.0.16"
-$NetNupkgSha256 = "e5ecd16b22cc7e7268a7974845e343f893749e17d60a0c5af3913401c534bcfc"
+$MoonoCommit = "9d63ec2a581c55b8d6cb1460b6471e34163e35f5"
+$MoonoZipSha256 = "966baf57bd14abf52fbd5486172d403fcc7e2d97885cca769069cbe58536909e"
 $SimDllRepo = "https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 $SimDllCommit = "1f222992bde3f85dc6980d55c0a0acfd67909b83"
 $PatchFile = Join-Path $Root "patches\simdll-rust-rc44-opt0006-0035.patch"
@@ -55,52 +52,6 @@ if (!(Test-Path $MoonoExe) -or !(Test-Path $VersionFile) -or (Get-Content $Versi
     Write-Host "  -> Verified Moono v$MoonoVer"
 } else {
     Write-Host "  -> Already installed: $MoonoExe"
-}
-
-$Player = Split-Path -Parent $MoonoExe
-$NetPack = "Microsoft.NETCore.App.Runtime.win-x64"
-$DepsFile = Join-Path $Player "OniMoono.deps.json"
-$Deps = [IO.File]::ReadAllText($DepsFile)
-if ($Deps -notmatch "runtimepack\.$([regex]::Escape($NetPack))/([0-9.]+)") { throw "No .NET runtime version in $DepsFile" }
-$BundledNet = $Matches[1]
-if ([version]$BundledNet -lt [version]$NetVer) {
-    $NetStage = Join-Path $RelDir "dotnet.$([guid]::NewGuid())"
-    New-Item -ItemType Directory -Path $NetStage | Out-Null
-    try {
-        $NetZip = Join-Path $NetStage "net.zip"
-        $NetId = $NetPack.ToLowerInvariant()
-        Invoke-WebRequest -Uri "https://api.nuget.org/v3-flatcontainer/$NetId/$NetVer/$NetId.$NetVer.nupkg" -OutFile $NetZip
-        $NetHash = (Get-FileHash -Algorithm SHA256 $NetZip).Hash
-        if ($NetHash -ne $NetNupkgSha256) { throw "SHA-256 mismatch for ${NetPack}: expected $NetNupkgSha256, got $NetHash" }
-        Expand-Archive -Path $NetZip -DestinationPath (Join-Path $NetStage "pack")
-        $PackDir = Join-Path $NetStage "pack\runtimes\win-x64"
-        # The debugger library's name holds the runtime's build number, and deps.json names it.
-        $OldDac = Get-ChildItem $Player -Filter "mscordaccore_amd64_amd64_*.dll"
-        $NewDac = Get-ChildItem (Join-Path $PackDir "native") -Filter "mscordaccore_amd64_amd64_*.dll"
-        # Only the files deps.json takes from the runtime: Moono replaces some of .NET's own, such as
-        # System.Runtime.Serialization.Formatters.dll, whose stock copy crashes the game.
-        $Runtime = ($Deps | ConvertFrom-Json).targets.PSObject.Properties |
-            ForEach-Object { $_.Value.PSObject.Properties["runtimepack.$NetPack/$BundledNet"] } |
-            Select-Object -First 1 -ExpandProperty Value
-        if (-not $Runtime) { throw "No .NET runtime files listed in $DepsFile" }
-        foreach ($Name in $Runtime.runtime.PSObject.Properties.Name) {
-            Copy-Item (Join-Path $PackDir "lib\net10.0\$Name") $Player -Force
-        }
-        foreach ($Name in $Runtime.native.PSObject.Properties.Name) {
-            Copy-Item (Join-Path $PackDir "native\$($Name.Replace($OldDac.Name, $NewDac.Name))") $Player -Force
-        }
-        $ConfigFile = Join-Path $Player "OniMoono.runtimeconfig.json"
-        $Config = [IO.File]::ReadAllText($ConfigFile).Replace("`"version`": `"$BundledNet`"", "`"version`": `"$NetVer`"")
-        [IO.File]::WriteAllText($ConfigFile, $Config)
-        $Deps = $Deps.Replace("runtimepack.$NetPack/$BundledNet", "runtimepack.$NetPack/$NetVer").
-            Replace("`"runtimepack.$NetPack`": `"$BundledNet`"", "`"runtimepack.$NetPack`": `"$NetVer`"").
-            Replace($OldDac.Name, $NewDac.Name)
-        [IO.File]::WriteAllText($DepsFile, $Deps)
-        Remove-Item $OldDac.FullName -Force
-    } finally {
-        Remove-Item $NetStage -Recurse -Force
-    }
-    Write-Host "  -> Updated Moono's .NET runtime from $BundledNet to $NetVer"
 }
 
 Write-Host "=== [2/5] Generating Moono's offline steam_api64.dll stub (for scripts\bench-windows.ps1) ==="
