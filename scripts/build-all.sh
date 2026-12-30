@@ -11,16 +11,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SIMDLL_DIR="$ROOT/vendor/ONI-SimDLL_Rust/simDLL_RS_Kit/simDLL_RS"
 
 echo "=== [1/4] Building C# Harmony mods (.NET 10 via mise) ==="
-for proj in \
-  "$ROOT/src/BrutalOni.BenchMod/BrutalOni.BenchMod.csproj" \
-  "$ROOT/src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj" \
-  "$ROOT/src/BrutalOni.Perf/BrutalOni.Perf.csproj" \
-  "$ROOT/src/BrutalOni.Sweepy/BrutalOni.Sweepy.csproj" \
-  "$ROOT/src/BrutalOni.Flydo/BrutalOni.Flydo.csproj" \
-  "$ROOT/src/BrutalOni.MiniFridge/BrutalOni.MiniFridge.csproj"; do
-  echo "  -> $(basename "$proj")"
-  mise exec -- dotnet build "$proj" -c Release -v minimal
-done
+mise exec -- dotnet build "$ROOT/src/BrutalOni.slnx" -c Release -v minimal
 
 echo "=== [2/4] Ensuring offline --dlc Steam stub ==="
 STUB="$ROOT/vendor/oni-moono/out/steamstub-dlc/libsteam_api.so"

@@ -123,17 +123,8 @@ $UserDotnet = Join-Path $env:USERPROFILE ".dotnet\dotnet.exe"
 if ((Test-Path $UserDotnet) -and -not (& dotnet --list-sdks 2>$null)) {
     $Dotnet = $UserDotnet
 }
-foreach ($proj in @(
-    "src\BrutalOni.BenchMod\BrutalOni.BenchMod.csproj",
-    "src\BrutalOni.TurboSpeed\BrutalOni.TurboSpeed.csproj",
-    "src\BrutalOni.Perf\BrutalOni.Perf.csproj",
-    "src\BrutalOni.Sweepy\BrutalOni.Sweepy.csproj",
-    "src\BrutalOni.Flydo\BrutalOni.Flydo.csproj",
-    "src\BrutalOni.MiniFridge\BrutalOni.MiniFridge.csproj"
-)) {
-    & $Dotnet build (Join-Path $Root $proj) -c Release -v minimal "-p:OniManagedDir=$ManagedDir"
-    if ($LASTEXITCODE -ne 0) { throw "dotnet build failed for $proj (exit $LASTEXITCODE)" }
-}
+& $Dotnet build (Join-Path $Root "src\BrutalOni.slnx") -c Release -v minimal "-p:OniManagedDir=$ManagedDir"
+if ($LASTEXITCODE -ne 0) { throw "dotnet build of the mods failed (exit $LASTEXITCODE)" }
 
 if ($InstallMods) {
     $ModsLocal = Join-Path $env:USERPROFILE "Documents\Klei\OxygenNotIncluded\mods\Local"
