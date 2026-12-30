@@ -68,8 +68,7 @@ python scripts\summarize-bench.py benchmarks\raw\win-bench
 
 ### 1. Build the Harmony mods
 ```bash
-mise exec -- dotnet build src/BrutalOni.BenchMod/BrutalOni.BenchMod.csproj -c Release
-mise exec -- dotnet build src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj -c Release
+mise exec -- dotnet build src/BrutalOni.slnx -c Release
 ```
 
 ### 2. Build the offline `--dlc` Steam stub (`setup-linux.sh` already does) & native Linux `SimDLL_Rust` (`d3-rayon`)

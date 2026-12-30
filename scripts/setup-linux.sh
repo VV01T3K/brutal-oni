@@ -118,15 +118,7 @@ cp "$ROOT/patches/simdll-rust-Cargo.lock" "$SIMDLL_CRATE/Cargo.lock"
 "$ROOT/scripts/build-simdll.sh"
 
 echo "=== [5/5] Building C# Harmony mods ==="
-for proj in \
-  "$ROOT/src/BrutalOni.BenchMod/BrutalOni.BenchMod.csproj" \
-  "$ROOT/src/BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj" \
-  "$ROOT/src/BrutalOni.Perf/BrutalOni.Perf.csproj" \
-  "$ROOT/src/BrutalOni.Sweepy/BrutalOni.Sweepy.csproj" \
-  "$ROOT/src/BrutalOni.Flydo/BrutalOni.Flydo.csproj" \
-  "$ROOT/src/BrutalOni.MiniFridge/BrutalOni.MiniFridge.csproj"; do
-  "${DOTNET[@]}" build "$proj" -c Release -v minimal
-done
+"${DOTNET[@]}" build "$ROOT/src/BrutalOni.slnx" -c Release -v minimal
 
 if [ "$INSTALL_MODS" = "1" ]; then
   MODS_LOCAL="$HOME/.config/unity3d/Klei/Oxygen Not Included/mods/Local"
