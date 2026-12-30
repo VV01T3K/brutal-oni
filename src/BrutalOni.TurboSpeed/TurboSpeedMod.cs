@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
+using System.Reflection.Emit;
 using HarmonyLib;
 using KMod;
 using UnityEngine;
@@ -84,42 +87,46 @@ namespace BrutalOni.TurboSpeed
 
     // When Time.timeScale > 3x and Time.deltaTime > 0.2f, Game.SimEveryTick normally drops everything
     // past 0.2f, capping effective speed at 0.2 * FPS and desyncing Time.time from the sim.
-    // This postfix runs the remaining dt in safe <=0.2f chunks (up to MaxSubsteps - 1 extra calls)
+    // This runs the remaining dt in safe <=0.2f chunks (up to MaxSubsteps - 1 extra calls)
     // so SimDLL, StateMachineUpdater, and GameClock keep pace with Time.deltaTime.
-    [HarmonyPatch(typeof(Game), "SimEveryTick")]
+    // It replaces the call in Game.Update, SimEveryTick's only caller, because Moono's paused-sim
+    // tweak turns itself off when a mod patches SimEveryTick.
+    [HarmonyPatch(typeof(Game), "Update")]
     internal static class MultiSubstepPatch
     {
-        private static bool _inExtraSubstep;
+        private static readonly MethodInfo SimEveryTick = AccessTools.Method(typeof(Game), "SimEveryTick");
         private static readonly Action<Game, float> CallSimEveryTick =
-            AccessTools.MethodDelegate<Action<Game, float>>(AccessTools.Method(typeof(Game), "SimEveryTick"));
+            AccessTools.MethodDelegate<Action<Game, float>>(SimEveryTick);
 
-        private static void Prefix(float dt, out float __state)
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            __state = dt;
+            int replaced = 0;
+            foreach (var instruction in instructions)
+            {
+                if (instruction.Calls(SimEveryTick))
+                {
+                    instruction.opcode = OpCodes.Call;
+                    instruction.operand = AccessTools.Method(typeof(MultiSubstepPatch), nameof(Run));
+                    replaced++;
+                }
+                yield return instruction;
+            }
+            if (replaced != 1)
+                throw new InvalidOperationException($"expected one SimEveryTick call in Game.Update, found {replaced}");
         }
 
-        private static void Postfix(Game __instance, float __state)
+        private static void Run(Game game, float dt)
         {
-            if (_inExtraSubstep || TurboConfig.MaxSubsteps <= 1 || Time.timeScale <= 3.01f || __state <= 0.2001f)
+            CallSimEveryTick(game, dt);
+            if (Time.timeScale <= 3.01f || dt <= 0.2001f)
                 return;
 
-            float remaining = __state - 0.2f;
-            int extra = 0;
-            int maxExtra = TurboConfig.MaxSubsteps - 1;
-            _inExtraSubstep = true;
-            try
+            float remaining = dt - 0.2f;
+            for (int extra = 1; extra < TurboConfig.MaxSubsteps && remaining > 0.001f; extra++)
             {
-                while (remaining > 0.001f && extra < maxExtra)
-                {
-                    float chunk = Math.Min(remaining, 0.2f);
-                    CallSimEveryTick(__instance, chunk);
-                    remaining -= chunk;
-                    extra++;
-                }
-            }
-            finally
-            {
-                _inExtraSubstep = false;
+                float chunk = Math.Min(remaining, 0.2f);
+                CallSimEveryTick(game, chunk);
+                remaining -= chunk;
             }
         }
     }

@@ -180,6 +180,7 @@ if [ "$PERF_MOD" = "1" ]; then
       --game-tweak -low-fps-timing
       --game-tweak -more-critter-turns
       --game-tweak -keep-mods-after-crash
+      --game-tweak -sim-step-pace
     )
   fi
 fi

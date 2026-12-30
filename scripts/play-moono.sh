@@ -55,5 +55,6 @@ exec "$MOONO" \
   --game-tweak -low-fps-timing \
   --game-tweak -more-critter-turns \
   --game-tweak -keep-mods-after-crash \
+  --game-tweak -sim-step-pace \
   "${EXTRA_MOONO_FLAGS[@]}" \
   "$@"
