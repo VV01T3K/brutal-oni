@@ -21,6 +21,8 @@ param(
     [switch]$Perf,
     [int]$TurboSpeed = 0,
     [switch]$ShadowVerify,
+    # Loads BrutalOni.Bridge; its session file is <run folder>\bridge.json (set BRUTAL_ONI_BRIDGE_FILE to it).
+    [switch]$Bridge,
     # No window and no rendering: sim-side metrics only (speed, SimEveryTick, StepTheSim, Brains).
     # FPS / frame times are NOT meaningful, and turbo speeds read higher than real play.
     [switch]$Headless,
@@ -63,6 +65,7 @@ Copy-Item -LiteralPath $Save -Destination $SaveDst
 $mods = @("BrutalOni.BenchMod")
 if ($Perf) { $mods += "BrutalOni.Perf" }
 if ($TurboSpeed -gt 0) { $mods += "BrutalOni.TurboSpeed" }
+if ($Bridge) { $mods += "BrutalOni.Bridge" }
 $entries = @()
 foreach ($m in $mods) {
     $src = Join-Path $Root "src\$m\bin\Release\netstandard2.1"
@@ -114,6 +117,7 @@ $envSet = @{
 }
 if ($TurboSpeed -gt 0) { $envSet.BRUTAL_ONI_TURBO_SPEED = "$TurboSpeed" }
 if ($ShadowVerify) { $envSet.BRUTAL_ONI_SHADOW_VERIFY = "1" }
+if ($Bridge) { $envSet.BRUTAL_ONI_BRIDGE_FILE = Join-Path $RunDir "bridge.json" }
 $envUnset = @("SteamAppId", "SteamGameId", "SteamOverlayGameId", "SteamClientLaunch", "SteamEnv")
 $saved = @{}
 foreach ($k in $envSet.Keys + $envUnset) { $saved[$k] = [Environment]::GetEnvironmentVariable($k, "Process") }
