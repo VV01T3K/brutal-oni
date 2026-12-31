@@ -128,7 +128,7 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet build of the mods failed (exit $LASTEXI
 
 if ($InstallMods) {
     $ModsLocal = Join-Path $env:USERPROFILE "Documents\Klei\OxygenNotIncluded\mods\Local"
-    foreach ($mod in @("BrutalOni.TurboSpeed", "BrutalOni.Perf", "BrutalOni.Sweepy", "BrutalOni.Flydo", "BrutalOni.MiniFridge")) {
+    foreach ($mod in @("BrutalOni.TurboSpeed", "BrutalOni.Perf", "BrutalOni.Sweepy", "BrutalOni.Flydo", "BrutalOni.MiniFridge", "BrutalOni.QuietPens")) {
         $dst = Join-Path $ModsLocal $mod
         New-Item -ItemType Directory -Force -Path $dst | Out-Null
         $srcDir = Join-Path $Root "src\$mod\bin\Release\netstandard2.1"

@@ -17,6 +17,9 @@ Every benchmark runs **100% detached from Steam and your personal profile**:
 - `src/BrutalOni.Sweepy/` — Allows Sweepy to sweep critter eggs and empty Eco Power Banks.
 - `src/BrutalOni.Flydo/` — New Flydos start at priority 9 with Eco Power Banks enabled; On-Demand Production (Workshop `3797420331`) can maintain a number of Flydos.
 - `src/BrutalOni.MiniFridge/` — Mini-Fridges can be built on a back wall (e.g. drywall) or against a side wall, not just on the floor.
+- `src/BrutalOni.QuietPens/` — A button on the Critter Pick-Up hides starvation alerts for critters in the same room (off by default). They still starve, age and die as usual.
+- `src/BrutalOni.Bridge/` — Lets an AI assistant on this PC read the colony (planetoids, rockets, Duplicants, resources, tiles, the in-game database). Read only, answers on `127.0.0.1` with a new key each launch, respects fog of war. Not installed by `-InstallMods`.
+- `tools/bridge/oni_mcp.py` — MCP server and command line for the Bridge mod (Python 3.10+, no packages).
 - `scripts/bench-moono.sh` — Automated offline benchmark runner.
 - `scripts/bench-vanilla.sh` — The same benchmark on the original Unity game, for comparison.
 - `scripts/bench-windows.ps1` — Windows benchmark runner (isolated `--run-home`, offline `steam_api64.dll` stub, keeps the game window behind your other windows; `-Headless` for sim-only runs).
@@ -41,7 +44,7 @@ cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
 ```
-*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.30.02`, clones Moono's source for the offline Steam stub, builds all 6 C# mods, and prints the Steam Launch Options.)*
+*(Pass `--oni-dir /path/to/OxygenNotIncluded` if Steam is in a custom library. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches/simdll-rust-rc44-opt0006-0035.patch`, builds native `libSimDLL.so`, downloads & SHA-256 verifies Moono `v2026.12.30.02`, clones Moono's source for the offline Steam stub, builds all 8 C# mods, and prints the Steam Launch Options.)*
 
 ### Windows (PowerShell)
 ```powershell
@@ -50,7 +53,7 @@ cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
 ```
-*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.30.02`, builds all 6 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` + `BrutalOni.Sweepy` + `BrutalOni.Flydo` + `BrutalOni.MiniFridge` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
+*(Pass `-OniGameDir "D:\SteamLibrary\steamapps\common\OxygenNotIncluded"` if ONI isn't on `C:`. The script clones `ONI-SimDLL_Rust` at `RC-4.4`, applies `patches\simdll-rust-rc44-opt0006-0035.patch`, builds native `SimDLL.dll`, downloads & SHA-256 verifies Moono `v2026.12.30.02`, builds all 8 C# mods, installs `BrutalOni.TurboSpeed` + `BrutalOni.Perf` + `BrutalOni.Sweepy` + `BrutalOni.Flydo` + `BrutalOni.MiniFridge` + `BrutalOni.QuietPens` into `Documents\Klei\OxygenNotIncluded\mods\Local\`, and prints the Windows Steam Launch Options. With Python 3 installed it also generates Moono's offline `steam_api64.dll` stub for benchmarks.)*
 
 Smooth camera fixes on Windows (no double sky render, no runaway pan after the starmap): run `scripts/build-moono-windows-patch.sh` in Git Bash (or on Linux and copy `vendor/moono-release/windows-no-sky-<version>/` to the same path on the Windows PC); `play-moono.ps1` installs the patched DLLs and defaults to `-SmoothCamera native` (`presenter`, `full`, `off` also available). When Steam starts Moono directly, copy the folder's DLLs into `vendor\moono-release\oni-moono\player\` and set the user variable `ONI_SMOOTH_CAMERA_NO_SKY=1`. Rebuild after each Moono version bump.
 
@@ -61,6 +64,25 @@ $dll = "vendor\ONI-SimDLL_Rust\simDLL_RS_Kit\simDLL_RS\target-pgo-use\release\Si
 .\scripts\bench-windows.ps1 -Save "C:\path\to\colony.sav" -Name final6x-1 -SimDll $dll -Perf -TurboSpeed 6
 python scripts\summarize-bench.py benchmarks\raw\win-bench
 ```
+
+### AI assistant bridge
+
+1. Build the mods and copy `BrutalOni.Bridge.dll`, `mod.yaml` and `mod_info.yaml` from `src/BrutalOni.Bridge/bin/Release/netstandard2.1/` to `mods/Local/BrutalOni.Bridge/` in the game's data folder, then enable the mod.
+2. Add the MCP server to the assistant: `claude mcp add oni -- python <repo>/tools/bridge/oni_mcp.py`.
+3. Without an assistant: `python tools/bridge/oni_mcp.py call rockets`.
+
+The assistant gets two tools: `oni_read` (one read) and `oni_batch` (up to 20 in one call). `overview` answers how the colony is doing, `wait` returns when a new alert or game error appears, and most answers carry a `rev`: the same read with `since` set to it returns only what changed. Update the mod and the files in `tools/bridge/` together.
+
+What it can answer beyond plain lists:
+
+- Pictures: `layer` (temperature, materials, oxygen, germs, light, radiation, decor), `plan` (buildings with their real wires or pipes), `change` (what heated up or cooled down since the last look), `history` (charts), `dupe_walking`, `dupe_reach`, and `starmap` with `picture`. To save one: `python tools/bridge/oni_mcp.py picture layer '{"layer": "temperature"}' heat.png`.
+- Causes: `diagnose` follows power, pipes, automation and supplies back to why a building stands still.
+- Forecasts: `trip` checks whether a rocket can get there and back alive and says "cannot tell" when a check could not be made; `runway` says how long food, oxygen, water, power or a material lasts.
+- Rules: `watch` raises an event in `wait` when a value you name crosses a limit. Rules are kept next to the session file, not in the save.
+- Memory: `notes`, `places` (then any read takes `place`) and `blueprints` are plain JSON files in `%LOCALAPPDATA%/BrutalOni/memory`, or `$XDG_DATA_HOME/brutal-oni/memory` on Linux.
+- `area` also searches a whole planetoid, for example everything above 75 °C or every gas pipe.
+
+For an isolated copy of the game, run `bench-windows.ps1` with `-Bridge` and set `BRUTAL_ONI_BRIDGE_FILE` to the `bridge.json` in its run folder. Tests: `python -m unittest discover tools/bridge`.
 
 ---
 
