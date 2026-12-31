@@ -41,67 +41,57 @@ BG_COLOR = (20, 23, 30)
 TEXT_COLOR = (232, 236, 242)
 MUTED_TEXT = (158, 166, 180)
 AXIS_COLOR = (110, 120, 136)
-UNEXPLORED_A = (122, 126, 134)
-UNEXPLORED_B = (106, 110, 118)
-VACUUM_A = (28, 31, 38)
-VACUUM_B = (36, 40, 49)
+UNEXPLORED_A = (40, 40, 46)
+UNEXPLORED_B = (36, 36, 42)
+VACUUM_A = (22, 24, 30)
+VACUUM_B = (28, 30, 38)
 SOLID_BG = (52, 55, 62)
 LIQUID_BG = (34, 48, 68)
-LOW_OUTLIER = (228, 255, 255)
-LOW_OUTLIER_DOT = (0, 150, 190)
+LOW_OUTLIER = (196, 248, 255)
+LOW_OUTLIER_DOT = (0, 140, 185)
 HIGH_OUTLIER = (255, 42, 212)
 HIGH_OUTLIER_DOT = (255, 255, 255)
 
-# 10-band high-discrimination thermal/scalar palette (cold indigo -> cyan -> emerald -> yellow -> crimson)
-THERMAL_BANDS = [
-    (34, 46, 148),   # 0 deep indigo
-    (38, 92, 206),   # 1 royal blue
-    (28, 148, 228),  # 2 sky blue
-    (18, 188, 186),  # 3 cyan-teal
-    (36, 198, 108),  # 4 emerald
-    (140, 214, 42),  # 5 lime
-    (242, 218, 38),  # 6 yellow
-    (246, 154, 26),  # 7 amber
-    (234, 80, 28),   # 8 orange-red
-    (182, 22, 46),   # 9 crimson
+# Empirically validated smooth thermal/scalar stops (position in [0, 1], RGB)
+THERMAL_STOPS = [
+    (0.00, (18, 28, 108)),    # #121C6C
+    (0.14, (28, 92, 215)),    # #1C5CD7
+    (0.28, (18, 185, 220)),   # #12B9DC
+    (0.42, (48, 198, 92)),    # #30C65C
+    (0.56, (235, 225, 45)),   # #EBE12D
+    (0.70, (248, 140, 22)),   # #F88C16
+    (0.84, (220, 36, 28)),    # #DC241C
+    (0.94, (175, 16, 105)),   # #AF1069
+    (1.00, (255, 238, 248)),  # #FFEEF8
 ]
 
-# 10-band diverging palette centered at 0 (negative red/orange <-> positive emerald/teal)
-DIVERGING_BANDS = [
-    (162, 18, 38),   # -5
-    (216, 56, 42),   # -4
-    (240, 116, 56),  # -3
-    (248, 172, 92),  # -2
-    (246, 218, 176), # -1
-    (184, 234, 214), # +1
-    (104, 208, 168), # +2
-    (36, 176, 124),  # +3
-    (14, 134, 104),  # +4
-    (12, 84, 92),    # +5
+# Smooth diverging stops centered at 0.5 (negative crimson/amber <-> neutral <-> positive emerald/teal)
+DIVERGING_STOPS = [
+    (0.00, (162, 18, 38)),
+    (0.18, (224, 68, 44)),
+    (0.36, (248, 164, 86)),
+    (0.50, (226, 230, 234)),
+    (0.64, (124, 214, 178)),
+    (0.82, (28, 168, 118)),
+    (1.00, (10, 82, 92)),
 ]
 
-# 8-band light palette (dim indigo -> warm amber -> bright yellow-white)
-LIGHT_BANDS = [
-    (36, 42, 74),
-    (68, 66, 112),
-    (118, 86, 116),
-    (174, 108, 78),
-    (218, 144, 48),
-    (244, 188, 48),
-    (252, 228, 106),
-    (255, 250, 210),
+# Smooth light stops (dim indigo -> warm amber -> bright yellow-white)
+LIGHT_STOPS = [
+    (0.00, (36, 42, 74)),
+    (0.25, (98, 76, 116)),
+    (0.50, (196, 122, 62)),
+    (0.78, (248, 202, 64)),
+    (1.00, (255, 250, 214)),
 ]
 
-# 8-band radiation palette (dark teal -> emerald -> bright chartreuse -> hot yellow)
-RAD_BANDS = [
-    (26, 62, 68),
-    (24, 104, 86),
-    (34, 148, 88),
-    (74, 188, 74),
-    (142, 220, 56),
-    (208, 240, 48),
-    (250, 234, 68),
-    (255, 168, 44),
+# Smooth radiation stops (dark teal -> emerald -> bright yellow-green -> amber)
+RAD_STOPS = [
+    (0.00, (26, 62, 68)),
+    (0.28, (30, 134, 88)),
+    (0.58, (126, 212, 58)),
+    (0.84, (244, 238, 62)),
+    (1.00, (255, 152, 44)),
 ]
 
 # Gas categories for oxygen & gas pressure layer (matching LayerReads.cs)
@@ -385,10 +375,25 @@ class Canvas:
         return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", idat) + chunk(b"IEND", b"")
 
 
-def _choose_layout(w, h, *, right_margin=108, max_side=DEFAULT_MAX_SIDE, max_pixels=DEFAULT_MAX_PIXELS):
+def _sample_stops(stops, t):
+    """Piecewise-linear RGB interpolation across sorted (pos, rgb) stops."""
+    if t <= stops[0][0]:
+        return stops[0][1]
+    if t >= stops[-1][0]:
+        return stops[-1][1]
+    for i in range(len(stops) - 1):
+        p0, c0 = stops[i]
+        p1, c1 = stops[i + 1]
+        if t <= p1:
+            u = (t - p0) / (p1 - p0) if p1 > p0 else 0.0
+            return _blend(c0, c1, u)
+    return stops[-1][1]
+
+
+def _choose_layout(w, h, *, right_margin=132, max_side=DEFAULT_MAX_SIDE, max_pixels=DEFAULT_MAX_PIXELS):
     """Choose the largest integer tile_px that fits within max_side and max_pixels."""
     left_m = 44
-    top_m = 28
+    top_m = 40
     bottom_m = 34
     right_m = right_margin
 
@@ -407,21 +412,26 @@ def _choose_layout(w, h, *, right_margin=108, max_side=DEFAULT_MAX_SIDE, max_pix
 
 
 def _choose_tick_step(span_tiles, tile_px):
-    """Pick a clean world-coordinate tick spacing so labels stay ~48-85 px apart."""
-    target_px = 58
-    for step in (1, 2, 5, 10, 20, 25, 50, 100):
-        if step * tile_px >= target_px:
+    """Pick clean world-coordinate tick spacing: 20 for whole planetoid, 8 for ~64x64, etc."""
+    if span_tiles >= 120:
+        preferred = (20, 25, 40, 50)
+    elif span_tiles >= 40:
+        preferred = (8, 10, 16, 20)
+    else:
+        preferred = (4, 5, 8, 10)
+    for step in preferred:
+        if step * tile_px >= 42:
             return step
-    return 100
+    return preferred[-1]
 
 
 def _draw_axes_and_grid(canvas, x0, y0, w, h, tile_px, left_m, top_m, title):
     map_w = w * tile_px
     map_h = h * tile_px
 
-    # Title bar
+    # Title bar above top axis labels
     if title:
-        canvas.draw_text(left_m, 9, title, color=TEXT_COLOR, scale=1)
+        canvas.draw_text(left_m, 6, title, color=TEXT_COLOR, scale=1)
 
     # Outer border around map
     canvas.draw_rect_outline(left_m - 1, top_m - 1, map_w + 2, map_h + 2, AXIS_COLOR)
@@ -429,36 +439,36 @@ def _draw_axes_and_grid(canvas, x0, y0, w, h, tile_px, left_m, top_m, title):
     step_x = _choose_tick_step(w, tile_px)
     step_y = _choose_tick_step(h, tile_px)
 
-    # Subtle gridlines + X ticks (bottom & top)
+    # Subtle gridlines + X ticks & labels on BOTH bottom and top edges
     first_x = math.ceil(x0 / step_x) * step_x
     for wx in range(first_x, x0 + w, step_x):
         col = wx - x0
         px = left_m + col * tile_px + tile_px // 2
-        # Subtle gridline on the tile boundary for exact reading
         gx = left_m + col * tile_px
         if col > 0:
-            canvas.blend_vline(gx, top_m, top_m + map_h, (255, 255, 255), 0.14)
-        # Bottom & top tick marks
+            canvas.blend_vline(gx, top_m, top_m + map_h, (255, 255, 255), 0.16)
         canvas.fill_rect(px, top_m + map_h + 1, 1, 4, AXIS_COLOR)
         canvas.fill_rect(px, top_m - 5, 1, 4, AXIS_COLOR)
         label = str(wx)
         lw = canvas.text_width(label)
         lx = max(left_m, min(left_m + map_w - lw, px - lw // 2))
         canvas.draw_text(lx, top_m + map_h + 8, label, color=TEXT_COLOR)
+        canvas.draw_text(lx, top_m - 15, label, color=TEXT_COLOR)
 
-    # Subtle gridlines + Y ticks (left & right). World y increases UPWARD.
+    # Subtle gridlines + Y ticks & labels on BOTH left and right edges (world y increases UPWARD)
     first_y = math.ceil(y0 / step_y) * step_y
     for wy in range(first_y, y0 + h, step_y):
         row = (y0 + h - 1) - wy
         py = top_m + row * tile_px + tile_px // 2
         gy = top_m + (row + 1) * tile_px
         if 0 <= row < h - 1:
-            canvas.blend_hline(left_m, left_m + map_w, gy, (255, 255, 255), 0.14)
+            canvas.blend_hline(left_m, left_m + map_w, gy, (255, 255, 255), 0.16)
         canvas.fill_rect(left_m - 5, py, 4, 1, AXIS_COLOR)
         canvas.fill_rect(left_m + map_w + 1, py, 4, 1, AXIS_COLOR)
         label = str(wy)
         lw = canvas.text_width(label)
         canvas.draw_text(left_m - 8 - lw, py - 3, label, color=TEXT_COLOR)
+        canvas.draw_text(left_m + map_w + 7, py - 3, label, color=TEXT_COLOR)
 
     # Axis names
     canvas.draw_text(left_m + map_w // 2 - 3, top_m + map_h + 21, "x", color=MUTED_TEXT)
@@ -583,19 +593,27 @@ def _auto_range(sorted_vals, *, diverging=False, log_scale=False, min_val=None, 
             else:
                 hi = pos[-1]
     else:
-        q1 = _percentile(sorted_vals, 0.25)
-        q3 = _percentile(sorted_vals, 0.75)
-        iqr = q3 - q1
-        if iqr > 0:
-            fence_lo = q1 - 2.0 * iqr
-            fence_hi = q3 + 2.0 * iqr
-            in_fence = [v for v in sorted_vals if fence_lo <= v <= fence_hi]
-            auto_lo = in_fence[0] if in_fence else v_min
-            auto_hi = in_fence[-1] if in_fence else v_max
+        full_span = v_max - v_min
+        p1 = _percentile(sorted_vals, 0.01)
+        p99 = _percentile(sorted_vals, 0.99)
+        if full_span > 0 and (p99 - p1) < 0.40 * full_span:
+            # Few extreme tiles stretch >60% of the range: clamp to p1..p99
+            auto_lo, auto_hi = p1, p99
         else:
-            p2 = _percentile(sorted_vals, 0.02)
-            p98 = _percentile(sorted_vals, 0.98)
-            auto_lo, auto_hi = p2, p98
+            # Also catch larger extreme biomes (e.g. ~5-8% magma core) via IQR fence
+            q1 = _percentile(sorted_vals, 0.25)
+            q3 = _percentile(sorted_vals, 0.75)
+            iqr = q3 - q1
+            if iqr > 0 and full_span > 0:
+                fence_lo = q1 - 2.0 * iqr
+                fence_hi = q3 + 2.0 * iqr
+                in_fence = [v for v in sorted_vals if fence_lo <= v <= fence_hi]
+                if in_fence and (in_fence[-1] - in_fence[0]) < 0.40 * full_span:
+                    auto_lo, auto_hi = in_fence[0], in_fence[-1]
+                else:
+                    auto_lo, auto_hi = v_min, v_max
+            else:
+                auto_lo, auto_hi = v_min, v_max
         lo = auto_lo if min_val is None else float(min_val)
         hi = auto_hi if max_val is None else float(max_val)
         if (min_val is None and lo > v_min) or (max_val is None and hi < v_max):
@@ -702,7 +720,7 @@ def _draw_landmarks(canvas, landmarks, x0, y0, h, tile_px, left_m, top_m):
 
 def _draw_colorbar(
     canvas,
-    bands,
+    stops,
     lo,
     hi,
     unit,
@@ -710,6 +728,7 @@ def _draw_colorbar(
     bar_y,
     bar_h,
     *,
+    n_contours=10,
     log_scale=False,
     low_outliers=0,
     high_outliers=0,
@@ -718,39 +737,36 @@ def _draw_colorbar(
     has_unexplored=False,
     has_vacuum=False,
 ):
-    n = len(bands)
     bar_w = 18
-    # Reserve space at top/bottom for outlier badges and special swatches
     extra_top = 18 if high_outliers > 0 else 0
     extra_bot = 18 if low_outliers > 0 else 0
-    extra_bot += 16 if has_vacuum else 0
-    extra_bot += 16 if has_unexplored else 0
-    usable_h = max(n * 10, bar_h - extra_top - extra_bot - 12)
+    extra_bot += 15 if has_vacuum else 0
+    extra_bot += 15 if has_unexplored else 0
+    usable_h = max(n_contours * 10, bar_h - extra_top - extra_bot - 12)
     top_y = bar_y + extra_top
 
     if high_outliers > 0:
         canvas.fill_rect(bar_x, bar_y, bar_w, 12, HIGH_OUTLIER)
         canvas.draw_rect_outline(bar_x, bar_y, bar_w, 12, AXIS_COLOR)
-        canvas.draw_text(bar_x + bar_w + 5, bar_y + 2, f">{_fmt_num(hi, unit)}", color=HIGH_OUTLIER)
+        canvas.draw_text(bar_x + bar_w + 5, bar_y + 2, f"max {_fmt_num(v_max, unit)}", color=HIGH_OUTLIER)
 
-    # Draw stepped band blocks from top (high) to bottom (low)
-    for i in range(n):
-        band_idx = n - 1 - i
-        y0 = top_y + (i * usable_h) // n
-        y1 = top_y + ((i + 1) * usable_h) // n
-        canvas.fill_rect(bar_x, y0, bar_w, max(1, y1 - y0), bands[band_idx])
-        canvas.blend_hline(bar_x, bar_x + bar_w, y0, (14, 16, 22), 0.5)
+    # Smooth continuous colorbar gradient with crisp contour tick lines
+    for dy in range(usable_h):
+        frac = 1.0 - (dy / max(1, usable_h - 1))
+        col = _sample_stops(stops, frac)
+        canvas.fill_rect(bar_x, top_y + dy, bar_w, 1, col)
     canvas.draw_rect_outline(bar_x, top_y, bar_w, usable_h, AXIS_COLOR)
 
-    # Label every band boundary (or every 2nd if bar is very short)
-    step = 1 if usable_h // n >= 13 else 2
-    for i in range(0, n + 1, step):
-        frac = 1.0 - (i / n)
+    step = 1 if usable_h // n_contours >= 13 else 2
+    for i in range(0, n_contours + 1, step):
+        frac = 1.0 - (i / n_contours)
         if log_scale and lo > 0 and hi > lo:
             val = math.exp(math.log(lo) + frac * (math.log(hi) - math.log(lo)))
         else:
             val = lo + frac * (hi - lo)
-        ty = top_y + (i * usable_h) // n
+        ty = top_y + (i * usable_h) // n_contours
+        if 0 < i < n_contours:
+            canvas.blend_hline(bar_x, bar_x + bar_w, ty, (12, 14, 20), 0.55)
         canvas.fill_rect(bar_x + bar_w, ty, 3, 1, AXIS_COLOR)
         canvas.draw_text(bar_x + bar_w + 5, ty - 3, _fmt_num(val, unit), color=TEXT_COLOR)
 
@@ -758,7 +774,7 @@ def _draw_colorbar(
     if low_outliers > 0:
         canvas.fill_rect(bar_x, cur_y, bar_w, 12, LOW_OUTLIER)
         canvas.draw_rect_outline(bar_x, cur_y, bar_w, 12, AXIS_COLOR)
-        canvas.draw_text(bar_x + bar_w + 5, cur_y + 2, f"<{_fmt_num(lo, unit)}", color=LOW_OUTLIER)
+        canvas.draw_text(bar_x + bar_w + 5, cur_y + 2, f"min {_fmt_num(v_min, unit)}", color=LOW_OUTLIER)
         cur_y += 16
 
     if has_vacuum:
@@ -802,14 +818,14 @@ def render_scalar_grid(
         raise ValueError("Grid must be non-empty.")
 
     if layer == "decor" or diverging:
-        bands = DIVERGING_BANDS
+        stops = DIVERGING_STOPS
         diverging = True
     elif layer == "light":
-        bands = LIGHT_BANDS
+        stops = LIGHT_STOPS
     elif layer == "radiation":
-        bands = RAD_BANDS
+        stops = RAD_STOPS
     else:
-        bands = THERMAL_BANDS
+        stops = THERMAL_STOPS
 
     # Gather valid numeric values
     valid_vals = []
@@ -843,14 +859,14 @@ def render_scalar_grid(
     )
 
     tile_px, left_m, top_m, right_m, bottom_m = _choose_layout(
-        w, h, right_margin=104, max_side=max_side, max_pixels=max_pixels
+        w, h, right_margin=144, max_side=max_side, max_pixels=max_pixels
     )
     img_w = left_m + w * tile_px + right_m
     img_h = top_m + h * tile_px + bottom_m
     canvas = Canvas(img_w, img_h)
 
-    n_bands = len(bands)
-    band_grid = [[-2] * w for _ in range(h)]
+    n_contours = 10
+    contour_grid = [[-2] * w for _ in range(h)]
     low_outliers = 0
     high_outliers = 0
     log_lo = math.log(max(lo, 1e-6)) if log_scale else 0.0
@@ -862,7 +878,7 @@ def render_scalar_grid(
         row = rows[r]
         mrow = mask[r] if mask is not None else None
         py = top_m + r * tile_px
-        bg_row = band_grid[r]
+        cg_row = contour_grid[r]
         for c in range(w):
             v = row[c]
             px = left_m + c * tile_px
@@ -882,19 +898,19 @@ def render_scalar_grid(
             if zero_is_empty and fv <= 0:
                 bg_col = SOLID_BG if (mrow is not None and (mrow[c] & (MASK_NATURAL_SOLID | MASK_BUILT_TILE))) else VACUUM_A
                 canvas.fill_rect(px, py, tile_px, tile_px, bg_col)
-                bg_row[c] = -1
+                cg_row[c] = -1
                 continue
 
             if fv < lo - 1e-9:
                 low_outliers += 1
-                bg_row[c] = -3
+                cg_row[c] = -3
                 canvas.fill_rect(px, py, tile_px, tile_px, LOW_OUTLIER)
                 if tile_px >= 5:
                     canvas.fill_rect(px + tile_px // 2 - 1, py + tile_px // 2 - 1, 2, 2, LOW_OUTLIER_DOT)
                 continue
             if fv > hi + 1e-9:
                 high_outliers += 1
-                bg_row[c] = n_bands + 1
+                cg_row[c] = n_contours + 1
                 canvas.fill_rect(px, py, tile_px, tile_px, HIGH_OUTLIER)
                 if tile_px >= 5:
                     canvas.fill_rect(px + tile_px // 2 - 1, py + tile_px // 2 - 1, 2, 2, HIGH_OUTLIER_DOT)
@@ -906,36 +922,25 @@ def render_scalar_grid(
                 t = (fv - lo) / lin_span
             t = 0.0 if t < 0.0 else 1.0 if t > 1.0 else t
 
-            pos = t * n_bands
-            bi = min(n_bands - 1, int(pos))
-            bg_row[c] = bi
-
-            # 80% stepped band + 20% smooth interpolation within band for both crisp edges and local micro-gradients
-            base_col = bands[bi]
-            sub = pos - bi
-            if sub > 0.5 and bi + 1 < n_bands:
-                col = _blend(base_col, bands[bi + 1], (sub - 0.5) * 0.35)
-            elif sub < 0.5 and bi > 0:
-                col = _blend(base_col, bands[bi - 1], (0.5 - sub) * 0.35)
-            else:
-                col = base_col
+            cg_row[c] = min(n_contours - 1, int(t * n_contours))
+            col = _sample_stops(stops, t)
             canvas.fill_rect(px, py, tile_px, tile_px, col)
 
-    # Crisp 1px iso-band contour lines where adjacent explored tiles cross a band boundary
-    if tile_px >= 4:
+    # Crisp 1px iso-value contour lines at the 10 linear levels
+    if tile_px >= 3:
         for r in range(h):
-            bg_row = band_grid[r]
+            cg_row = contour_grid[r]
             py = top_m + r * tile_px
-            dn_row = band_grid[r + 1] if r + 1 < h else None
+            dn_row = contour_grid[r + 1] if r + 1 < h else None
             for c in range(w):
-                b = bg_row[c]
+                b = cg_row[c]
                 if b < 0:
                     continue
                 px = left_m + c * tile_px
-                if c + 1 < w and bg_row[c + 1] >= 0 and bg_row[c + 1] != b:
-                    canvas.blend_vline(px + tile_px - 1, py, py + tile_px, (12, 14, 20), 0.45)
+                if c + 1 < w and cg_row[c + 1] >= 0 and cg_row[c + 1] != b:
+                    canvas.blend_vline(px + tile_px - 1, py, py + tile_px, (12, 14, 20), 0.50)
                 if dn_row is not None and dn_row[c] >= 0 and dn_row[c] != b:
-                    canvas.blend_hline(px, px + tile_px, py + tile_px - 1, (12, 14, 20), 0.45)
+                    canvas.blend_hline(px, px + tile_px, py + tile_px - 1, (12, 14, 20), 0.50)
 
     # Structure boundaries (solid vs open space, built tiles, doors, ladders)
     _draw_structure_overlay(canvas, mask, w, h, tile_px, left_m, top_m)
@@ -956,27 +961,28 @@ def render_scalar_grid(
                     py = top_m + r * tile_px + (tile_px - 7) // 2
                     canvas.draw_text(px, py, txt, color=TEXT_COLOR, bg=(14, 16, 22))
 
-    # Axes, coordinate grid, landmarks, and extrema callouts
+    # Axes, coordinate grid on all four sides, landmarks, and extrema callouts
     full_title = title or f"{layer} ({x}..{x + w - 1}, {y}..{y + h - 1})"
     _draw_axes_and_grid(canvas, x, y, w, h, tile_px, left_m, top_m, full_title)
     _draw_landmarks(canvas, landmarks, x, y, h, tile_px, left_m, top_m)
 
-    hot_spots, cold_spots = _find_extrema_spots(rows, x, y, w, h)
-    if tile_px >= 4:
-        _draw_callout_labels(canvas, hot_spots[:2], unit, tile_px, left_m, top_m, w * tile_px, h * tile_px, accent=(255, 110, 96))
+    hot_spots, cold_spots = _find_extrema_spots(rows, x, y, w, h, max_hot=3, max_cold=2)
+    if tile_px >= 3:
+        _draw_callout_labels(canvas, hot_spots[:3], unit, tile_px, left_m, top_m, w * tile_px, h * tile_px, accent=(255, 110, 96))
         if not zero_is_empty:
             _draw_callout_labels(canvas, cold_spots[:2], unit, tile_px, left_m, top_m, w * tile_px, h * tile_px, accent=(120, 220, 255))
 
-    # Colorbar key on the right
+    # Smooth colorbar key to the right of the right-side Y labels
     _draw_colorbar(
         canvas,
-        bands,
+        stops,
         lo,
         hi,
         unit,
-        left_m + w * tile_px + 12,
+        left_m + w * tile_px + 34,
         top_m,
         h * tile_px,
+        n_contours=n_contours,
         log_scale=log_scale,
         low_outliers=low_outliers,
         high_outliers=high_outliers,
@@ -989,10 +995,10 @@ def render_scalar_grid(
     png_bytes = canvas.to_png()
 
     # Compact key text returned alongside the image
-    band_step = (hi - lo) / n_bands
+    contour_step = (hi - lo) / n_contours
     parts = [
         f"{full_title} | {w}x{h} tiles ({img_w}x{img_h}px, {tile_px}px/tile)",
-        f"scale: {_fmt_num(lo, unit)}..{_fmt_num(hi, unit)} ({n_bands} {'log ' if log_scale else ''}bands, ~{_fmt_num(band_step, unit)}/band)",
+        f"scale: {_fmt_num(lo, unit)}..{_fmt_num(hi, unit)} (smooth + {n_contours} {'log ' if log_scale else ''}contours, ~{_fmt_num(contour_step, unit)}/step)",
     ]
     if v_min is not None and v_max is not None:
         parts.append(f"actual: {_fmt_num(v_min, unit)}..{_fmt_num(v_max, unit)}")
@@ -1064,7 +1070,7 @@ def render_materials_grid(
         pal_by_idx[idx] = (name, state, rgb, count)
 
     tile_px, left_m, top_m, right_m, bottom_m = _choose_layout(
-        w, h, right_margin=132, max_side=max_side, max_pixels=max_pixels
+        w, h, right_margin=156, max_side=max_side, max_pixels=max_pixels
     )
     img_w = left_m + w * tile_px + right_m
     img_h = top_m + h * tile_px + bottom_m
@@ -1112,7 +1118,7 @@ def render_materials_grid(
     _draw_landmarks(canvas, landmarks, x, y, h, tile_px, left_m, top_m)
 
     # Categorical legend grouped by state (Solids, Liquids, Gases)
-    leg_x = left_m + w * tile_px + 10
+    leg_x = left_m + w * tile_px + 34
     cur_y = top_m
     max_y = top_m + h * tile_px - 12
     by_state = {"s": [], "l": [], "g": [], "v": []}
@@ -1192,7 +1198,7 @@ def render_oxygen_grid(
     span = max(1.0, hi - lo)
 
     tile_px, left_m, top_m, right_m, bottom_m = _choose_layout(
-        w, h, right_margin=120, max_side=max_side, max_pixels=max_pixels
+        w, h, right_margin=144, max_side=max_side, max_pixels=max_pixels
     )
     img_w = left_m + w * tile_px + right_m
     img_h = top_m + h * tile_px + bottom_m
@@ -1234,7 +1240,7 @@ def render_oxygen_grid(
     _draw_landmarks(canvas, landmarks, x, y, h, tile_px, left_m, top_m)
 
     # Legend: gas species + pressure brightness key
-    leg_x = left_m + w * tile_px + 10
+    leg_x = left_m + w * tile_px + 34
     cur_y = top_m
     canvas.draw_text(leg_x, cur_y, "GASES", color=MUTED_TEXT)
     cur_y += 12
@@ -1309,7 +1315,7 @@ def render_germs_grid(
     log_span = max(1e-6, log_hi - log_lo)
 
     tile_px, left_m, top_m, right_m, bottom_m = _choose_layout(
-        w, h, right_margin=124, max_side=max_side, max_pixels=max_pixels
+        w, h, right_margin=148, max_side=max_side, max_pixels=max_pixels
     )
     img_w = left_m + w * tile_px + right_m
     img_h = top_m + h * tile_px + bottom_m
@@ -1341,7 +1347,7 @@ def render_germs_grid(
     _draw_axes_and_grid(canvas, x, y, w, h, tile_px, left_m, top_m, full_title)
     _draw_landmarks(canvas, landmarks, x, y, h, tile_px, left_m, top_m)
 
-    leg_x = left_m + w * tile_px + 10
+    leg_x = left_m + w * tile_px + 34
     cur_y = top_m
     canvas.draw_text(leg_x, cur_y, "GERMS (log)", color=MUTED_TEXT)
     cur_y += 13
@@ -1463,7 +1469,7 @@ def render_layer(payload, *, min_val=None, max_val=None, max_side=DEFAULT_MAX_SI
         d["rows"],
         x=d["x"],
         y=d["y"],
-        unit=d["unit"],
+        unit="" if layer == "decor" else d["unit"],
         title=title,
         layer=layer,
         mask=d["mask"],

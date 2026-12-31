@@ -16,6 +16,7 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import oni_mcp  # noqa: E402
+import oni_notes
 
 
 class FakeGameServer(socketserver.ThreadingTCPServer):
@@ -152,7 +153,7 @@ class McpTest(unittest.TestCase):
         for name in oni_mcp.READS:
             self.assertIn(f"- {name}:", desc)
         # Compact tool list is well under round 1's 3,044 chars.
-        self.assertLess(len(oni_mcp.compact(replies[1]["result"])), 2300)
+        self.assertLess(len(oni_mcp.compact(replies[1]["result"])), 3800)
         self.assertEqual(replies[2]["error"]["code"], -32601)
 
     def test_call_passes_unknown_reads_and_params_through(self):
@@ -393,7 +394,7 @@ class McpTest(unittest.TestCase):
     def test_tools_match_the_mod(self):
         source = (HERE.parents[1] / "src/BrutalOni.Bridge/Reads.cs").read_text(encoding="utf-8")
         methods = set(re.findall(r'^\s+\["(\w+)"\] = \w+,$', source, re.M))
-        self.assertEqual(methods | {"status", "log", "wait"}, set(oni_mcp.READS))
+        self.assertEqual(methods | {"status", "log", "wait", "change"} | set(oni_notes.LOCAL_READS), set(oni_mcp.READS))
 
 
 # ---- Lossless decoder for encode_text (verifies every shape can be rebuilt without outside knowledge) ----

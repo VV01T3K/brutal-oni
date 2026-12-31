@@ -193,6 +193,7 @@ namespace BrutalOni.Bridge
             var result = new JObject
             {
                 ["colony"] = SaveGame.Instance.BaseName,
+                ["colony_id"] = ColonyId(),
                 ["cycle"] = GameClock.Instance.GetCycle() + 1,
                 ["cycle_pct"] = Num(GameClock.Instance.GetCurrentCycleAsPercentage() * 100f, 0),
                 ["paused"] = SpeedControlScreen.Instance.IsPaused,
@@ -345,7 +346,7 @@ namespace BrutalOni.Bridge
                     rows.Add((row, pair.Value));
                 }
 
-                bool stillCounting = !world.worldInventory.HasValidCount && StockByTag(world.worldInventory).Count > 0;
+                bool stillCounting = StillCounting(world);
                 if (!worldSpecified && rows.Count == 0 && !stillCounting)
                 {
                     emptyWorlds.Add(WorldName(world));

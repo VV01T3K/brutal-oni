@@ -357,6 +357,7 @@ namespace BrutalOni.Bridge
             {
                 rule.Hysteresis = DefaultHysteresis(rule.Kind, rule.Metric, rule.Threshold);
             }
+            LimitHysteresis(rule);
 
             return rule;
         }
@@ -558,6 +559,14 @@ namespace BrutalOni.Bridge
         private static bool IsNumericMetric(string kind, string metric) =>
             !(metric == "not_working" || metric == "broken" || metric == "stuck" || metric == "in_rocket" || (kind == "rocket" && metric == "state"));
 
+        /// <summary>Keeps the re-arm value within what a percentage can reach; past it the rule would fire once and never again.</summary>
+        private static void LimitHysteresis(WatchRule rule)
+        {
+            if (rule.Metric != "breath" && rule.Metric != "stress" && rule.Metric != "health" && rule.Metric != "battery") return;
+            float room = rule.Op == "above" ? rule.Threshold : 100f - rule.Threshold;
+            rule.Hysteresis = Mathf.Clamp(rule.Hysteresis, 0f, Mathf.Max(0f, room));
+        }
+
         private static float DefaultHysteresis(string kind, string metric, float threshold)
         {
             float abs = Math.Abs(threshold);
@@ -574,7 +583,7 @@ namespace BrutalOni.Bridge
                 case "battery":
                     return 5f;
                 case "calories":
-                    return Math.Max(100f, abs * 0.1f);
+                    return 50f; // A Duplicant holds about 4000 kcal, so a share of the value could be out of reach.
                 case "food":
                     return Math.Max(500f, abs * 0.1f);
                 default: // element, oxygen, material, storage, fuel
@@ -1142,7 +1151,7 @@ namespace BrutalOni.Bridge
             if (rule.Metric == "material")
             {
                 // Avoid firing false "below" alerts while WorldInventory is still recounting after save load.
-                if (!world.worldInventory.HasValidCount && StockByTag(world.worldInventory).Count > 0)
+                if (StillCounting(world))
                     return EvalResult.Defer($"{worldName} inventory is still counting");
 
                 Tag tag = TagManager.Create(rule.Element);

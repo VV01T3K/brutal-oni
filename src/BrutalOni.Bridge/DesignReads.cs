@@ -74,11 +74,11 @@ namespace BrutalOni.Bridge
             };
 
             var seenBuildings = new HashSet<GameObject>();
-            var buildingsList = new List<JObject>();
+            var buildingGroups = new Dictionary<string, (JObject entry, List<(int x, int y)> at)>(StringComparer.Ordinal);
             var partialBuildings = new List<string>();
             var tileGroups = new SortedDictionary<(string prefab, string mat), List<(int x, int y)>>();
             var backwallGroups = new SortedDictionary<(string prefab, string mat), List<(int x, int y)>>();
-            var utilityRows = new Dictionary<string, JArray>(utilitySpecs.Length);
+            var utilityGroups = new Dictionary<string, Dictionary<(string prefab, string mat, string conn), List<(int x, int y)>>>(StringComparer.Ordinal);
 
             var materialsKg = new Dictionary<string, float>(StringComparer.Ordinal);
             var researchIds = new SortedSet<string>(StringComparer.Ordinal);
@@ -146,13 +146,14 @@ namespace BrutalOni.Bridge
                 var entry = new JObject
                 {
                     ["prefab"] = prefab,
-                    ["x"] = rx,
-                    ["y"] = ry,
                     ["mat"] = mats.Length == 1 ? (JToken)mats[0] : new JArray(mats),
                 };
                 if (b.Orientation != Orientation.Neutral) entry["rot"] = b.Orientation.ToString();
                 if (settings != null && settings.Count > 0) entry["settings"] = settings;
-                buildingsList.Add(entry);
+                string same = entry.ToString(Newtonsoft.Json.Formatting.None);
+                if (!buildingGroups.TryGetValue(same, out var group))
+                    buildingGroups[same] = group = (entry, new List<(int x, int y)>());
+                group.at.Add((rx, ry));
             }
 
             for (int ry = height - 1; ry >= 0; ry--)
@@ -226,9 +227,11 @@ namespace BrutalOni.Bridge
                             string[] mats = ConstructionMaterials(ubc);
                             TallyDef(ubc, mats);
                             UtilityConnections conn = mgr != null ? mgr.GetConnections(cell, is_physical_building: true) : 0;
-                            if (!utilityRows.TryGetValue(name, out JArray rows))
-                                utilityRows[name] = rows = new JArray();
-                            rows.Add(new JArray(rx, ry, ubc.Def.PrefabID, mats.Length > 0 ? mats[0] : "", FormatConnections(conn)));
+                            if (!utilityGroups.TryGetValue(name, out var groups))
+                                utilityGroups[name] = groups = new Dictionary<(string prefab, string mat, string conn), List<(int x, int y)>>();
+                            var same = (ubc.Def.PrefabID, mats.Length > 0 ? mats[0] : "", FormatConnections(conn));
+                            if (!groups.TryGetValue(same, out var at)) groups[same] = at = new List<(int x, int y)>();
+                            at.Add((rx, ry));
                         }
                     }
 
@@ -240,15 +243,6 @@ namespace BrutalOni.Bridge
                 if (runCount > 0) AppendRunChar(rowSb, runChar, runCount);
                 atmosphereRows.Add(rowSb.ToString());
             }
-
-            // Sort buildings deterministically (bottom-to-top, left-to-right, then prefab) for clean diffs & readability.
-            buildingsList.Sort((a, b) =>
-            {
-                int cmp = ((int)a["y"]).CompareTo((int)b["y"]);
-                if (cmp != 0) return cmp;
-                cmp = ((int)a["x"]).CompareTo((int)b["x"]);
-                return cmp != 0 ? cmp : string.Compare((string)a["prefab"], (string)b["prefab"], StringComparison.Ordinal);
-            });
 
             var materialsObj = new JObject();
             foreach (var pair in materialsKg.OrderByDescending(p => p.Value))
@@ -294,12 +288,21 @@ namespace BrutalOni.Bridge
                 ["research"] = new JArray(researchIds),
                 ["power"] = new JObject { ["in_w"] = Num(powerInW, 0), ["out_w"] = Num(powerOutW, 0) },
                 ["piece_count"] = totalPieces,
-                ["conventions"] = "Coords (x,y) relative to bottom-left (0,0); rot defaults Neutral; conn flags L/R/U/D; atmosphere rows top-to-bottom (#=solid, .=vacuum, ?=unexplored, legend=[id,state,cells,avg_kg,avg_c]).",
+                ["conventions"] = "Coords (x,y) relative to bottom-left (0,0); 'at' lists x,y positions and ranges (1-3,5 is x 1 to 3 at y 5) of each building's origin; rot defaults Neutral; conn flags L/R/U/D; atmosphere rows top-to-bottom (#=solid, .=vacuum, ?=unexplored, legend=[id,state,cells,avg_kg,avg_c]).",
             };
 
             if (unexplored > 0) result["unexplored"] = unexplored;
             if (partialBuildings.Count > 0) result["partial_buildings_excluded"] = new JArray(partialBuildings);
-            if (buildingsList.Count > 0) result["buildings"] = new JArray(buildingsList);
+            if (buildingGroups.Count > 0)
+            {
+                var list = new JArray();
+                foreach (var group in buildingGroups.OrderBy(g => g.Key, StringComparer.Ordinal))
+                {
+                    group.Value.entry["at"] = CompressCoords(group.Value.at);
+                    list.Add(group.Value.entry);
+                }
+                result["buildings"] = list;
+            }
 
             if (tileGroups.Count > 0)
             {
@@ -315,11 +318,15 @@ namespace BrutalOni.Bridge
                     rows.Add(new JArray(g.Key.prefab, g.Key.mat, CompressCoords(g.Value)));
                 result["backwalls"] = MakeTable(new[] { "prefab", "mat", "at" }, rows);
             }
-            if (utilityRows.Count > 0)
+            if (utilityGroups.Count > 0)
             {
                 var networks = new JObject();
-                foreach (var pair in utilityRows)
-                    networks[pair.Key] = MakeTable(new[] { "x", "y", "prefab", "mat", "conn" }, pair.Value);
+                foreach (var pair in utilityGroups)
+                {
+                    var rows = new JArray();
+                    foreach (var g in pair.Value) rows.Add(new JArray(g.Key.prefab, g.Key.mat, g.Key.conn, CompressCoords(g.Value)));
+                    networks[pair.Key] = MakeTable(new[] { "prefab", "mat", "conn", "at" }, rows);
+                }
                 result["networks"] = networks;
             }
 

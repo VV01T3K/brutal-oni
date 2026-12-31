@@ -71,7 +71,16 @@ python scripts\summarize-bench.py benchmarks\raw\win-bench
 2. Add the MCP server to the assistant: `claude mcp add oni -- python <repo>/tools/bridge/oni_mcp.py`.
 3. Without an assistant: `python tools/bridge/oni_mcp.py call rockets`.
 
-The assistant gets two tools: `oni_read` (one read) and `oni_batch` (up to 20 in one call). `overview` answers how the colony is doing, `wait` returns when a new alert or game error appears, and most answers carry a `rev`: the same read with `since` set to it returns only what changed. Update the mod and `oni_mcp.py` together.
+The assistant gets two tools: `oni_read` (one read) and `oni_batch` (up to 20 in one call). `overview` answers how the colony is doing, `wait` returns when a new alert or game error appears, and most answers carry a `rev`: the same read with `since` set to it returns only what changed. Update the mod and the files in `tools/bridge/` together.
+
+What it can answer beyond plain lists:
+
+- Pictures: `layer` (temperature, materials, oxygen, germs, light, radiation, decor), `plan` (buildings with their real wires or pipes), `change` (what heated up or cooled down since the last look), `history` (charts), `dupe_walking`, `dupe_reach`, and `starmap` with `picture`. To save one: `python tools/bridge/oni_mcp.py picture layer '{"layer": "temperature"}' heat.png`.
+- Causes: `diagnose` follows power, pipes, automation and supplies back to why a building stands still.
+- Forecasts: `trip` checks whether a rocket can get there and back alive and says "cannot tell" when a check could not be made; `runway` says how long food, oxygen, water, power or a material lasts.
+- Rules: `watch` raises an event in `wait` when a value you name crosses a limit. Rules are kept next to the session file, not in the save.
+- Memory: `notes`, `places` (then any read takes `place`) and `blueprints` are plain JSON files in `%LOCALAPPDATA%/BrutalOni/memory`, or `$XDG_DATA_HOME/brutal-oni/memory` on Linux.
+- `area` also searches a whole planetoid, for example everything above 75 °C or every gas pipe.
 
 For an isolated copy of the game, run `bench-windows.ps1` with `-Bridge` and set `BRUTAL_ONI_BRIDGE_FILE` to the `bridge.json` in its run folder. Tests: `python -m unittest discover tools/bridge`.
 

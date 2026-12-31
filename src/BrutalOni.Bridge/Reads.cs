@@ -27,6 +27,14 @@ namespace BrutalOni.Bridge
             ["plan"] = Plan,
             ["watch"] = Watch,
             ["diagnose"] = Diagnose,
+            ["layer"] = Layer,
+            ["design"] = Design,
+            ["trip"] = Trip,
+            ["history"] = History,
+            ["runway"] = Runway,
+            ["dupe_time"] = DupeTime,
+            ["dupe_walking"] = DupeWalking,
+            ["dupe_reach"] = DupeReach,
             ["buildings"] = Buildings,
             ["power"] = Power,
             ["geysers"] = Geysers,
@@ -37,6 +45,12 @@ namespace BrutalOni.Bridge
             ["codex"] = Codex,
         };
 
+        /// <summary>Reads that never change, change the rules themselves, or are drawn, so "since" has no use.</summary>
+        private static readonly HashSet<string> NoRevisions = new HashSet<string>
+        {
+            "lookup", "codex", "watch", "layer", "plan", "design", "history", "dupe_walking", "dupe_reach",
+        };
+
         internal static JToken Run(string method, JObject args)
         {
             if (method == "status") return ApplyFields(Status(), args);
@@ -45,7 +59,7 @@ namespace BrutalOni.Bridge
             if (!ColonyReady) throw new BridgeException("No colony is loaded.");
 
             JToken result = ApplyFields(read(args), args);
-            if (method == "lookup" || method == "codex" || method == "watch") return result;
+            if (NoRevisions.Contains(method)) return result;
             return ApplySince(method, args, result, Text(args, "since"));
         }
 
@@ -57,6 +71,7 @@ namespace BrutalOni.Bridge
             var status = new JObject { ["game_build"] = KleiVersion.ChangeList, ["colony_loaded"] = ColonyReady };
             if (!ColonyReady) return status;
             status["colony"] = SaveGame.Instance.BaseName;
+            status["colony_id"] = ColonyId();
             status["cycle"] = GameClock.Instance.GetCycle() + 1;
             status["cycle_percent"] = Num(GameClock.Instance.GetCurrentCycleAsPercentage() * 100f, 0);
             status["paused"] = SpeedControlScreen.Instance.IsPaused;
@@ -78,6 +93,10 @@ namespace BrutalOni.Bridge
             if (text == null) return null;
             return text.IndexOf('<') < 0 ? text.Trim() : RichText.Replace(text, "").Trim();
         }
+
+        /// <summary>True while stock numbers may be too low after loading. The game never marks an empty world as counted.</summary>
+        private static bool StillCounting(WorldContainer world) =>
+            world.worldInventory != null && !world.worldInventory.HasValidCount && StockByTag(world.worldInventory).Count > 0;
 
         private static string TagName(Tag tag) => Clean(tag.ProperName());
 

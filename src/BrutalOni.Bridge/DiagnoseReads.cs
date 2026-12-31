@@ -208,19 +208,20 @@ namespace BrutalOni.Bridge
         private static JToken DiagnoseAggregate(JObject args, DiagContext ctx)
         {
             string query = Text(args, "query");
-            int limit = Int(args, "limit", 20, 1, 100);
+            int limit = Int(args, "limit", 12, 1, 100);
             List<WorldContainer> worlds = WantedWorlds(args);
 
             int checkedCount = 0;
             int brokenCount = 0;
+            int diagnosed = 0;
             bool capped = false;
             var groups = new Dictionary<string, SharedCauseGroup>(StringComparer.Ordinal);
             var unknownSet = new HashSet<string>(StringComparer.Ordinal);
 
             foreach (WorldContainer world in worlds)
             {
-                if (world.worldInventory != null && !world.worldInventory.HasValidCount)
-                    unknownSet.Add($"Resource counts still updating on {WorldName(world)} (worldInventory.HasValidCount=false)");
+                if (StillCounting(world))
+                    unknownSet.Add($"Resource counts still updating on {WorldName(world)}");
 
                 foreach (BuildingComplete b in Components.BuildingCompletes.GetWorldItems(world.id))
                 {
@@ -230,17 +231,18 @@ namespace BrutalOni.Bridge
                     if (query != null && !Has(b.PrefabID().Name, query) && !Has(Clean(b.GetProperName()), query))
                         continue;
 
-                    if (checkedCount >= DiagMaxAggregateBuildings)
+                    // Plain tiles have nothing that could stop working and are most of what stands in a colony.
+                    if (b.TryGetComponent(out SimCellOccupier _) && !b.TryGetComponent(out Operational _)) continue;
+                    checkedCount++;
+                    if (!NeedsDiagnosisInAggregate(b.gameObject)) continue;
+                    if (++diagnosed > DiagMaxAggregateBuildings)
                     {
                         capped = true;
                         break;
                     }
-                    checkedCount++;
-
-                    if (!NeedsDiagnosisInAggregate(b.gameObject)) continue;
 
                     DiagResult diag = DiagnoseBuilding(b.gameObject, world, ctx, 0, new HashSet<int>());
-                    foreach (string u in diag.Unknown) unknownSet.Add(u);
+                    foreach (string u in diag.Unknown) unknownSet.Add(u.TrimEnd('.'));
                     if (diag.Causes.Count == 0) continue;
 
                     brokenCount++;
@@ -254,13 +256,13 @@ namespace BrutalOni.Bridge
                     g.Count++;
                     string prefab = b.PrefabID().Name;
                     g.PrefabCounts[prefab] = g.PrefabCounts.TryGetValue(prefab, out int c) ? c + 1 : 1;
-                    if (g.Examples.Count < 4) g.Examples.Add(TagBuilding(b.gameObject, world));
+                    if (g.Examples.Count < 2) g.Examples.Add(TagBuilding(b.gameObject, world));
                 }
                 if (capped) break;
             }
 
             if (capped)
-                unknownSet.Add($"Stopped after {DiagMaxAggregateBuildings} buildings; narrow 'world' or 'query' to inspect the rest.");
+                unknownSet.Add($"Stopped after tracing {DiagMaxAggregateBuildings} buildings with trouble; narrow 'world' or 'query' to inspect the rest.");
 
             List<SharedCauseGroup> ordered = groups.Values.OrderByDescending(g => g.Count).ThenBy(g => g.Sample.Rank).ToList();
             string summary;
@@ -296,17 +298,14 @@ namespace BrutalOni.Bridge
                         ["count"] = g.Count,
                         ["kind"] = g.Sample.Kind,
                         ["cause"] = g.Sample.Cause,
-                        ["fix"] = g.Sample.Fix,
                         ["affected"] = CountsObject(g.PrefabCounts),
                         ["examples"] = new JArray(g.Examples),
                     };
-                    if (g.Sample.Chain.Count > 0)
-                        entry["chain"] = new JArray(g.Sample.Chain);
                     causeArr.Add(entry);
                 }
                 result["shared_causes"] = causeArr;
                 if (ordered.Count > take)
-                    result["hint"] = $"Showing top {take} of {ordered.Count} shared causes; raise 'limit' or narrow 'world'/'query'.";
+                    result["hint"] = $"Top {take} of {ordered.Count} causes; raise 'limit' or narrow with 'world' or 'query'. diagnose with the id after # shows the fix and the whole chain.";
             }
 
             if (unknownSet.Count > 0)
@@ -1746,7 +1745,7 @@ namespace BrutalOni.Bridge
                 return;
             }
             if (!inv.HasValidCount)
-                diag.Unknown.Add($"Resource counts still updating on {WorldName(world)} (worldInventory.HasValidCount=false).");
+                diag.Unknown.Add($"Resource counts still updating on {WorldName(world)}");
 
             float onWorldKg = inv.GetTotalAmount(tag, false);
             if (onWorldKg <= 0.001f)

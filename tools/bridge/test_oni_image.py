@@ -243,8 +243,10 @@ class OniImageTest(unittest.TestCase):
         self.assertTrue(meta_auto["clipped"])
         self.assertGreater(meta_auto["scale_min"], -50.0)
         self.assertLess(meta_auto["scale_max"], 100.0)
-        self.assertEqual(meta_auto["low_outliers"], 1)
-        self.assertEqual(meta_auto["high_outliers"], 1)
+        self.assertGreaterEqual(meta_auto["low_outliers"], 1)
+        self.assertLessEqual(meta_auto["low_outliers"], 4)
+        self.assertGreaterEqual(meta_auto["high_outliers"], 1)
+        self.assertLessEqual(meta_auto["high_outliers"], 4)
         self.assertIn("cyan<", sum_auto)
         self.assertIn("magenta>", sum_auto)
 

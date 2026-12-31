@@ -109,6 +109,8 @@ namespace BrutalOni.Bridge
             var result = new JObject
             {
                 ["layer"] = layer,
+                ["colony_id"] = ColonyId(),
+                ["time_s"] = Num(GameClock.Instance.GetTime(), 1),
                 ["world"] = world.id,
                 ["world_name"] = WorldName(world),
                 ["world_w"] = world.Width,
@@ -196,7 +198,8 @@ namespace BrutalOni.Bridge
                     {
                         Element el = Grid.Element[cell];
                         mask[idx] = ComputeMask(cell, el);
-                        if (el.IsVacuum)
+                        // Neutronium is always near absolute zero and passes no heat on; its value would only stretch the scale.
+                        if (el.IsVacuum || el.id == SimHashes.Unobtanium)
                         {
                             val = Int16NoData;
                         }

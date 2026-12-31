@@ -255,12 +255,14 @@ namespace BrutalOni.Bridge
             ClusterGrid grid = ClusterGrid.Instance;
             var places = new List<(int distance, JObject item)>();
             int revealed = 0;
+            JArray revealedHexes = Flag(args, "hexes") ? new JArray() : null; // For the picture; too long to read.
 
             foreach (KeyValuePair<AxialI, List<ClusterGridEntity>> cell in grid.cellContents)
             {
                 AxialI location = cell.Key;
                 if (!grid.IsCellVisible(location)) continue;
                 revealed++;
+                revealedHexes?.Add(new JArray(location.Q, location.R));
                 List<ClusterGridEntity> entities = cell.Value;
                 if (entities == null || entities.Count == 0) continue;
 
@@ -328,12 +330,14 @@ namespace BrutalOni.Bridge
             var sorted = new JArray();
             for (int i = 0; i < places.Count; i++) sorted.Add(places[i].item);
 
-            return new JObject
+            var result = new JObject
             {
                 ["from"] = WorldName(from),
                 ["revealed"] = $"{revealed}/{grid.cellContents.Count}",
                 ["places"] = sorted,
             };
+            if (revealedHexes != null) result["hexes"] = revealedHexes;
+            return result;
         }
 
         private static JObject SumLooseItems(List<StarmapHexCellInventory.SerializedItem> items)
