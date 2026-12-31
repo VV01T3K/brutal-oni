@@ -8,9 +8,11 @@
 The mod writes its port and token to a session file at each game launch. Set BRUTAL_ONI_BRIDGE_FILE
 to use another one, such as that of a test game started with --run-home.
 """
+import collections
 import json
 import math
 import os
+import re
 import socket
 import sys
 import threading
@@ -19,31 +21,68 @@ from pathlib import Path
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 MAX_BATCH = 20
+MAX_CHARS = 12_000
+MAX_BATCH_CHARS = 24_000
 CONNECT_TIMEOUT = 3.0
 READ_TIMEOUT = 30.0
 
-# Documented reads (unknown read names and arguments are passed through to the mod).
+# Short catalog shown in tools/list (keep concise; parameter ranges & details live in READ_HELP).
 READS = {
-    "status": "colony loaded, name, cycle, speed, paused, DLCs, viewed world",
-    "log": "(query,errors_only,limit=30..200) game/mod warnings & errors since launch; works without colony",
-    "overview": "how the colony is doing: dupes in danger, alerts, food & oxygen trend, rocket problems; start here",
-    "wait": "(since,timeout=20..120,kinds=[alert|error|colony_unloaded]) returns when something happens; pass the last seq as since; not in a batch",
-    "worlds": "(world) discovered planetoids & rocket interiors: size, dupes, food, battery, alerts, diagnostics",
-    "resources": "(world,query,limit=30..500) stored/loose materials largest first; incomplete while still_counting",
-    "dupes": "(world,query,detail) Duplicants: pos, errand, health, stress, breath, kcal, morale, problems; detail adds skills, schedule, all status",
-    "alerts": "screen notifications & per-world diagnostic problems",
-    "research": "active, queue & available techs with costs",
-    "rockets": "(query) rockets: location, dest, ETA, fuel, range, cargo, crew, modules, launch blockers",
-    "starmap": "(world) revealed hexes, distances from world (default start), space resource fields",
-    "area": "(world,x,y,width=32..64,height=32..64,numbers) tile map from bottom-left (x,y), objects & networks; numbers adds temp/mass; default viewed world",
-    "buildings": "(world,query,problems_only,limit=60..500) counts per type; problems_only groups problems; query lists each",
-    "power": "(world) circuits: watts used/needed/generated, wire limit, batteries, generators, consumers",
-    "geysers": "(world) revealed geysers/vents/volcanoes: output, temp, timing (averages once analyzed)",
+    "status": "load state, cycle, speed, DLCs, viewed world",
+    "log": "(query,errors_only,limit) warnings/errors since launch",
+    "overview": "colony summary: dupes, alerts, food/O2, rockets (start here)",
+    "wait": "(since,timeout,kinds) wait for events (not in batch)",
+    "worlds": "(world) planetoids & rocket interiors",
+    "resources": "(world,query,limit) stored/loose materials",
+    "dupes": "(world,query,detail) Duplicants, vitals, errands, problems",
+    "alerts": "notifications & diagnostic problems",
+    "research": "active, queue & available techs",
+    "rockets": "(query) rockets, fuel, cargo, blockers",
+    "starmap": "(world) revealed hexes & space POIs",
+    "area": "(world,x,y,width,height,numbers) tile map, objects, networks",
+    "buildings": "(world,query,problems_only,limit) counts, problems, or list",
+    "power": "(world) circuits, load, wire limits, batteries",
+    "geysers": "(world) vents/volcanoes, output, timing",
     "production": "(world,query) crafting/cooking stations & queues",
-    "life": "(world,query) critters & plants by species (each separately with query)",
-    "inspect": "(world,id,x,y,component) full object by id or tile at (x,y); component shows internal fields",
-    "lookup": "(query!,limit=5..30) game's live values for elements, buildings, foods, recipes, research (incl. mods)",
-    "codex": "(query,id,limit=20..100) in-game database (search with query, read with id)",
+    "life": "(world,query) critters & plants",
+    "inspect": "(world,id,x,y,component) object by id or tile at (x,y)",
+    "lookup": "(query!,limit) live game defs (elements/buildings/recipes/tech)",
+    "codex": "(query,id,limit) in-game database",
+}
+
+# Detailed parameter help appended when a read call returns an argument/usage error.
+READ_HELP = {
+    "log": "query (substr), errors_only (bool), limit (30..200); works without a loaded colony.",
+    "wait": "since (last seq), timeout (20..120s), kinds ([alert|error|colony_unloaded]); cannot run in oni_batch.",
+    "worlds": "world (id or exact name).",
+    "resources": "world (id or exact name), query (substr), limit (30..500); incomplete while still_counting.",
+    "dupes": "world (id or exact name), query (substr), detail (bool: adds skills, schedule, all status).",
+    "rockets": "query (substr).",
+    "starmap": "world (id or exact name; default start world for hex distances).",
+    "area": "world (default viewed), x, y (bottom-left), width (32..64), height (32..64), numbers (bool: adds temp/mass).",
+    "buildings": "world, query (substr: lists each), problems_only (bool: groups problems), limit (60..500).",
+    "power": "world (id or exact name).",
+    "geysers": "world (id or exact name); averages appear once analyzed.",
+    "production": "world (id or exact name), query (substr).",
+    "life": "world (id or exact name), query (substr: lists each critter/plant).",
+    "inspect": "world, id (object id) or x & y (tile), component (internal component name).",
+    "lookup": "query! (required substr), limit (5..30).",
+    "codex": "query (search substr) or id (entry id), limit (20..100).",
+}
+
+NARROW_HINTS = {
+    "area": "smaller width/height or omit numbers",
+    "buildings": "world, query, problems_only:true, or smaller limit",
+    "resources": "world, query, or smaller limit",
+    "log": "query, errors_only:true, or smaller limit",
+    "dupes": "world, query, or omit detail",
+    "power": "world",
+    "production": "world or query",
+    "life": "world or query",
+    "geysers": "world",
+    "starmap": "world",
+    "codex": "more specific query or smaller limit",
+    "lookup": "more specific query or smaller limit",
 }
 
 
@@ -205,6 +244,10 @@ class BridgeClient:
             return self._send_once(method, args)
 
 
+_NUM_RE = re.compile(r"^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$")
+_REF_RE = re.compile(r"^\$[1-9]\d*$")
+
+
 def _clean_num(value):
     if isinstance(value, float) and math.isfinite(value) and value == int(value):
         return int(value)
@@ -215,7 +258,23 @@ def _is_scalar(value):
     return value is None or isinstance(value, (bool, int, float, str))
 
 
-def _fmt_scalar(value, sep=""):
+def _needs_quote_str(value, sep=""):
+    if (
+        value == ""
+        or value != value.strip()
+        or "\n" in value
+        or "\r" in value
+        or value in ("true", "false", "null")
+        or value[0] in ('"', "[", "{", "$")
+        or _NUM_RE.match(value)
+    ):
+        return True
+    if sep and any(ch in value for ch in sep):
+        return True
+    return False
+
+
+def _fmt_scalar(value, sep="", refs=None):
     value = _clean_num(value)
     if value is None:
         return "null"
@@ -223,26 +282,65 @@ def _fmt_scalar(value, sep=""):
         return "true" if value else "false"
     if isinstance(value, (int, float)):
         return str(value)
-    if value == "" or value != value.strip() or "\n" in value or "\r" in value or value in ("true", "false", "null"):
-        return json.dumps(value, ensure_ascii=False)
-    if sep and any(ch in value for ch in sep):
+    if refs and value in refs:
+        return refs[value]
+    if _needs_quote_str(value, sep=sep):
         return json.dumps(value, ensure_ascii=False)
     return value
 
 
-def _fmt_inline(value, sep=""):
+def _fmt_key(key, sep=""):
+    if (
+        key == ""
+        or key != key.strip()
+        or "\n" in key
+        or "\r" in key
+        or key[0] in ('"', "[", "{", "$")
+        or (sep and any(ch in key for ch in sep))
+    ):
+        return json.dumps(key, ensure_ascii=False)
+    return key
+
+
+def _val_key(value):
+    value = _clean_num(value)
     if _is_scalar(value):
-        return _fmt_scalar(value, sep=sep)
+        return (type(value), value)
+    return (type(value), json.dumps(value, sort_keys=True, ensure_ascii=False))
+
+
+def _fmt_inline(value, sep="", refs=None, val_refs=None):
+    if _is_scalar(value):
+        return _fmt_scalar(value, sep=sep, refs=refs)
+    if val_refs:
+        vk = _val_key(value)
+        if vk in val_refs:
+            return val_refs[vk]
     if isinstance(value, list):
         if not value:
             return "[]"
-        return "[" + ",".join(_fmt_inline(item, sep=sep + ",]") for item in value) + "]"
+        return "[" + ",".join(_fmt_inline(item, sep=sep + ",]", refs=refs, val_refs=val_refs) for item in value) + "]"
     if isinstance(value, dict):
         if not value:
             return "{}"
-        parts = [f"{k}:{_fmt_inline(val, sep=sep + ',}')}" for k, val in value.items()]
+        parts = [
+            f"{_fmt_key(k, sep=sep + ',}:')}:{_fmt_inline(val, sep=sep + ',}', refs=refs, val_refs=val_refs)}"
+            for k, val in value.items()
+        ]
         return "{" + ",".join(parts) + "}"
     return str(value)
+
+
+def _is_colrow_dict(value):
+    return (
+        isinstance(value, dict)
+        and isinstance(value.get("cols"), list)
+        and isinstance(value.get("rows"), list)
+        and len(value["cols"]) >= 2
+        and len(value["rows"]) >= 1
+        and all(isinstance(c, str) for c in value["cols"])
+        and all(isinstance(r, list) for r in value["rows"])
+    )
 
 
 def _has_nested_table(value):
@@ -273,67 +371,271 @@ def _table_columns(items):
     return cols
 
 
+def _collect_repeat_candidates(value, str_counts, val_counts, val_samples):
+    if isinstance(value, str):
+        if len(value) >= 10:
+            str_counts[value] += 1
+    elif isinstance(value, (list, dict)):
+        inl = _fmt_inline(value)
+        if 20 <= len(inl) <= 240:
+            vk = _val_key(value)
+            val_counts[vk] += 1
+            val_samples[vk] = value
+        if isinstance(value, list):
+            for item in value:
+                _collect_repeat_candidates(item, str_counts, val_counts, val_samples)
+        else:
+            for item in value.values():
+                _collect_repeat_candidates(item, str_counts, val_counts, val_samples)
+
+
+def _encode_table(cols, rows_cells, is_colrow, indent):
+    pad = " " * indent
+    n_rows = len(rows_cells)
+    n_cols = len(cols)
+
+    # 1. Lift columns that hold the exact same value in every row when it saves characters.
+    const_indices = []
+    if n_rows >= 2:
+        for ci in range(n_cols):
+            first_present, first_val = rows_cells[0][ci]
+            if not first_present:
+                continue
+            fk = _val_key(first_val)
+            if all(r[ci][0] and _val_key(r[ci][1]) == fk for r in rows_cells[1:]):
+                val_in_row = "" if (is_colrow and first_val is None) else _fmt_inline(first_val, sep="|")
+                val_in_all = _fmt_inline(first_val, sep=",")
+                cost_table = len(_fmt_key(cols[ci], sep="|")) + 1 + n_rows * (len(val_in_row) + 1)
+                cost_all = len(_fmt_key(cols[ci], sep=",=")) + 1 + len(val_in_all) + 2
+                if cost_table > cost_all:
+                    const_indices.append((ci, first_val, cost_table - cost_all))
+
+    # Keep at least 2 columns in the header so it always contains '|'.
+    while n_cols - len(const_indices) < 2 and const_indices:
+        const_indices.sort(key=lambda x: x[2])
+        const_indices.pop(0)
+
+    if sum(x[2] for x in const_indices) <= 6:
+        const_indices = []
+
+    const_set = {ci for ci, _, _ in const_indices}
+    active_cols = [c for ci, c in enumerate(cols) if ci not in const_set]
+    active_rows = [[r[ci] for ci in range(n_cols) if ci not in const_set] for r in rows_cells]
+
+    # 2. Factor out long repeated values as $1 = ... right above the table.
+    str_counts = collections.Counter()
+    val_counts = collections.Counter()
+    val_samples = {}
+    for r in active_rows:
+        for present, val in r:
+            if present and val is not None:
+                _collect_repeat_candidates(val, str_counts, val_counts, val_samples)
+
+    candidates = []
+    for s, cnt in str_counts.items():
+        if cnt >= 2:
+            candidates.append(("str", s, s, cnt, (cnt - 1) * len(s)))
+    for vk, cnt in val_counts.items():
+        if cnt >= 2:
+            sample = val_samples[vk]
+            inl = _fmt_inline(sample)
+            candidates.append(("val", vk, sample, cnt, (cnt - 1) * len(inl)))
+    candidates.sort(key=lambda x: -x[4])
+
+    refs = {}
+    val_refs = {}
+    ref_defs = []
+    for kind, key, sample, cnt, _ in candidates:
+        ref = f"${len(ref_defs) + 1}"
+        if kind == "str":
+            enc_def = _fmt_scalar(sample)
+            enc_cell = _fmt_scalar(sample, sep="|")
+        else:
+            enc_def = _fmt_inline(sample)
+            enc_cell = _fmt_inline(sample, sep="|")
+        savings = cnt * (len(enc_cell) - len(ref)) - (len(ref) + 4 + len(enc_def))
+        if savings >= 16:
+            if kind == "str":
+                refs[key] = ref
+            else:
+                val_refs[key] = ref
+            ref_defs.append((ref, enc_def))
+
+    lines = []
+    for ref, enc in ref_defs:
+        lines.append(f"{pad}{ref} = {enc}")
+    if const_indices:
+        const_indices.sort(key=lambda x: x[0])
+        parts = [
+            f"{_fmt_key(cols[ci], sep=',=')}={_fmt_inline(val, sep=',', refs=refs, val_refs=val_refs)}"
+            for ci, val, _ in const_indices
+        ]
+        lines.append(f"{pad}all: " + ", ".join(parts))
+
+    lines.append(pad + "|".join(_fmt_key(c, sep="|") for c in active_cols))
+    for r in active_rows:
+        cells = []
+        for present, val in r:
+            if not present or (is_colrow and val is None):
+                cells.append("")
+            else:
+                cells.append(_fmt_inline(val, sep="|", refs=refs, val_refs=val_refs))
+        while cells and cells[-1] == "":
+            cells.pop()
+        if not cells:
+            lines.append(pad + "|")
+        elif len(cells) == 1 and (
+            ": " in cells[0]
+            or cells[0].endswith(":")
+            or cells[0].startswith("- ")
+            or _REF_RE.match(cells[0])
+        ):
+            lines.append(pad + cells[0] + "|")
+        else:
+            lines.append(pad + "|".join(cells))
+    return "\n".join(lines)
+
+
+def _fmt_block_scalar_line(item):
+    s = _fmt_scalar(item)
+    if (
+        isinstance(item, str)
+        and not s.startswith('"')
+        and (": " in s or s.endswith(":") or "|" in s or s.startswith("- "))
+    ):
+        return json.dumps(item, ensure_ascii=False)
+    return s
+
+
 def encode_text(value, indent=0):
     """Schema-agnostic compact text encoding for MCP answers (lossless, passes all fields through)."""
     pad = " " * indent
     if _is_scalar(value):
-        return _fmt_scalar(value)
+        return pad + _fmt_block_scalar_line(value)
     if isinstance(value, list):
         if not value:
-            return "[]"
+            return pad + "[]"
         cols = _table_columns(value)
         if cols:
-            lines = [pad + "|".join(cols)]
-            for row in value:
-                lines.append(pad + "|".join("" if c not in row else _fmt_inline(row[c], sep="|") for c in cols))
-            return "\n".join(lines)
-        if all(isinstance(row, list) for row in value):
-            return "\n".join(pad + "|".join(_fmt_inline(cell, sep="|") for cell in row) for row in value)
+            rows_cells = [[(c in row, row.get(c)) for c in cols] for row in value]
+            return _encode_table(cols, rows_cells, is_colrow=False, indent=indent)
         if all(_is_scalar(item) for item in value):
-            one_line = "[" + ",".join(_fmt_scalar(item, sep=",]") for item in value) + "]"
-            if len(one_line) <= 100 and not any(isinstance(item, str) and "\n" in item for item in value):
-                return one_line
-            return "\n".join(pad + _fmt_scalar(item) for item in value)
+            one_line = _fmt_inline(value)
+            if len(one_line) <= 100 and "\n" not in one_line:
+                return pad + one_line
+            if len(value) == 1:
+                return pad + "- " + _fmt_scalar(value[0])
+            return "\n".join(pad + _fmt_block_scalar_line(item) for item in value)
+        one_line = _fmt_inline(value)
+        if len(one_line) <= 100 and "\n" not in one_line:
+            return pad + one_line
         blocks = []
         for item in value:
-            rendered = encode_text(item, indent + 1)
-            lines = rendered.splitlines()
-            if lines:
-                first = lines[0][indent + 1:] if lines[0].startswith(" " * (indent + 1)) else lines[0]
-                blocks.append(pad + "- " + first + ("\n" + "\n".join(lines[1:]) if len(lines) > 1 else ""))
+            if _is_scalar(item):
+                blocks.append(pad + "- " + _fmt_scalar(item))
+            else:
+                inl = _fmt_inline(item)
+                if len(inl) <= 100 and "\n" not in inl and not _is_colrow_dict(item):
+                    blocks.append(pad + "- " + inl)
+                else:
+                    rendered = encode_text(item, indent + 1)
+                    lines = rendered.splitlines()
+                    if lines:
+                        first = lines[0][indent + 1:] if lines[0].startswith(" " * (indent + 1)) else lines[0]
+                        blocks.append(pad + "- " + first + ("\n" + "\n".join(lines[1:]) if len(lines) > 1 else ""))
         return "\n".join(blocks)
     if isinstance(value, dict):
         if not value:
-            return "{}"
+            return pad + "{}"
+        has_cr = _is_colrow_dict(value)
         lines = []
+        emitted_table = False
         for key, val in value.items():
+            if has_cr and key in ("cols", "rows"):
+                if not emitted_table:
+                    cols = value["cols"]
+                    rows_cells = [
+                        [(True, r[i] if i < len(r) else None) for i in range(len(cols))]
+                        for r in value["rows"]
+                    ]
+                    lines.append(_encode_table(cols, rows_cells, is_colrow=True, indent=indent))
+                    emitted_table = True
+                continue
+            fk = _fmt_key(key, sep=":|")
+            if has_cr and fk == "all":
+                fk = '"all"'
             if _is_scalar(val) or val == [] or val == {}:
-                lines.append(f"{pad}{key}: {_fmt_inline(val)}")
-            elif isinstance(val, dict) and all(_is_scalar(item) for item in val.values()):
-                lines.append(f"{pad}{key}: {_fmt_inline(val)}")
-            elif isinstance(val, list) and all(_is_scalar(item) for item in val) and len(_fmt_inline(val)) <= 100:
-                lines.append(f"{pad}{key}: {_fmt_inline(val)}")
+                lines.append(f"{pad}{fk}: {_fmt_inline(val)}")
+            elif isinstance(val, dict) and not _is_colrow_dict(val):
+                inl = _fmt_inline(val)
+                if (len(inl) <= 100 or all(_is_scalar(item) for item in val.values())) and "\n" not in inl:
+                    lines.append(f"{pad}{fk}: {inl}")
+                else:
+                    lines.append(f"{pad}{fk}:")
+                    lines.append(encode_text(val, indent + 1))
+            elif isinstance(val, list) and not _table_columns(val):
+                inl = _fmt_inline(val)
+                if len(inl) <= 100 and "\n" not in inl:
+                    lines.append(f"{pad}{fk}: {inl}")
+                else:
+                    lines.append(f"{pad}{fk}:")
+                    lines.append(encode_text(val, indent + 1))
             else:
-                lines.append(f"{pad}{key}:")
+                lines.append(f"{pad}{fk}:")
                 lines.append(encode_text(val, indent + 1))
         return "\n".join(lines)
     return str(value)
 
 
-def encode_batch(answers):
+def truncate_text(text, read=None, max_chars=MAX_CHARS, batch_mode=False):
+    """Guard against accidental floods: keep the useful start, real size, and narrowing hint."""
+    if not max_chars or len(text) <= max_chars:
+        return text
+    total_chars = len(text)
+    total_lines = text.count("\n") + 1
+    if batch_mode:
+        hint = "narrow individual calls or split the batch"
+    else:
+        hint = NARROW_HINTS.get(read, "world, query, or smaller limit")
+    budget = max(200, max_chars - 180)
+    cut = text.rfind("\n", 0, budget + 1)
+    head = text[:cut] if cut > 0 else text[:budget]
+    shown_lines = head.count("\n") + 1 if head else 0
+    return (
+        f"{head}\n[truncated: {len(head):,}/{total_chars:,} chars ({shown_lines}/{total_lines} lines). "
+        f"Narrow with {hint}, or pass full:true for all.]"
+    )
+
+
+def _error_with_help(read, message):
+    if read in READ_HELP and message not in ("Wrong token.", "No colony is loaded."):
+        return f"{message}\nUsage: {read}({READ_HELP[read]})"
+    return message
+
+
+def encode_batch(answers, full=False, per_call_full=None):
     failed = [a.get("read") or f"#{i + 1}" for i, a in enumerate(answers) if "error" in a]
     parts = []
     if failed:
         parts.append(f"{len(failed)}/{len(answers)} failed: {', '.join(str(x) for x in failed)}")
     for i, answer in enumerate(answers):
-        label = answer.get("read") or f"#{i + 1}"
+        read = answer.get("read")
+        label = read or f"#{i + 1}"
         if answer.get("args"):
             label = f"{label} {_fmt_inline(answer['args'])}"
         if "error" in answer:
-            parts.append(f"=== {label} [ERROR] ===\n{answer['error']}")
+            err = _error_with_help(read, str(answer["error"]))
+            parts.append(f"=== {label} [ERROR] ===\n{err}")
         else:
-            parts.append(f"=== {label} ===\n{encode_text(answer['result'])}")
-    return "\n\n".join(parts)
+            body = encode_text(answer["result"])
+            want_full = full or (per_call_full is not None and i < len(per_call_full) and per_call_full[i])
+            if not want_full:
+                body = truncate_text(body, read=read)
+            parts.append(f"=== {label} ===\n{body}")
+    combined = "\n\n".join(parts)
+    if not full:
+        combined = truncate_text(combined, max_chars=MAX_BATCH_CHARS, batch_mode=True)
+    return combined
 
 
 def batch(calls, client):
@@ -351,9 +653,10 @@ def batch(calls, client):
         elif not isinstance(args, dict):
             answer["error"] = "'args' must be an object."
         else:
-            if args:
-                answer["args"] = args
-            asked.append((answer, {"method": read.strip(), "args": args}))
+            clean_args = {k: v for k, v in args.items() if k != "full"}
+            if clean_args:
+                answer["args"] = clean_args
+            asked.append((answer, {"method": read.strip(), "args": clean_args}))
     if asked:
         replies = client.read("batch", {"calls": [request for _, request in asked]})
         for (answer, _), reply in zip(asked, replies, strict=True):
@@ -369,22 +672,22 @@ def tools():
         {
             "name": "oni_read",
             "description": (
-                "Read from a running Oxygen Not Included colony (read-only). World-relative coords (x from left, y from bottom). "
-                "Common args: world (id or exact name), query (substring), limit (int). ! = required. Answers carry rev: repeat the same read with since=<rev> to get only changes.\n" + reads_doc
+                "Read ONI colony (read-only). World coords (x left, y bottom). "
+                "Common: since=<rev> (changes only), full=true (no truncation), !=required. Bad args return usage.\n" + reads_doc
             ),
             "annotations": read_only,
             "inputSchema": {
                 "type": "object",
                 "required": ["read"],
                 "properties": {
-                    "read": {"type": "string", "description": "Read name from list above."},
-                    "args": {"type": "object", "description": "Arguments for that read."},
+                    "read": {"type": "string"},
+                    "args": {"type": "object"},
                 },
             },
         },
         {
             "name": "oni_batch",
-            "description": f"Run 1-{MAX_BATCH} reads in one call (prefer over multiple oni_read calls). Each item is {{read, args?}}.",
+            "description": f"Run 1-{MAX_BATCH} reads in one call (prefer over multiple oni_read). Item: {{read, args?}}.",
             "annotations": read_only,
             "inputSchema": {
                 "type": "object",
@@ -422,7 +725,7 @@ def call_tool(name, args, client=None):
     if name == "oni_read":
         read = args.get("read")
         if not isinstance(read, str) or not read.strip():
-            raise BridgeError("'read' must be a non-empty string.")
+            raise BridgeError(f"'read' must be a non-empty string. Known: {', '.join(READS)}.")
         read_args = args.get("args")
         if read_args is None:
             read_args = {}
@@ -431,14 +734,25 @@ def call_tool(name, args, client=None):
         extra = {k: v for k, v in args.items() if k not in ("read", "args")}
         if extra:
             read_args = {**extra, **read_args}
+        read_args = {k: v for k, v in read_args.items() if k != "full"}
         return client.read(read.strip(), read_args)
     if name.startswith("oni_") and len(name) > 4:
-        return client.read(name.removeprefix("oni_"), args)
+        clean_args = {k: v for k, v in args.items() if k != "full"}
+        return client.read(name.removeprefix("oni_"), clean_args)
     raise BridgeError(f"Unknown tool '{name}'. Use oni_read or oni_batch.")
 
 
 def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _want_full(tool_args):
+    if not isinstance(tool_args, dict):
+        return False
+    if tool_args.get("full"):
+        return True
+    inner = tool_args.get("args")
+    return isinstance(inner, dict) and bool(inner.get("full"))
 
 
 def handle(message, client=None):
@@ -467,16 +781,26 @@ def handle(message, client=None):
     elif method == "tools/call":
         tool_name = params.get("name", "")
         tool_args = params.get("arguments") or {}
+        read_name = tool_args.get("read").strip() if isinstance(tool_args, dict) and isinstance(tool_args.get("read"), str) else None
         try:
             result = call_tool(tool_name, tool_args, client)
             if tool_name == "oni_batch":
-                text = encode_batch(result)
+                calls = tool_args.get("calls") if isinstance(tool_args, dict) else None
+                per_call_full = [
+                    isinstance(c, dict) and isinstance(c.get("args"), dict) and bool(c["args"].get("full"))
+                    for c in (calls or [])
+                ]
+                text = encode_batch(result, full=bool(isinstance(tool_args, dict) and tool_args.get("full")), per_call_full=per_call_full)
                 failed = all("error" in item for item in result)
             else:
                 text = encode_text(result)
+                if not _want_full(tool_args):
+                    text = truncate_text(text, read=read_name)
                 failed = False
-        except BridgeError as error:
+        except BridgeConnectionError as error:
             text, failed = str(error), True
+        except BridgeError as error:
+            text, failed = _error_with_help(read_name, str(error)), True
         reply["result"] = {"content": [{"type": "text", "text": text}], "isError": failed}
     else:
         reply["error"] = {"code": -32601, "message": f"Unknown method {method}"}
