@@ -29,8 +29,8 @@ def limit(default, most):
 READS = {
     "status": ("Is a colony loaded, its name, cycle, speed, pause state, DLCs and which world the player is viewing.", {}, []),
     "log": ("Warnings and errors the game and its mods logged since launch, newest first, with repeat counts. Works without a colony.", QUERY | {"errors_only": {"type": "boolean"}} | limit(30, 200), []),
-    "worlds": ("Every discovered planetoid and rocket interior: size, Duplicants, food, battery charge, alerts and the game's own diagnostics. All worlds unless one is given.", WORLD, []),
-    "resources": ("Stored and loose materials per world, largest first. Filter by name, id or category; without a filter the list is long.", WORLD | QUERY, []),
+    "worlds": ("Every discovered planetoid and rocket interior: size, Duplicants, food that can be reached, battery charge, alerts and the game's own diagnostics. All worlds unless one is given.", WORLD, []),
+    "resources": ("Stored and loose materials per world, largest first. Filter by name, id or category; without a filter the list is long. While still_counting is true, just after loading, amounts are incomplete.", WORLD | QUERY, []),
     "dupes": ("Duplicants: position, current errand, health, stress, breath, calories, morale, skills, schedule and status.", WORLD | QUERY, []),
     "alerts": ("Notifications on screen now, and problems the game's diagnostics report on each world.", {}, []),
     "research": ("Active research, queue, and every technology that can be researched now with its cost.", {}, []),

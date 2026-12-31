@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -44,6 +45,16 @@ namespace BrutalOni.Bridge
                 }
                 entry.Count++;
                 entry.Last = System.DateTime.UtcNow;
+            }
+        }
+
+        /// <summary>The game prints its own warnings straight to the console, so Unity's event only sees its errors.</summary>
+        [HarmonyPatch(typeof(global::Debug), "WriteTimeStamped")]
+        private static class GameWarnings
+        {
+            private static void Postfix(object[] objs)
+            {
+                if (objs.Length > 1 && objs[0] as string == "[WARNING]") Record(string.Join(" ", objs.Skip(1)), null, LogType.Warning);
             }
         }
 

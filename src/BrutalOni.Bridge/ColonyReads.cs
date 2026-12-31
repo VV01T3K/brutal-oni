@@ -14,6 +14,9 @@ namespace BrutalOni.Bridge
         private static readonly AccessTools.FieldRef<NotificationManager, List<Notification>> ShownNotifications =
             AccessTools.FieldRefAccess<NotificationManager, List<Notification>>("notifications");
 
+        private static readonly AccessTools.FieldRef<WorldInventory, Dictionary<Tag, HashSet<Pickupable>>> StockByTag =
+            AccessTools.FieldRefAccess<WorldInventory, Dictionary<Tag, HashSet<Pickupable>>>("Inventory");
+
         private static JToken Worlds(JObject args)
         {
             var result = new JArray();
@@ -90,7 +93,8 @@ namespace BrutalOni.Bridge
                 {
                     ["world"] = world.id,
                     ["name"] = WorldName(world),
-                    ["still_counting"] = !world.worldInventory.HasValidCount,
+                    // The game never marks an empty stock as counted.
+                    ["still_counting"] = !world.worldInventory.HasValidCount && StockByTag(world.worldInventory).Count > 0,
                     ["resources"] = new JArray(rows.OrderByDescending(r => r.amount).Select(r => r.row)),
                 });
             }
@@ -155,7 +159,8 @@ namespace BrutalOni.Bridge
                 {
                     var item = new JObject { ["title"] = same.Key.title, ["type"] = same.Key.type.ToString(), ["count"] = same.Count() };
                     item["about"] = new JArray(same.Select(n => Clean(n.NotifierName)?.TrimStart('•', ' ')).Where(n => !string.IsNullOrEmpty(n)).Distinct().Take(10));
-                    Notification located = same.FirstOrDefault(n => n.clickFocus != null || n.Notifier != null);
+                    // Colony-wide messages come from the Game object, which has no place in the world.
+                    Notification located = same.FirstOrDefault(n => n.clickFocus != null || n.Notifier != null && n.Notifier.TryGetComponent(out KPrefabID _));
                     if (located != null)
                     {
                         int cell = Grid.PosToCell((located.clickFocus != null ? located.clickFocus : located.Notifier.transform).position);

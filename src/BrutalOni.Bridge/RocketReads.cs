@@ -139,6 +139,8 @@ namespace BrutalOni.Bridge
                         ["q"] = location.Q, ["r"] = location.R, ["hexes_away"] = distance,
                     };
                     if (entity.TryGetComponent(out WorldContainer world)) item["world"] = world.IsDiscovered ? (JToken)world.id : "not discovered yet";
+                    if (entity.TryGetComponent(out StarmapHexCellInventory loose))
+                        item["contents_kg"] = new JObject(loose.Items.GroupBy(i => i.ID.Name).Select(g => new JProperty(g.Key, Num(g.Sum(i => i.Mass)))));
                     HarvestablePOIStates.Instance harvest = entity.GetSMI<HarvestablePOIStates.Instance>();
                     if (harvest != null)
                     {

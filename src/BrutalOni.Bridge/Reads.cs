@@ -65,7 +65,7 @@ namespace BrutalOni.Bridge
 
         // ---- Shared helpers ----
 
-        private static readonly Regex RichText = new Regex(@"</?(link|color|b|i|u|size|style|sprite|smallcaps|indent|alpha)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex RichText = new Regex(@"</?(link|color|b|i|u|size|style|sprite|sub|sup|smallcaps|indent|alpha)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static string Clean(string text) => text == null ? null : RichText.Replace(text, "").Trim();
 

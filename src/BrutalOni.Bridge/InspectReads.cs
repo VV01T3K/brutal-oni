@@ -38,7 +38,7 @@ namespace BrutalOni.Bridge
             {
                 List<Component> matching = go.GetComponents<Component>().Where(c => c != null && string.Equals(c.GetType().Name, wanted, StringComparison.OrdinalIgnoreCase)).ToList();
                 if (matching.Count == 0) throw new BridgeException($"It has no component '{wanted}'. It has: {string.Join(", ", ComponentNames(go))}.");
-                return new JArray(matching.Select(c => Fields(c, 2)));
+                return new JArray(matching.Select(c => Fields(c, 3)));
             }
 
             JObject item = DescribeObject(go, world);
@@ -122,14 +122,24 @@ namespace BrutalOni.Bridge
                 case Resource resource: return resource.Id;
             }
             if (value.GetType().IsPrimitive) return JToken.FromObject(value);
-            if (value is Array || value is IList || value is IDictionary)
+            if (value is IDictionary table)
+            {
+                var pairs = new JArray();
+                foreach (DictionaryEntry pair in table)
+                {
+                    if (pairs.Count == MaxListed) { pairs.Add($"... {table.Count - MaxListed} more"); break; }
+                    pairs.Add(new JObject { ["key"] = FieldValue(pair.Key, depth - 1), ["value"] = FieldValue(pair.Value, depth - 1) });
+                }
+                return pairs;
+            }
+            if (value is IList)
             {
                 var list = new JArray();
                 int count = 0;
                 foreach (object entry in (IEnumerable)value)
                 {
                     if (++count <= MaxListed)
-                        list.Add(entry is DictionaryEntry pair ? new JArray(FieldValue(pair.Key, depth - 1), FieldValue(pair.Value, depth - 1)) : FieldValue(entry, depth - 1));
+                        list.Add(FieldValue(entry, depth - 1));
                 }
                 if (count > MaxListed) list.Add($"... {count - MaxListed} more");
                 return list;

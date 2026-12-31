@@ -113,15 +113,13 @@ namespace BrutalOni.Bridge
                 result["temperature_c"] = temperatures;
                 result["mass_kg"] = masses;
             }
-            // Tiles repeat a lot, so single-cell objects without problems are grouped as "id: positions".
+            // Structure repeats a lot, so it is grouped as "prefab: positions" unless it has a problem.
             var single = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
             var detailed = new JArray();
             foreach (KeyValuePair<GameObject, (int x, int y)> pair in objects)
             {
                 GameObject go = pair.Key;
-                Building building = go.GetComponent<Building>();
-                if (building != null && building.Def.WidthInCells == 1 && building.Def.HeightInCells == 1 && building is BuildingComplete && !HasProblem(go)
-                    && !go.TryGetComponent(out Operational _))
+                if (go.TryGetComponent(out BuildingComplete building) && IsStructure(building.Def) && !HasProblem(go))
                 {
                     string id = go.PrefabID().Name;
                     if (!single.TryGetValue(id, out List<string> at)) single[id] = at = new List<string>();
@@ -130,11 +128,15 @@ namespace BrutalOni.Bridge
                 else detailed.Add(DescribeObject(go, world));
             }
             result["objects"] = detailed;
-            result["simple_objects"] = new JObject(single.Select(s => new JProperty(s.Key, string.Join(" ", s.Value))));
+            result["structure"] = new JObject(single.Select(s => new JProperty(s.Key, string.Join(" ", s.Value))));
             result["lines"] = new JObject(lines.Where(l => l.Value.Count > 0).Select(l =>
                 new JProperty(l.Key, new JObject(l.Value.Select(v => new JProperty(v.Key, string.Join(" ", v.Value)))))));
             return result;
         }
+
+        /// <summary>Tiles, back walls, ladders and poles: what matters is only where they are.</summary>
+        private static bool IsStructure(BuildingDef def) => def.IsTilePiece || def.ObjectLayer == ObjectLayer.Backwall
+            || def.BuildingComplete.TryGetComponent(out Ladder _);
 
         private static JObject DescribeObject(GameObject go, WorldContainer world)
         {
