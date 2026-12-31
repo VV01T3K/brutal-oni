@@ -141,12 +141,7 @@ namespace BrutalOni.Bridge
 
         private static void Postfix()
         {
-            if (_stopped || App.IsExiting || Game.IsQuitting())
-            {
-                BridgeMod.Shutdown();
-                return;
-            }
-            if (Queue.IsEmpty || IsTransitioning()) return;
+            if (_stopped || Queue.IsEmpty || IsTransitioning()) return;
 
             long deadline = Stopwatch.GetTimestamp() + FrameBudgetTicks;
             while (Queue.TryDequeue(out Pending request))

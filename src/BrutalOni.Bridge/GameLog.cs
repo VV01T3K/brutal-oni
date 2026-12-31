@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
@@ -87,14 +86,9 @@ namespace BrutalOni.Bridge
 
         internal static JToken Read(JObject args)
         {
-            bool errorsOnly = Flag(args, "errors_only");
-            string query = Text(args, "query");
-            int limit = Int(args, "limit", 30, 1, 200);
-            return Read(errorsOnly, query, limit);
-        }
-
-        internal static JToken Read(bool errorsOnly, string query, int limit)
-        {
+            bool errorsOnly = Reads.Flag(args, "errors_only");
+            string query = Reads.Text(args, "query");
+            int limit = Reads.Int(args, "limit", 30, 1, 200);
             lock (Entries)
             {
                 List<Entry> found = Entries.Values.Where(e => !errorsOnly || e.Type != LogType.Warning)
@@ -115,31 +109,6 @@ namespace BrutalOni.Bridge
             }
         }
 
-        private static string Text(JObject args, string key)
-        {
-            JToken value = args[key];
-            if (value == null || value.Type == JTokenType.Null) return null;
-            string text = value.ToString().Trim();
-            return text.Length == 0 ? null : text;
-        }
-
-        private static int Int(JObject args, string key, int fallback, int min, int max)
-        {
-            JToken value = args[key];
-            if (value == null || value.Type == JTokenType.Null) return fallback;
-            if (value.Type != JTokenType.Integer) throw new BridgeException($"'{key}' must be a whole number.");
-            long number = (long)value;
-            if (number < min || number > max) throw new BridgeException($"'{key}' must be from {min} to {max}.");
-            return (int)number;
-        }
-
-        private static bool Flag(JObject args, string key)
-        {
-            JToken value = args[key];
-            if (value == null || value.Type == JTokenType.Null) return false;
-            if (value.Type != JTokenType.Boolean) throw new BridgeException($"'{key}' must be true or false.");
-            return (bool)value;
-        }
     }
 
     /// <summary>
@@ -158,8 +127,6 @@ namespace BrutalOni.Bridge
             "alert", "error", "colony_unloaded",
         };
 
-        private static readonly Regex RichText = new Regex(@"</?(link|color|b|i|u|size|style|sprite|sub|sup|smallcaps|indent|alpha)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
         private sealed class Item
         {
             internal long Seq;
@@ -173,7 +140,9 @@ namespace BrutalOni.Bridge
             internal string Message;
             internal int? Count;
 
-            internal JObject ToJson()
+            internal (string, string, string, string, string) Sort => (Kind, Type, Title, Message, World);
+
+            internal JObject ToJson(int repeats)
             {
                 var obj = new JObject
                 {
@@ -192,13 +161,16 @@ namespace BrutalOni.Bridge
                 }
                 if (Message != null) obj["message"] = Message;
                 if (Count.HasValue) obj["count"] = Count.Value;
+                if (repeats > 1) obj["events"] = repeats;
                 return obj;
             }
         }
 
         private static readonly object Gate = new object();
         private static readonly LinkedList<Item> Buffer = new LinkedList<Item>();
-        private static long _seq;
+        // Starts from the clock so a number from before a game restart is recognised as old.
+        private static readonly long FirstSeq = (long)(System.DateTime.UtcNow - new System.DateTime(2026, 1, 1)).TotalSeconds;
+        private static long _seq = FirstSeq;
         private static bool _stopped;
 
         internal static void Stop()
@@ -223,8 +195,8 @@ namespace BrutalOni.Bridge
         private static void RecordAlert(Notification notification)
         {
             if (notification == null || notification.Type == NotificationType.Tutorial) return;
-            string title = Clean(notification.titleText);
-            string about = Clean(notification.NotifierName)?.TrimStart('•', ' ');
+            string title = Reads.Clean(notification.titleText);
+            string about = Reads.Clean(notification.NotifierName)?.TrimStart('•', ' ');
             if (string.IsNullOrEmpty(about)) about = null;
             string worldName = null;
             int? x = null, y = null;
@@ -237,7 +209,7 @@ namespace BrutalOni.Bridge
                 WorldContainer world = Grid.IsValidCell(cell) ? ClusterManager.Instance.GetWorld(Grid.WorldIdx[cell]) : null;
                 if (world != null)
                 {
-                    worldName = Clean(world.GetProperName());
+                    worldName = Reads.Clean(world.GetProperName());
                     Grid.CellToXY(cell, out int gx, out int gy);
                     x = gx - world.WorldOffset.x;
                     y = gy - world.WorldOffset.y;
@@ -281,7 +253,7 @@ namespace BrutalOni.Bridge
             long deadline = Stopwatch.GetTimestamp() + (long)(timeoutSeconds * Stopwatch.Frequency);
             lock (Gate)
             {
-                bool reset = since.HasValue && since.Value > _seq;
+                bool reset = since.HasValue && (since.Value < FirstSeq || since.Value > _seq);
                 long after = reset ? 0 : (since ?? _seq);
                 while (true)
                 {
@@ -302,7 +274,7 @@ namespace BrutalOni.Bridge
                         {
                             ["timed_out"] = false,
                             ["seq"] = _seq,
-                            ["events"] = new JArray(matched.Select(e => e.ToJson())),
+                            ["events"] = new JArray(matched.GroupBy(e => e.Sort).Select(g => g.Last().ToJson(g.Count()))),
                         };
                         if (reset)
                         {
@@ -374,8 +346,6 @@ namespace BrutalOni.Bridge
             }
             return kinds;
         }
-
-        private static string Clean(string text) => text == null ? null : RichText.Replace(text, "").Trim();
 
         [HarmonyPatch(typeof(NotificationManager), "DoAddNotification")]
         private static class AlertWatcher

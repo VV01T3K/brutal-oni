@@ -20,7 +20,7 @@ namespace BrutalOni.Bridge
                 string itemId = id(item) ?? "";
                 if (itemId.Equals(query, StringComparison.OrdinalIgnoreCase)) { r0.Add(item); continue; }
                 bool idStarts = itemId.StartsWith(query, StringComparison.OrdinalIgnoreCase);
-                string itemName = CleanFast(name(item)) ?? "";
+                string itemName = Clean(name(item)) ?? "";
                 if (itemName.Equals(query, StringComparison.OrdinalIgnoreCase)) { r0.Add(item); continue; }
                 if (idStarts || itemName.StartsWith(query, StringComparison.OrdinalIgnoreCase)) { r1.Add(item); continue; }
                 if (Has(itemId, query) || Has(itemName, query)) r2.Add(item);
@@ -50,7 +50,7 @@ namespace BrutalOni.Bridge
             {
                 if (Has(tag.Name, query)) return true;
                 if (!tagNames.TryGetValue(tag, out string proper))
-                    tagNames[tag] = proper = CleanFast(tag.ProperName());
+                    tagNames[tag] = proper = Clean(tag.ProperName());
                 return Has(proper, query);
             }
             var resultMatches = new List<ComplexRecipe>();
@@ -87,7 +87,7 @@ namespace BrutalOni.Bridge
 
             var research = new JArray(Matching(Db.Get().Techs.resources, query, limit, t => t.Id, t => t.Name).Select(t =>
             {
-                var item = new JObject { ["id"] = t.Id, ["name"] = CleanFast(t.Name), ["complete"] = t.IsComplete() };
+                var item = new JObject { ["id"] = t.Id, ["name"] = Clean(t.Name), ["complete"] = t.IsComplete() };
                 if (t.requiredTech.Count > 0) item["needs"] = new JArray(t.requiredTech.Select(r => r.Id));
                 if (t.unlockedItems.Count > 0) item["unlocks"] = new JArray(t.unlockedItems.Select(i => i.Id));
                 return item;
@@ -107,14 +107,14 @@ namespace BrutalOni.Bridge
             var item = new JObject
             {
                 ["id"] = f.Id,
-                ["name"] = CleanFast(f.Name),
-                ["kcal_per_unit"] = CompactNum(f.CaloriesPerUnit / 1000f, 0),
+                ["name"] = Clean(f.Name),
+                ["kcal_per_unit"] = Num(f.CaloriesPerUnit / 1000f, 0),
                 ["quality"] = f.Quality,
             };
             if (f.CanRot)
             {
-                item["spoils_after_cycles"] = CompactCycles(f.SpoilTime, 2);
-                item["keeps_below_c"] = CompactCelsius(f.PreserveTemperature);
+                item["spoils_after_cycles"] = Cycles(f.SpoilTime, 2);
+                item["keeps_below_c"] = Celsius(f.PreserveTemperature);
             }
             return item;
         }
@@ -125,7 +125,7 @@ namespace BrutalOni.Bridge
             {
                 ["id"] = r.id,
                 ["made_in"] = r.fabricators.Count == 1 ? (JToken)r.fabricators[0].Name : new JArray(r.fabricators.Select(f => f.Name)),
-                ["seconds"] = CompactNum(r.time, 0),
+                ["seconds"] = Num(r.time, 0),
                 ["uses"] = RecipeParts(r.ingredients),
                 ["makes"] = RecipeParts(r.results),
             };
@@ -142,7 +142,7 @@ namespace BrutalOni.Bridge
                 amounts[key] = amounts.TryGetValue(key, out float cur) ? cur + parts[i].amount : parts[i].amount;
             }
             var obj = new JObject();
-            foreach (var pair in amounts) obj[pair.Key] = CompactNum(pair.Value, 2);
+            foreach (var pair in amounts) obj[pair.Key] = Num(pair.Value, 2);
             return obj;
         }
 
@@ -150,52 +150,53 @@ namespace BrutalOni.Bridge
         {
             var item = new JObject
             {
-                ["id"] = element.id.ToString(), ["name"] = CleanFast(element.name), ["state"] = Element.GetStateString(element.state),
-                ["specific_heat"] = CompactNum(element.specificHeatCapacity, 3), ["thermal_conductivity"] = CompactNum(element.thermalConductivity, 4),
-                ["molar_mass"] = CompactNum(element.molarMass, 2), ["max_mass_kg"] = CompactNum(element.maxMass),
+                ["id"] = element.id.ToString(), ["name"] = Clean(element.name), ["state"] = Element.GetStateString(element.state),
+                ["specific_heat"] = Num(element.specificHeatCapacity, 3), ["thermal_conductivity"] = Num(element.thermalConductivity, 4),
+                ["molar_mass"] = Num(element.molarMass, 2), ["max_mass_kg"] = Num(element.maxMass),
                 ["tags"] = new JArray(element.oreTags.Select(t => t.Name)),
             };
             if (element.IsSolid) item["hardness"] = element.hardness;
             if (element.lowTempTransition != null) item["colder"] = Transition(element.lowTemp, element.lowTempTransition, element.lowTempTransitionOreID, element.lowTempTransitionOreMassConversion);
             if (element.highTempTransition != null) item["hotter"] = Transition(element.highTemp, element.highTempTransition, element.highTempTransitionOreID, element.highTempTransitionOreMassConversion);
-            if (element.radiationAbsorptionFactor > 0f) item["radiation_absorption"] = CompactNum(element.radiationAbsorptionFactor, 2);
-            if (element.attributeModifiers.Count > 0) item["building_effects"] = new JObject(element.attributeModifiers.GroupBy(m => m.AttributeId).Select(g => new JProperty(g.Key, CompactNum(g.Sum(m => m.Value), 2))));
+            if (element.radiationAbsorptionFactor > 0f) item["radiation_absorption"] = Num(element.radiationAbsorptionFactor, 2);
+            if (element.attributeModifiers.Count > 0) item["building_effects"] = new JObject(element.attributeModifiers.GroupBy(m => m.AttributeId).Select(g => new JProperty(g.Key, Num(g.Sum(m => m.Value), 2))));
             return item;
         }
 
         private static JObject Transition(float kelvin, Element into, SimHashes byproduct, float share)
         {
-            var item = new JObject { ["at_c"] = CompactCelsius(kelvin), ["becomes"] = into.id.ToString() };
-            if (share > 0f && byproduct != SimHashes.Vacuum) { item["byproduct"] = byproduct.ToString(); item["byproduct_share"] = CompactNum(share, 3); }
+            var item = new JObject { ["at_c"] = Celsius(kelvin), ["becomes"] = into.id.ToString() };
+            if (share > 0f && byproduct != SimHashes.Vacuum) { item["byproduct"] = byproduct.ToString(); item["byproduct_share"] = Num(share, 3); }
             return item;
         }
 
         private static JObject DescribeDef(BuildingDef def)
         {
-            var materials = new JObject();
+            // A building can need the same category twice, so these are pairs and not a map.
+            var materials = new JArray();
             for (int i = 0; i < def.MaterialCategory.Length; i++)
             {
                 string cat = def.MaterialCategory[i];
-                materials[cat] = i < def.Mass.Length ? CompactNum(def.Mass[i]) : JValue.CreateNull();
+                materials.Add(new JArray(cat, i < def.Mass.Length ? Num(def.Mass[i]) : JValue.CreateNull()));
             }
             var item = new JObject
             {
-                ["id"] = def.PrefabID, ["name"] = CleanFast(def.Name), ["effect"] = CollapseSpace(def.Effect), ["size"] = $"{def.WidthInCells}x{def.HeightInCells}",
+                ["id"] = def.PrefabID, ["name"] = Clean(def.Name), ["effect"] = CollapseSpace(def.Effect), ["size"] = $"{def.WidthInCells}x{def.HeightInCells}",
                 ["placement"] = def.BuildLocationRule.ToString(), ["rotation"] = def.PermittedRotations.ToString(),
                 ["materials"] = materials,
             };
             if (!def.ShowInBuildMenu) item["in_build_menu"] = false;
             float heat = def.ExhaustKilowattsWhenActive + def.SelfHeatKilowattsWhenActive;
-            if (heat != 0f) item["heat_kw"] = CompactNum(heat, 3);
+            if (heat != 0f) item["heat_kw"] = Num(heat, 3);
             // Offsets are from the bottom cell the building is placed on, before any rotation.
-            if (def.RequiresPowerInput) { item["uses_w"] = CompactNum(def.EnergyConsumptionWhenActive, 0); item["power_input_at"] = Offset(def.PowerInputOffset); }
+            if (def.RequiresPowerInput) { item["uses_w"] = Num(def.EnergyConsumptionWhenActive, 0); item["power_input_at"] = Offset(def.PowerInputOffset); }
             if (def.RequiresPowerOutput) item["power_output_at"] = Offset(def.PowerOutputOffset);
-            if (def.GeneratorWattageRating > 0f) item["generates_w"] = CompactNum(def.GeneratorWattageRating, 0);
+            if (def.GeneratorWattageRating > 0f) item["generates_w"] = Num(def.GeneratorWattageRating, 0);
             if (def.InputConduitType != ConduitType.None) { item["pipe_input"] = def.InputConduitType.ToString(); item["pipe_input_at"] = Offset(def.UtilityInputOffset); }
             if (def.OutputConduitType != ConduitType.None) { item["pipe_output"] = def.OutputConduitType.ToString(); item["pipe_output_at"] = Offset(def.UtilityOutputOffset); }
             if (def.LogicInputPorts?.Count > 0) item["automation_inputs_at"] = new JArray(def.LogicInputPorts.Select(p => Offset(p.cellOffset)));
             if (def.LogicOutputPorts?.Count > 0) item["automation_outputs_at"] = new JArray(def.LogicOutputPorts.Select(p => Offset(p.cellOffset)));
-            if (def.Overheatable) item["overheats_c"] = CompactCelsius(def.OverheatTemperature);
+            if (def.Overheatable) item["overheats_c"] = Celsius(def.OverheatTemperature);
             if (def.Floodable) item["floods"] = true;
             Tech tech = Db.Get().TechItems.TryGet(def.PrefabID)?.ParentTech;
             if (tech != null) item["research"] = new JObject { ["id"] = tech.Id, ["complete"] = tech.IsComplete() };
@@ -232,7 +233,7 @@ namespace BrutalOni.Bridge
             foreach (var e in byNameList)
             {
                 seen.Add(e.id);
-                byName[e.id] = CleanFast(e.name);
+                byName[e.id] = Clean(e.name);
             }
 
             var mentioned = new JObject();
@@ -243,7 +244,7 @@ namespace BrutalOni.Bridge
                 {
                     if (seen.Contains(e.id)) continue;
                     if (!ContainersHaveText(e.containers, query)) continue;
-                    mentioned[e.id] = CleanFast(e.name);
+                    mentioned[e.id] = Clean(e.name);
                     if (mentioned.Count >= remaining) break;
                 }
             }
@@ -259,7 +260,7 @@ namespace BrutalOni.Bridge
             var result = new JObject
             {
                 ["id"] = id,
-                ["name"] = CleanFast(name),
+                ["name"] = Clean(name),
                 ["text"] = PlainText(content),
             };
             if (parts != null && parts.Count > 0)
@@ -268,7 +269,7 @@ namespace BrutalOni.Bridge
                 foreach (SubEntry p in parts)
                 {
                     if (p.disabled || !Unlocked(p.lockID)) continue;
-                    partArr.Add(new JObject { ["id"] = p.id, ["name"] = CleanFast(p.name), ["text"] = PlainText(p.contentContainers) });
+                    partArr.Add(new JObject { ["id"] = p.id, ["name"] = Clean(p.name), ["text"] = PlainText(p.contentContainers) });
                 }
                 if (partArr.Count > 0) result["parts"] = partArr;
             }
@@ -297,7 +298,7 @@ namespace BrutalOni.Bridge
                 {
                     string raw = WidgetText(c.content[j]);
                     if (string.IsNullOrEmpty(raw)) continue;
-                    if (Has(CleanFast(raw), query)) return true;
+                    if (Has(Clean(raw), query)) return true;
                 }
             }
             return false;
@@ -313,7 +314,7 @@ namespace BrutalOni.Bridge
                 if (c.content == null || !Unlocked(c.lockID)) continue;
                 for (int j = 0; j < c.content.Count; j++)
                 {
-                    string line = CleanFast(WidgetText(c.content[j]));
+                    string line = Clean(WidgetText(c.content[j]));
                     if (string.IsNullOrEmpty(line)) continue;
                     if (sb.Length > 0) sb.Append('\n');
                     sb.Append(line);

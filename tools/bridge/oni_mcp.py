@@ -13,6 +13,7 @@ import math
 import os
 import socket
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -25,15 +26,17 @@ READ_TIMEOUT = 30.0
 READS = {
     "status": "colony loaded, name, cycle, speed, paused, DLCs, viewed world",
     "log": "(query,errors_only,limit=30..200) game/mod warnings & errors since launch; works without colony",
+    "overview": "how the colony is doing: dupes in danger, alerts, food & oxygen trend, rocket problems; start here",
+    "wait": "(since,timeout=20..120,kinds=[alert|error|colony_unloaded]) returns when something happens; pass the last seq as since; not in a batch",
     "worlds": "(world) discovered planetoids & rocket interiors: size, dupes, food, battery, alerts, diagnostics",
-    "resources": "(world,query) stored/loose materials largest first; incomplete while still_counting",
-    "dupes": "(world,query) Duplicants: pos, errand, health, stress, breath, kcal, morale, skills, schedule, status",
+    "resources": "(world,query,limit=30..500) stored/loose materials largest first; incomplete while still_counting",
+    "dupes": "(world,query,detail) Duplicants: pos, errand, health, stress, breath, kcal, morale, problems; detail adds skills, schedule, all status",
     "alerts": "screen notifications & per-world diagnostic problems",
     "research": "active, queue & available techs with costs",
     "rockets": "(query) rockets: location, dest, ETA, fuel, range, cargo, crew, modules, launch blockers",
     "starmap": "(world) revealed hexes, distances from world (default start), space resource fields",
     "area": "(world,x,y,width=32..64,height=32..64,numbers) tile map from bottom-left (x,y), objects & networks; numbers adds temp/mass; default viewed world",
-    "buildings": "(world,query,problems_only,limit=60..500) counts per type, or details with query/problems_only",
+    "buildings": "(world,query,problems_only,limit=60..500) counts per type; problems_only groups problems; query lists each",
     "power": "(world) circuits: watts used/needed/generated, wire limit, batteries, generators, consumers",
     "geysers": "(world) revealed geysers/vents/volcanoes: output, temp, timing (averages once analyzed)",
     "production": "(world,query) crafting/cooking stations & queues",
@@ -50,6 +53,10 @@ class BridgeError(Exception):
 
 class BridgeConnectionError(BridgeError):
     """Transport failure: game not running, loading/timed out, or disconnected."""
+
+
+class BridgeTimeout(BridgeConnectionError):
+    """The game is there but did not answer; asking again at once would only wait again."""
 
 
 def session_file():
@@ -120,7 +127,6 @@ class BridgeClient:
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         except OSError:
             pass
-        sock.settimeout(self.read_timeout)
         self._socket = sock
         self._stream = sock.makefile("rwb")
         self._port = port
@@ -148,6 +154,8 @@ class BridgeClient:
         return False
 
     def _send_once(self, method, args):
+        wait = args.get("timeout", 20) if method == "wait" else 0
+        self._socket.settimeout(self.read_timeout + (wait if isinstance(wait, (int, float)) and 0 < wait <= 120 else 0))
         payload = json.dumps({"token": self._token, "method": method, "args": args}, ensure_ascii=False, separators=(",", ":")).encode() + b"\n"
         try:
             self._stream.write(payload)
@@ -155,7 +163,7 @@ class BridgeClient:
             line = self._stream.readline()
         except TimeoutError:
             self.close()
-            raise BridgeConnectionError("Game timed out (loading a save or frozen); retry shortly.") from None
+            raise BridgeTimeout("Game timed out (loading a save or frozen); retry shortly.") from None
         except OSError:
             self.close()
             raise BridgeConnectionError("Lost connection to game (restarting or exited).") from None
@@ -182,6 +190,8 @@ class BridgeClient:
         prev_endpoint = (self._port, self._token)
         try:
             return self._send_once(method, args)
+        except BridgeTimeout:
+            raise
         except BridgeError as error:
             # Recover once if a reused socket went stale or the game restarted with a new port/token.
             if not reused and str(error) != "Wrong token.":
@@ -277,8 +287,8 @@ def encode_text(value, indent=0):
             for row in value:
                 lines.append(pad + "|".join("" if c not in row else _fmt_inline(row[c], sep="|") for c in cols))
             return "\n".join(lines)
-        if all(isinstance(row, list) and all(_is_scalar(cell) for cell in row) for row in value):
-            return "\n".join(pad + ",".join(_fmt_scalar(cell, sep=",") for cell in row) for row in value)
+        if all(isinstance(row, list) for row in value):
+            return "\n".join(pad + "|".join(_fmt_inline(cell, sep="|") for cell in row) for row in value)
         if all(_is_scalar(item) for item in value):
             one_line = "[" + ",".join(_fmt_scalar(item, sep=",]") for item in value) + "]"
             if len(one_line) <= 100 and not any(isinstance(item, str) and "\n" in item for item in value):
@@ -327,45 +337,28 @@ def encode_batch(answers):
 
 
 def batch(calls, client):
-    """Runs every read even if one fails; stops early if the connection drops mid-batch."""
+    """Sends every read in one request, so the game can run several in one frame. One failure does not stop the rest."""
     if not isinstance(calls, list) or not 1 <= len(calls) <= MAX_BATCH:
         raise BridgeError(f"'calls' must be a list of 1 to {MAX_BATCH} reads.")
-    answers = []
-    succeeded = 0
-    for index, call in enumerate(calls):
-        if not isinstance(call, dict):
-            answers.append({"read": None, "error": "Each call must be an object with 'read'."})
-            continue
-        read = call.get("read")
+    answers, asked = [], []
+    for call in calls:
+        read = call.get("read") if isinstance(call, dict) else None
+        args = (call.get("args") or {}) if isinstance(call, dict) else {}
+        answer = {"read": read}
+        answers.append(answer)
         if not isinstance(read, str) or not read.strip():
-            answers.append({"read": read, "error": "Each call needs a non-empty 'read' name."})
-            continue
-        read = read.strip()
-        args = call.get("args")
-        if args is None:
-            args = {}
+            answer["error"] = "Each call needs a non-empty 'read' name."
         elif not isinstance(args, dict):
-            answers.append({"read": read, "error": "'args' must be an object."})
-            continue
-        entry = {"read": read}
-        if args:
-            entry["args"] = args
-        try:
-            entry["result"] = client.read(read, args)
-            succeeded += 1
-            answers.append(entry)
-        except BridgeConnectionError as error:
-            if succeeded == 0 and not answers:
-                raise
-            entry["error"] = str(error)
-            answers.append(entry)
-            for rest in calls[index + 1:]:
-                rest_read = rest.get("read") if isinstance(rest, dict) else None
-                answers.append({"read": rest_read, "error": "Skipped: lost connection to game."})
-            break
-        except BridgeError as error:
-            entry["error"] = str(error)
-            answers.append(entry)
+            answer["error"] = "'args' must be an object."
+        else:
+            if args:
+                answer["args"] = args
+            asked.append((answer, {"method": read.strip(), "args": args}))
+    if asked:
+        replies = client.read("batch", {"calls": [request for _, request in asked]})
+        for (answer, _), reply in zip(asked, replies, strict=True):
+            key = "result" if reply["ok"] else "error"
+            answer[key] = reply[key]
     return answers
 
 
@@ -377,7 +370,7 @@ def tools():
             "name": "oni_read",
             "description": (
                 "Read from a running Oxygen Not Included colony (read-only). World-relative coords (x from left, y from bottom). "
-                "Common args: world (id or exact name), query (substring), limit (int). ! = required.\n" + reads_doc
+                "Common args: world (id or exact name), query (substring), limit (int). ! = required. Answers carry rev: repeat the same read with since=<rev> to get only changes.\n" + reads_doc
             ),
             "annotations": read_only,
             "inputSchema": {
@@ -489,17 +482,41 @@ def handle(message, client=None):
 
 
 def serve():
+    write_lock = threading.Lock()
+
+    def answer(message, client):
+        reply = handle(message, client)
+        if reply is not None:
+            send(reply)
+
+    def send(reply):
+        with write_lock:
+            sys.stdout.buffer.write(compact(reply).encode() + b"\n")
+            sys.stdout.buffer.flush()
+
+    def answer_wait(message):
+        with BridgeClient() as own:
+            answer(message, own)
+
     with BridgeClient() as client:
         for line in sys.stdin.buffer:
             if not line.strip():
                 continue
             try:
-                reply = handle(json.loads(line), client)
+                message = json.loads(line)
             except json.JSONDecodeError:
-                reply = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Not valid JSON"}}
-            if reply is not None:
-                sys.stdout.buffer.write(compact(reply).encode() + b"\n")
-                sys.stdout.buffer.flush()
+                send({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Not valid JSON"}})
+                continue
+            if is_wait(message):
+                # It can take minutes, so it gets its own connection and does not hold up other reads.
+                threading.Thread(target=answer_wait, args=(message,), daemon=True).start()
+            else:
+                answer(message, client)
+
+
+def is_wait(message):
+    params = message.get("params") or {}
+    return message.get("method") == "tools/call" and (params.get("arguments") or {}).get("read") == "wait"
 
 
 def main(argv):

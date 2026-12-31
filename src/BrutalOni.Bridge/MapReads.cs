@@ -12,7 +12,7 @@ namespace BrutalOni.Bridge
     {
         private const int MaxAreaSide = 64;
         // Letters only (no digits) so run-length counts like "14D" in element rows are unambiguous.
-        private const string Symbols = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        private const string Symbols = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzαβγδεζηθικλμνξπρστυφχψω";
 
         private static readonly string[] ObjectCols = { "id", "prefab", "x", "y", "mat", "c", "state", "size", "rot", "pri", "status" };
         private static readonly string[] ObjectWorldCols = { "id", "prefab", "w", "x", "y", "mat", "c", "state", "size", "rot", "pri", "status" };
@@ -34,15 +34,9 @@ namespace BrutalOni.Bridge
 
         // ---- Compact formatting helpers shared with InspectReads and KnowledgeReads ----
 
-        private static string CleanFast(string text)
-        {
-            if (text == null) return null;
-            return text.IndexOf('<') < 0 ? text.Trim() : Clean(text);
-        }
-
         private static string CollapseSpace(string text)
         {
-            string cleaned = CleanFast(text);
+            string cleaned = Clean(text);
             if (string.IsNullOrEmpty(cleaned)) return cleaned;
             var sb = new StringBuilder(cleaned.Length);
             bool inSpace = false;
@@ -61,18 +55,6 @@ namespace BrutalOni.Bridge
             }
             return sb.ToString();
         }
-
-        private static JToken CompactNum(float value, int digits = 1)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value)) return JValue.CreateNull();
-            double rounded = Math.Round((double)value, digits);
-            if (digits == 0 || rounded == Math.Truncate(rounded)) return new JValue((long)rounded);
-            return new JValue(rounded);
-        }
-
-        private static JToken CompactCelsius(float kelvin, int digits = 1) => CompactNum(kelvin - 273.15f, digits);
-
-        private static JToken CompactCycles(float seconds, int digits = 1) => CompactNum(seconds / 600f, digits);
 
         private static void TrimTrailingNulls(JArray row)
         {
@@ -309,7 +291,7 @@ namespace BrutalOni.Bridge
                 ["world_name"] = WorldName(world),
                 ["x"] = left, ["y"] = bottom, ["w"] = width, ["h"] = height,
                 ["layout"] = wantNumbers
-                    ? "Rows top-to-bottom from x; ?=unexplored .=vacuum; legend=[id,state,cells]; RLE: nC in elements, v*n in numbers; runs: x1-x2,y or x,y1-y2; pri defaults 5."
+                    ? "Rows top-to-bottom from x; ?=unexplored .=vacuum; legend=[id,state,cells]; RLE: nC in elements, v*n in numbers (inspect x,y for exact values); runs: x1-x2,y or x,y1-y2; pri defaults 5."
                     : "Rows top-to-bottom from x; ?=unexplored .=vacuum; legend=[id,state,cells]; RLE: nC in elements; runs: x1-x2,y or x,y1-y2; pri defaults 5.",
             };
             if (unexplored > 0) result["unexplored"] = unexplored;
@@ -405,7 +387,7 @@ namespace BrutalOni.Bridge
             if (go.TryGetComponent(out PrimaryElement material))
             {
                 mat = material.ElementID.ToString();
-                temp = CompactCelsius(material.Temperature, 0);
+                temp = Celsius(material.Temperature, 0);
             }
 
             JToken pri = JValue.CreateNull();
@@ -441,7 +423,7 @@ namespace BrutalOni.Bridge
             {
                 ["id"] = kpid != null ? kpid.InstanceID : 0,
                 ["prefab"] = kpid != null ? kpid.PrefabTag.Name : go.name,
-                ["name"] = CleanFast(go.GetProperName()),
+                ["name"] = Clean(go.GetProperName()),
             };
             PutPosition(item, world, Grid.PosToCell(go));
             if (go.TryGetComponent(out Building building))
@@ -453,7 +435,7 @@ namespace BrutalOni.Bridge
             if (go.TryGetComponent(out PrimaryElement material))
             {
                 item["material"] = material.ElementID.ToString();
-                item["temperature_c"] = CompactCelsius(material.Temperature);
+                item["temperature_c"] = Celsius(material.Temperature);
             }
             if (go.TryGetComponent(out Operational operational))
             {
@@ -549,7 +531,7 @@ namespace BrutalOni.Bridge
                 {
                     if (!Grid.IsVisible(Grid.PosToCell(b))) continue;
                     string prefab = b.PrefabID().Name;
-                    if (!Has(prefab, query) && !Has(CleanFast(b.GetProperName()), query)) continue;
+                    if (!Has(prefab, query) && !Has(Clean(b.GetProperName()), query)) continue;
                     StatusInfo(b.gameObject, out string statusText, out bool hasProblem, out _);
                     if (problemsOnly && !hasProblem) continue;
                     matching++;
@@ -615,13 +597,13 @@ namespace BrutalOni.Bridge
                     {
                         world.id,
                         id,
-                        CompactNum(circuits.GetWattsUsedByCircuit(id), 0),
-                        CompactNum(circuits.GetWattsNeededWhenActive(id), 0),
-                        CompactNum(circuits.GetWattsGeneratedByCircuit(id), 0),
-                        CompactNum(circuits.GetPotentialWattsGeneratedByCircuit(id), 0),
-                        CompactNum(circuits.GetMaxSafeWattageForCircuit(id), 0),
-                        hasStorage ? CompactNum(st.available / 1000f, 1) : JValue.CreateNull(),
-                        hasStorage ? CompactNum(st.capacity / 1000f, 0) : JValue.CreateNull(),
+                        Num(circuits.GetWattsUsedByCircuit(id), 0),
+                        Num(circuits.GetWattsNeededWhenActive(id), 0),
+                        Num(circuits.GetWattsGeneratedByCircuit(id), 0),
+                        Num(circuits.GetPotentialWattsGeneratedByCircuit(id), 0),
+                        Num(circuits.GetMaxSafeWattageForCircuit(id), 0),
+                        hasStorage ? Num(st.available / 1000f, 1) : JValue.CreateNull(),
+                        hasStorage ? Num(st.capacity / 1000f, 0) : JValue.CreateNull(),
                         gensByCircuit.TryGetValue(id, out var gm) ? (JToken)CountsObject(gm) : JValue.CreateNull(),
                         consByCircuit.TryGetValue(id, out var cm) ? (JToken)CountsObject(cm) : JValue.CreateNull(),
                     };
@@ -677,12 +659,12 @@ namespace BrutalOni.Bridge
                         world.id,
                         gx - world.WorldOffset.x,
                         gy - world.WorldOffset.y,
-                        CleanFast(geyser.GetProperName()),
+                        Clean(geyser.GetProperName()),
                         output.GetElement().ToString(),
-                        CompactCelsius(output.GetTemperature()),
-                        CompactNum(output.GetEmitRate(), 2),
-                        CompactNum(output.GetOnDuration(), 0),
-                        CompactNum(output.GetIterationLength(), 0),
+                        Celsius(output.GetTemperature()),
+                        Num(output.GetEmitRate(), 2),
+                        Num(output.GetOnDuration(), 0),
+                        Num(output.GetIterationLength(), 0),
                         buried,
                         string.IsNullOrEmpty(status) ? JValue.CreateNull() : (JToken)status,
                     };
@@ -691,11 +673,11 @@ namespace BrutalOni.Bridge
                     {
                         float activeLeft = geyser.RemainingActiveTime();
                         string next = activeLeft > 0f
-                            ? $"dormant in {CompactCycles(activeLeft)}"
-                            : $"active in {CompactCycles(geyser.RemainingDormantTime())}";
-                        row.Add(CompactNum(output.GetAverageEmission(), 3));
-                        row.Add(CompactCycles(output.GetYearOnDuration()));
-                        row.Add(CompactCycles(output.GetYearLength()));
+                            ? $"dormant in {Cycles(activeLeft, 1).ToString(Newtonsoft.Json.Formatting.None)}"
+                            : $"active in {Cycles(geyser.RemainingDormantTime(), 1).ToString(Newtonsoft.Json.Formatting.None)}";
+                        row.Add(Num(output.GetAverageEmission(), 3));
+                        row.Add(Cycles(output.GetYearOnDuration(), 1));
+                        row.Add(Cycles(output.GetYearLength(), 1));
                         row.Add(next);
                     }
                     TrimTrailingNulls(row);
@@ -718,7 +700,7 @@ namespace BrutalOni.Bridge
                 foreach (ComplexFabricator fabricator in Components.ComplexFabricators.GetWorldItems(world.id))
                 {
                     string prefab = fabricator.PrefabID().Name;
-                    if (query != null && !Has(prefab, query) && !Has(CleanFast(fabricator.GetProperName()), query)) continue;
+                    if (query != null && !Has(prefab, query) && !Has(Clean(fabricator.GetProperName()), query)) continue;
                     GameObject go = fabricator.gameObject;
                     int cell = Grid.PosToCell(fabricator);
                     Grid.CellToXY(cell, out int gx, out int gy);
@@ -727,8 +709,8 @@ namespace BrutalOni.Bridge
                     if (go.TryGetComponent(out BuildingEnabledButton btn) && !btn.IsEnabled) state = "disabled";
                     else if (go.TryGetComponent(out Operational op)) state = !op.IsOperational ? "off" : op.IsActive ? "on" : "idle";
 
-                    JToken temp = go.TryGetComponent(out PrimaryElement pe) ? CompactCelsius(pe.Temperature, 0) : JValue.CreateNull();
-                    string making = fabricator.CurrentWorkingOrder == null ? null : CleanFast(fabricator.CurrentWorkingOrder.GetUIName(false));
+                    JToken temp = go.TryGetComponent(out PrimaryElement pe) ? Celsius(pe.Temperature, 0) : JValue.CreateNull();
+                    string making = fabricator.CurrentWorkingOrder == null ? null : Clean(fabricator.CurrentWorkingOrder.GetUIName(false));
 
                     JArray queue = null;
                     foreach (ComplexRecipe recipe in fabricator.GetRecipes())
@@ -737,7 +719,7 @@ namespace BrutalOni.Bridge
                         if (count == 0) continue;
                         if (queue == null) queue = new JArray();
                         string countText = count == ComplexFabricator.QUEUE_INFINITE ? "forever" : count.ToString(CultureInfo.InvariantCulture);
-                        queue.Add($"{CleanFast(recipe.GetUIName(false))}: {countText}");
+                        queue.Add($"{Clean(recipe.GetUIName(false))}: {countText}");
                     }
                     StatusInfo(go, out string status, out _, out _);
 
@@ -783,7 +765,7 @@ namespace BrutalOni.Bridge
                     if (!(brain is CreatureBrain creature)) continue;
                     if (!Grid.IsVisible(Grid.PosToCell(creature))) continue;
                     string prefab = creature.PrefabID().Name;
-                    string name = CleanFast(creature.GetProperName());
+                    string name = Clean(creature.GetProperName());
                     if (query != null && !Has(prefab, query) && !Has(name, query)) continue;
                     anyInWorld = true;
                     critterGroups.TryGetValue(prefab, out var g);
@@ -802,7 +784,7 @@ namespace BrutalOni.Bridge
                 {
                     if (crop == null || !Grid.IsVisible(Grid.PosToCell(crop))) continue;
                     string prefab = crop.PrefabID().Name;
-                    string name = CleanFast(crop.GetProperName());
+                    string name = Clean(crop.GetProperName());
                     if (query != null && !Has(prefab, query) && !Has(name, query)) continue;
                     anyInWorld = true;
                     if (!plantGroups.TryGetValue(prefab, out var g)) g = (name, 0, 0, 0, 0, null);

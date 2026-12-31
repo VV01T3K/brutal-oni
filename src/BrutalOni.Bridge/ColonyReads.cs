@@ -95,7 +95,7 @@ namespace BrutalOni.Bridge
                 if (cal != null)
                 {
                     eatingDupes++;
-                    if (cal.value < 1000000f) why.Add($"starving ({Math.Round(cal.value / 1000f)} kcal)");
+                    if (cal.value < 1000000f) why.Add($"hungry ({Math.Round(cal.value / 1000f)} kcal left)");
                 }
 
                 Klei.AI.AmountInstance rad = db.Amounts.RadiationBalance.Lookup(dupe);

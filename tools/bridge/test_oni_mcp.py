@@ -10,6 +10,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -56,28 +57,38 @@ class FakeGameHandler(socketserver.StreamRequestHandler):
                     return
                 method = request.get("method")
                 args = request.get("args", {})
-                if method == "geysers":
-                    reply = {"ok": False, "error": "No colony is loaded."}
-                elif method == "explode":
-                    reply = {"ok": False, "error": "Unknown method 'explode'."}
-                elif method == "table":
-                    reply = {
-                        "ok": True,
-                        "result": [
-                            {"id": 1, "name": "Alpha", "temp": 20.0, "ok": True},
-                            {"id": 2, "name": "Be|ta", "temp": -5.5, "ok": False, "extra": "new_field"},
-                        ],
-                    }
+                if method == "batch":
+                    reply = {"ok": True, "result": [self.answer(c["method"], c["args"]) for c in args["calls"]]}
                 else:
-                    reply = {
-                        "ok": True,
-                        "result": {"method": method, "args": args, "name": "Zażółć", "count": 3.0},
-                    }
+                    reply = self.answer(method, args)
                 self.wfile.write(json.dumps(reply).encode() + b"\n")
                 if srv.drop_after is not None and handled >= srv.drop_after:
                     return
         except OSError:
             return
+
+    def answer(self, method, args):
+        if method == "wait":
+            time.sleep(args["timeout"])
+            return {"ok": True, "result": {"method": "wait"}}
+        if method == "geysers":
+            reply = {"ok": False, "error": "No colony is loaded."}
+        elif method == "explode":
+            reply = {"ok": False, "error": "Unknown method 'explode'."}
+        elif method == "table":
+            reply = {
+                "ok": True,
+                "result": [
+                    {"id": 1, "name": "Alpha", "temp": 20.0, "ok": True},
+                    {"id": 2, "name": "Be|ta", "temp": -5.5, "ok": False, "extra": "new_field"},
+                ],
+            }
+        else:
+            reply = {
+                "ok": True,
+                "result": {"method": method, "args": args, "name": "Zażółć", "count": 3.0},
+            }
+        return reply
 
 
 class McpTest(unittest.TestCase):
@@ -130,7 +141,7 @@ class McpTest(unittest.TestCase):
         for name in oni_mcp.READS:
             self.assertIn(f"- {name}:", desc)
         # Compact tool list is well under the original 8,931 chars.
-        self.assertLess(len(oni_mcp.compact(replies[1]["result"])), 3500)
+        self.assertLess(len(oni_mcp.compact(replies[1]["result"])), 3600)
         self.assertEqual(replies[2]["error"]["code"], -32601)
 
     def test_call_passes_unknown_reads_and_params_through(self):
@@ -155,6 +166,10 @@ class McpTest(unittest.TestCase):
         self.assertEqual(lines[1], "1|Alpha|20|true|")
         self.assertEqual(lines[2], '2|"Be|ta"|-5.5|false|new_field')
 
+    def test_rows_with_nested_cells_stay_on_one_line(self):
+        table = {"cols": ["id", "gen", "queue"], "rows": [[1, {"Coal": 2}, None], [2, None, ["a|b", "c"]]]}
+        self.assertEqual(oni_mcp.encode_text(table), 'cols: [id,gen,queue]\nrows:\n 1|{Coal:2}|null\n 2|null|["a|b",c]')
+
     def test_connection_reused_across_calls(self):
         done = self.run_server(
             {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "oni_read", "arguments": {"read": "status"}}},
@@ -166,7 +181,7 @@ class McpTest(unittest.TestCase):
         self.assertEqual(len(replies), 3)
         self.assertTrue(all(not r["result"]["isError"] for r in replies))
         self.assertEqual(self.game.connections, 1)
-        self.assertEqual(self.game.requests, 4)
+        self.assertEqual(self.game.requests, 3)
 
     def test_recovers_after_game_restart_with_new_port_and_token(self):
         proc = subprocess.Popen(
@@ -241,32 +256,24 @@ class McpTest(unittest.TestCase):
         self.assertTrue(all_failed)
         self.assertIn("2/2 failed: geysers, explode", text_all)
 
-    def test_batch_stops_cleanly_on_mid_batch_disconnect(self):
-        # Stop the game after the first call so call 2 loses connection and call 3 is skipped.
-        class DropMidBatch(FakeGameHandler):
-            def handle(self):
-                try:
-                    line = self.rfile.readline()
-                    if line:
-                        req = json.loads(line)
-                        self.wfile.write(json.dumps({"ok": True, "result": {"ok": req["method"]}}).encode() + b"\n")
-                except OSError:
-                    pass
-                threading.Thread(target=self.server.stop, daemon=True).start()
+    def test_a_wait_does_not_hold_up_other_reads(self):
+        proc = subprocess.Popen([sys.executable, str(HERE / "oni_mcp.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=self.env())
+        self.addCleanup(proc.stdout.close)
+        self.addCleanup(proc.stdin.close)
+        self.addCleanup(proc.kill)
+        for number, arguments in ((1, {"read": "wait", "args": {"timeout": 1.5}}), (2, {"read": "worlds"})):
+            message = {"jsonrpc": "2.0", "id": number, "method": "tools/call", "params": {"name": "oni_read", "arguments": arguments}}
+            proc.stdin.write(json.dumps(message).encode() + b"\n")
+        proc.stdin.flush()
+        self.assertEqual([json.loads(proc.stdout.readline())["id"] for _ in range(2)], [2, 1])
 
-        self.game.stop()
-        srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), DropMidBatch)
-        srv.daemon_threads = True
-        srv.stop = lambda: (srv.shutdown(), srv.server_close())
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
-        self.addCleanup(srv.server_close)
-        self.write_session(srv.server_address[1], "secret")
-
-        failed, text = self.tool("oni_batch", calls=[{"read": "status"}, {"read": "worlds"}, {"read": "dupes"}])
-        self.assertFalse(failed)
-        self.assertIn("2/3 failed: worlds, dupes", text)
-        self.assertIn("=== status ===", text)
-        self.assertIn("Skipped: lost connection to game.", text)
+    def test_a_frozen_game_is_not_asked_twice(self):
+        with patch.dict(os.environ, self.env()), oni_mcp.BridgeClient(read_timeout=5) as client:
+            client.read("status", {})
+            client.read_timeout, self.game.delay = 0.2, 1.0
+            with self.assertRaises(oni_mcp.BridgeTimeout):
+                client.read("worlds", {})
+        self.assertEqual(self.game.connections, 1)
 
     def test_errors_are_short_and_clear(self):
         self.write_session(self.game.server_address[1], "old")
@@ -326,7 +333,7 @@ class McpTest(unittest.TestCase):
     def test_tools_match_the_mod(self):
         source = (HERE.parents[1] / "src/BrutalOni.Bridge/Reads.cs").read_text(encoding="utf-8")
         methods = set(re.findall(r'^\s+\["(\w+)"\] = \w+,$', source, re.M))
-        self.assertEqual(methods | {"status", "log"}, set(oni_mcp.READS))
+        self.assertEqual(methods | {"status", "log", "wait"}, set(oni_mcp.READS))
 
 
 if __name__ == "__main__":

@@ -71,6 +71,8 @@ python scripts\summarize-bench.py benchmarks\raw\win-bench
 2. Add the MCP server to the assistant: `claude mcp add oni -- python <repo>/tools/bridge/oni_mcp.py`.
 3. Without an assistant: `python tools/bridge/oni_mcp.py call rockets`.
 
+The assistant gets two tools: `oni_read` (one read) and `oni_batch` (up to 20 in one call). `overview` answers how the colony is doing, `wait` returns when a new alert or game error appears, and most answers carry a `rev`: the same read with `since` set to it returns only what changed. Update the mod and `oni_mcp.py` together.
+
 For an isolated copy of the game, run `bench-windows.ps1` with `-Bridge` and set `BRUTAL_ONI_BRIDGE_FILE` to the `bridge.json` in its run folder. Tests: `python -m unittest discover tools/bridge`.
 
 ---

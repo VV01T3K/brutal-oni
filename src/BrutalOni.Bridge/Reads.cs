@@ -15,6 +15,7 @@ namespace BrutalOni.Bridge
     {
         private static readonly Dictionary<string, Func<JObject, JToken>> Methods = new Dictionary<string, Func<JObject, JToken>>
         {
+            ["overview"] = Overview,
             ["worlds"] = Worlds,
             ["resources"] = Resources,
             ["dupes"] = Dupes,
@@ -36,17 +37,13 @@ namespace BrutalOni.Bridge
         internal static JToken Run(string method, JObject args)
         {
             if (method == "status") return Status();
-            if (method == "log") return GameLog.Read(Flag(args, "errors_only"), Text(args, "query"), Int(args, "limit", 30, 1, 200));
-            Func<JObject, JToken> read;
-            if (method == "overview") read = Overview;
-            else if (method == null || !Methods.TryGetValue(method, out read))
-                throw new BridgeException($"Unknown method '{method}'. Known: status, log, overview, {string.Join(", ", Methods.Keys)}.");
+            if (!Methods.TryGetValue(method, out Func<JObject, JToken> read))
+                throw new BridgeException($"Unknown method '{method}'. Known: status, log, wait, batch, {string.Join(", ", Methods.Keys)}.");
             if (!ColonyReady) throw new BridgeException("No colony is loaded.");
 
-            string since = Text(args, "since");
-            JToken result = read(args);
-            if (method == "lookup" || method == "codex") return result;
-            return ApplySince(method, args, result, since);
+            if (method == "lookup" || method == "codex") return read(args);
+            int since = Int(args, "since", 0, 1, int.MaxValue);
+            return ApplySince(method, args, read(args), since);
         }
 
         private static bool ColonyReady => Game.Instance != null && GameClock.Instance != null && ClusterManager.Instance != null
@@ -73,7 +70,7 @@ namespace BrutalOni.Bridge
 
         private static readonly Regex RichText = new Regex(@"</?(link|color|b|i|u|size|style|sprite|sub|sup|smallcaps|indent|alpha)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        private static string Clean(string text)
+        internal static string Clean(string text)
         {
             if (text == null) return null;
             return text.IndexOf('<') < 0 ? text.Trim() : RichText.Replace(text, "").Trim();
@@ -92,11 +89,11 @@ namespace BrutalOni.Bridge
             return new JValue(rounded);
         }
 
-        private static JToken Celsius(float kelvin) => Num(kelvin - 273.15f);
+        private static JToken Celsius(float kelvin, int digits = 1) => Num(kelvin - 273.15f, digits);
 
-        private static JToken Cycles(float seconds) => Num(seconds / 600f, 2);
+        private static JToken Cycles(float seconds, int digits = 2) => Num(seconds / 600f, digits);
 
-        private static string Text(JObject args, string key)
+        internal static string Text(JObject args, string key)
         {
             JToken value = args[key];
             if (value == null || value.Type == JTokenType.Null) return null;
@@ -104,7 +101,7 @@ namespace BrutalOni.Bridge
             return text.Length == 0 ? null : text;
         }
 
-        private static int Int(JObject args, string key, int fallback, int min, int max)
+        internal static int Int(JObject args, string key, int fallback, int min, int max)
         {
             JToken value = args[key];
             if (value == null || value.Type == JTokenType.Null) return fallback;
@@ -114,7 +111,7 @@ namespace BrutalOni.Bridge
             return (int)number;
         }
 
-        private static bool Flag(JObject args, string key)
+        internal static bool Flag(JObject args, string key)
         {
             JToken value = args[key];
             if (value == null || value.Type == JTokenType.Null) return false;
@@ -209,7 +206,8 @@ namespace BrutalOni.Bridge
         }
 
         private static Game _snapshotGame;
-        private static int _nextRev;
+        // Starts from the clock so a number from before a game restart is not mistaken for a newer answer.
+        private static int _nextRev = (int)(System.DateTime.UtcNow - new System.DateTime(2026, 1, 1)).TotalSeconds;
         private static readonly List<Snapshot> Snapshots = new List<Snapshot>(MaxSnapshots);
 
         private static string SnapshotKey(string method, JObject args)
@@ -226,7 +224,7 @@ namespace BrutalOni.Bridge
             return method + "|" + string.Join("&", parts);
         }
 
-        private static JToken ApplySince(string method, JObject args, JToken current, string since)
+        private static JToken ApplySince(string method, JObject args, JToken current, int since)
         {
             if (!ReferenceEquals(_snapshotGame, Game.Instance))
             {
@@ -234,29 +232,20 @@ namespace BrutalOni.Bridge
                 Snapshots.Clear();
             }
 
+            if (current is JArray list) current = new JObject { ["list"] = list };
             string key = SnapshotKey(method, args);
             Snapshot previous = null;
-            if (since != null)
-            {
-                if (string.Equals(since, "last", StringComparison.OrdinalIgnoreCase))
-                {
-                    for (int i = Snapshots.Count - 1; i >= 0; i--)
-                        if (Snapshots[i].Key == key) { previous = Snapshots[i]; break; }
-                }
-                else if (int.TryParse(since, out int rev))
-                {
-                    for (int i = Snapshots.Count - 1; i >= 0; i--)
-                        if (Snapshots[i].Rev == rev && Snapshots[i].Key == key) { previous = Snapshots[i]; break; }
-                }
-            }
+            if (since != 0)
+                for (int i = Snapshots.Count - 1; i >= 0; i--)
+                    if (Snapshots[i].Rev == since && Snapshots[i].Key == key) { previous = Snapshots[i]; break; }
 
             int newRev = ++_nextRev;
             if (Snapshots.Count >= MaxSnapshots) Snapshots.RemoveAt(0);
             Snapshots.Add(new Snapshot { Rev = newRev, Key = key, Data = current });
 
-            if (since == null)
+            if (since == 0)
             {
-                if (current is JObject obj && obj["rev"] == null) obj["rev"] = newRev;
+                current["rev"] = newRev;
                 return current;
             }
 
@@ -294,10 +283,22 @@ namespace BrutalOni.Bridge
             }
             if (prev is JArray prevArr && curr is JArray currArr)
             {
+                if (IsTable(prevArr) && IsTable(currArr)) return DiffRows(prevArr, currArr);
                 string idKey = FindArrayIdentityKey(prevArr, currArr);
                 if (idKey != null) return DiffKeyedArray(prevArr, currArr, idKey);
             }
             return curr;
+        }
+
+        private static bool IsTable(JArray rows) => rows.Count > 0 && rows.All(row => row is JArray);
+
+        /// <summary>Rows that are new or different, and the old version of rows that are gone; or the whole table when that is shorter.</summary>
+        private static JToken DiffRows(JArray prev, JArray curr)
+        {
+            var added = new JArray(curr.Except(prev, JToken.EqualityComparer));
+            var gone = new JArray(prev.Except(curr, JToken.EqualityComparer));
+            if (added.Count + gone.Count >= curr.Count) return curr;
+            return new JObject { ["rows_added"] = added, ["rows_gone"] = gone };
         }
 
         private static string FindArrayIdentityKey(JArray a, JArray b)
