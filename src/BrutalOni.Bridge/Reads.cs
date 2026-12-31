@@ -36,13 +36,14 @@ namespace BrutalOni.Bridge
 
         internal static JToken Run(string method, JObject args)
         {
-            if (method == "status") return Status();
+            if (method == "status") return ApplyFields(Status(), args);
             if (!Methods.TryGetValue(method, out Func<JObject, JToken> read))
                 throw new BridgeException($"Unknown method '{method}'. Known: status, log, wait, batch, {string.Join(", ", Methods.Keys)}.");
             if (!ColonyReady) throw new BridgeException("No colony is loaded.");
 
-            if (method == "lookup" || method == "codex") return read(args);
-            return ApplySince(method, args, read(args), Text(args, "since"));
+            JToken result = ApplyFields(read(args), args);
+            if (method == "lookup" || method == "codex") return result;
+            return ApplySince(method, args, result, Text(args, "since"));
         }
 
         private static bool ColonyReady => Game.Instance != null && GameClock.Instance != null && ClusterManager.Instance != null
@@ -191,10 +192,138 @@ namespace BrutalOni.Bridge
         private static bool IsProblemStatus(NotificationType type) =>
             type == NotificationType.Bad || type == NotificationType.BadMinor || type == NotificationType.DuplicantThreatening;
 
+        // ---- Field projection (fields) ----
+
+        internal static JToken ApplyFields(JToken data, JObject args)
+        {
+            HashSet<string> fields = ParseFields(args);
+            if (fields == null || data == null) return data;
+            return ProjectToken(data, fields);
+        }
+
+        private static HashSet<string> ParseFields(JObject args)
+        {
+            JToken raw = args?["fields"];
+            if (raw == null || raw.Type == JTokenType.Null) return null;
+            var set = new HashSet<string>(StringComparer.Ordinal);
+            if (raw.Type == JTokenType.String)
+            {
+                string[] parts = ((string)raw).Split(',');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string name = parts[i].Trim();
+                    if (name.Length > 0) set.Add(name);
+                }
+            }
+            else if (raw is JArray arr)
+            {
+                for (int i = 0; i < arr.Count; i++)
+                {
+                    if (arr[i].Type != JTokenType.String)
+                        throw new BridgeException("'fields' entries must be field names.");
+                    string name = ((string)arr[i]).Trim();
+                    if (name.Length > 0) set.Add(name);
+                }
+            }
+            else
+            {
+                throw new BridgeException("'fields' must be a list of field names or comma-separated text.");
+            }
+            if (set.Count == 0) throw new BridgeException("'fields' must name at least one field.");
+            return set;
+        }
+
+        private static JToken ProjectToken(JToken token, HashSet<string> fields)
+        {
+            if (token is JArray arr)
+            {
+                var projected = new JArray();
+                for (int i = 0; i < arr.Count; i++) projected.Add(ProjectToken(arr[i], fields));
+                return projected;
+            }
+            if (!(token is JObject obj)) return token;
+
+            if (IsColsRowsTable(obj, out JArray cols, out JArray rows))
+            {
+                var keepIdx = new List<int>(cols.Count);
+                var newCols = new JArray();
+                for (int i = 0; i < cols.Count; i++)
+                {
+                    string col = (string)cols[i];
+                    if (fields.Contains(col)) { keepIdx.Add(i); newCols.Add(col); }
+                }
+                var newRows = new JArray();
+                if (keepIdx.Count > 0)
+                {
+                    for (int r = 0; r < rows.Count; r++)
+                    {
+                        var row = (JArray)rows[r];
+                        var newRow = new JArray();
+                        for (int k = 0; k < keepIdx.Count; k++)
+                        {
+                            int idx = keepIdx[k];
+                            newRow.Add(idx < row.Count ? row[idx] : JValue.CreateNull());
+                        }
+                        newRows.Add(newRow);
+                    }
+                }
+                var tableOut = new JObject();
+                foreach (JProperty prop in obj.Properties())
+                {
+                    if (prop.Name == "cols") tableOut["cols"] = newCols;
+                    else if (prop.Name == "rows") tableOut["rows"] = newRows;
+                    else if (fields.Contains(prop.Name) || (prop.Name == "worlds" && fields.Contains("w")))
+                        tableOut[prop.Name] = prop.Value;
+                }
+                return tableOut;
+            }
+
+            bool anyMatch = false;
+            foreach (JProperty prop in obj.Properties())
+            {
+                if (fields.Contains(prop.Name)) { anyMatch = true; break; }
+            }
+            if (anyMatch)
+            {
+                var filtered = new JObject();
+                foreach (JProperty prop in obj.Properties())
+                    if (fields.Contains(prop.Name)) filtered[prop.Name] = prop.Value;
+                return filtered;
+            }
+
+            // Wrapper object (e.g. {dupes:[...]}, {worlds:[...]}, {from,places:[...]}) — project nested lists/tables.
+            var wrapped = new JObject();
+            foreach (JProperty prop in obj.Properties())
+            {
+                if (prop.Value is JArray childArr)
+                {
+                    if (childArr.Count > 0 && childArr[0] is JObject)
+                        wrapped[prop.Name] = ProjectToken(childArr, fields);
+                }
+                else if (prop.Value is JObject childObj)
+                {
+                    if (IsColsRowsTable(childObj, out _, out _))
+                        wrapped[prop.Name] = ProjectToken(childObj, fields);
+                    else if (prop.Name == "worlds" && fields.Contains("w"))
+                        wrapped[prop.Name] = childObj;
+                }
+            }
+            return wrapped.Count > 0 ? wrapped : new JObject();
+        }
+
         // ---- Change tracking (since) ----
 
         private const int MaxSnapshots = 24;
-        private static readonly string[] ArrayIdentityKeys = { "id", "world", "name", "prefab", "title", "circuit" };
+        private static readonly string[] ArrayIdentityKeys = { "id", "world", "name", "prefab", "title", "circuit", "hex", "kind", "what" };
+        private static readonly (string a, string b)[] CompositeIdentityKeys = { ("title", "type"), ("world", "what") };
+        private static readonly string[] TableSingleKeys = { "id", "name", "prefab", "title", "circuit", "hex" };
+        private static readonly string[][] TableCompositeKeys =
+        {
+            new[] { "w", "id" },
+            new[] { "w", "prefab" },
+            new[] { "w", "name" },
+            new[] { "w", "prefab", "problem" },
+        };
 
         private sealed class Snapshot
         {
@@ -239,57 +368,415 @@ namespace BrutalOni.Bridge
                     if (Snapshots[i].Rev == since && Snapshots[i].Key == key) { previous = Snapshots[i]; break; }
 
             string newRev = $"{Launch}-{++_lastRev}";
-            if (Snapshots.Count >= MaxSnapshots) Snapshots.RemoveAt(0);
-            Snapshots.Add(new Snapshot { Rev = newRev, Key = key, Data = current });
 
             if (since == null)
             {
+                StoreSnapshot(newRev, key, current);
                 current["rev"] = newRev;
                 return current;
             }
 
             if (previous == null)
+            {
+                StoreSnapshot(newRev, key, current);
                 return new JObject { ["rev"] = newRev, ["since_expired"] = true, ["full"] = current };
+            }
 
-            JToken diff = DiffTokens(previous.Data, current);
+            JToken diff = DiffTokens(previous.Data, current, null, out JToken effective);
+            // Store the effective state (what the caller now has), so ignored small drift
+            // still accumulates against the value the caller last received.
+            StoreSnapshot(newRev, key, diff == null ? previous.Data : effective);
             if (diff == null)
                 return new JObject { ["rev"] = newRev, ["unchanged"] = true };
-            return new JObject { ["rev"] = newRev, ["unchanged"] = false, ["changed"] = diff };
+            return new JObject { ["rev"] = newRev, ["changed"] = diff };
         }
 
-        private static JToken DiffTokens(JToken prev, JToken curr)
+        private static void StoreSnapshot(string rev, string key, JToken data)
         {
-            if (JToken.DeepEquals(prev, curr)) return null;
+            if (Snapshots.Count >= MaxSnapshots) Snapshots.RemoveAt(0);
+            Snapshots.Add(new Snapshot { Rev = rev, Key = key, Data = data });
+        }
+
+        private static JToken DiffTokens(JToken prev, JToken curr, string fieldName, out JToken effective)
+        {
+            if (JToken.DeepEquals(prev, curr))
+            {
+                effective = prev;
+                return null;
+            }
+            if (IsNumber(prev) && IsNumber(curr) && ShouldIgnoreDrift(fieldName, (double)prev, (double)curr))
+            {
+                effective = prev;
+                return null;
+            }
             if (prev is JObject prevObj && curr is JObject currObj)
             {
+                if (TryDiffTable(prevObj, currObj, out JToken tableDiff, out JToken tableEffective))
+                {
+                    effective = tableEffective;
+                    return tableDiff;
+                }
                 var diff = new JObject();
+                var effObj = new JObject();
                 var removed = new JArray();
                 foreach (JProperty prop in currObj.Properties())
                 {
                     if (prop.Name == "rev") continue;
                     JToken oldVal = prevObj[prop.Name];
-                    if (oldVal == null) diff[prop.Name] = prop.Value;
+                    if (oldVal == null)
+                    {
+                        diff[prop.Name] = prop.Value;
+                        effObj[prop.Name] = prop.Value;
+                    }
                     else
                     {
-                        JToken child = DiffTokens(oldVal, prop.Value);
+                        JToken child = DiffTokens(oldVal, prop.Value, prop.Name, out JToken childEff);
+                        effObj[prop.Name] = childEff;
                         if (child != null) diff[prop.Name] = child;
                     }
                 }
                 foreach (JProperty prop in prevObj.Properties())
                     if (prop.Name != "rev" && currObj[prop.Name] == null) removed.Add(prop.Name);
                 if (removed.Count > 0) diff["_removed"] = removed;
+                effective = diff.Count == 0 ? prev : effObj;
                 return diff.Count == 0 ? null : diff;
             }
             if (prev is JArray prevArr && curr is JArray currArr)
             {
-                if (IsTable(prevArr) && IsTable(currArr)) return DiffRows(prevArr, currArr);
+                if (IsTable(prevArr) && IsTable(currArr))
+                {
+                    effective = curr;
+                    return DiffRows(prevArr, currArr);
+                }
+                if (IsStringArray(prevArr) && IsStringArray(currArr))
+                {
+                    effective = curr;
+                    return DiffStringArray(prevArr, currArr);
+                }
                 string idKey = FindArrayIdentityKey(prevArr, currArr);
-                if (idKey != null) return DiffKeyedArray(prevArr, currArr, idKey);
+                if (idKey != null) return DiffKeyedArray(prevArr, currArr, idKey, null, out effective);
+                if (FindCompositeIdentityKey(prevArr, currArr, out string keyA, out string keyB))
+                    return DiffKeyedArray(prevArr, currArr, keyA, keyB, out effective);
             }
+            effective = curr;
             return curr;
         }
 
+        private static bool IsNumber(JToken token) =>
+            token != null && (token.Type == JTokenType.Integer || token.Type == JTokenType.Float);
+
+        /// <summary>
+        /// Suppresses small continuous numeric drift when values are safely away from danger thresholds.
+        /// Never suppresses a change that enters, leaves, or occurs inside a danger zone.
+        /// </summary>
+        private static bool ShouldIgnoreDrift(string field, double prev, double curr)
+        {
+            if (field == null) return false;
+            double delta = Math.Abs(curr - prev);
+            switch (field)
+            {
+                case "cycle_pct":
+                case "cycle_percent":
+                    return curr >= prev && delta < 5.0;
+                case "kcal":
+                    return prev >= 1500.0 && curr >= 1500.0 && delta < Math.Max(100.0, 0.02 * Math.Abs(prev));
+                case "food_kcal":
+                case "today_net":
+                case "yesterday_net":
+                case "today_net_kcal":
+                case "yesterday_net_kcal":
+                    if ((prev < 0.0) != (curr < 0.0)) return false;
+                    if (field == "food_kcal" && (prev < 2000.0 || curr < 2000.0)) return false;
+                    return delta < Math.Max(200.0, 0.02 * Math.Abs(prev));
+                case "cycles_left":
+                    return prev >= 5.0 && curr >= 5.0 && delta < 1.0;
+                case "today_net_kg":
+                case "yesterday_net_kg":
+                    if ((prev < 0.0) != (curr < 0.0)) return false;
+                    return delta < Math.Max(2.0, 0.05 * Math.Abs(prev));
+                case "breathability_pct":
+                case "breathability_percent":
+                    return prev >= 80.0 && curr >= 80.0 && delta < 5.0;
+                case "hp_pct":
+                case "health_percent":
+                    return prev >= 70.0 && curr >= 70.0 && delta < 5.0;
+                case "stress_pct":
+                case "stress_percent":
+                    return prev < 50.0 && curr < 50.0 && delta < 5.0;
+                case "breath_pct":
+                case "breath_percent":
+                    return prev >= 60.0 && curr >= 60.0 && delta < 5.0;
+                case "stamina_pct":
+                case "stamina_percent":
+                    return prev >= 20.0 && curr >= 20.0 && delta < 5.0;
+                case "bionic_o2_pct":
+                case "bionic_oxygen_percent":
+                    return prev >= 35.0 && curr >= 35.0 && delta < 5.0;
+                case "bionic_bat_pct":
+                case "bionic_battery_percent":
+                    return prev >= 30.0 && curr >= 30.0 && delta < 5.0;
+                case "radiation":
+                    return prev < 80.0 && curr < 80.0 && delta < 10.0;
+                case "kg":
+                    return prev >= 50.0 && curr >= 50.0 && delta < Math.Max(5.0, 0.02 * Math.Abs(prev));
+                case "battery_kj":
+                case "bat_kj":
+                    return prev >= 10.0 && curr >= 10.0 && delta < Math.Max(5.0, 0.05 * Math.Abs(prev));
+                case "sun_lux":
+                case "sunlight_lux_now":
+                    if ((prev == 0.0) != (curr == 0.0)) return false;
+                    return delta < Math.Max(2000.0, 0.15 * Math.Abs(prev));
+                case "c":
+                case "temperature_c":
+                    return prev > 0.0 && curr > 0.0 && prev < 65.0 && curr < 65.0 && delta < 2.0;
+                default:
+                    return false;
+            }
+        }
+
+        private static bool IsColsRowsTable(JObject obj, out JArray cols, out JArray rows)
+        {
+            cols = obj["cols"] as JArray;
+            rows = obj["rows"] as JArray;
+            if (cols == null || rows == null || cols.Count == 0) return false;
+            for (int i = 0; i < cols.Count; i++)
+                if (cols[i].Type != JTokenType.String) return false;
+            for (int i = 0; i < rows.Count; i++)
+                if (!(rows[i] is JArray)) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Diffs {cols, rows} tables by key column(s) when a unique key exists, emitting only
+        /// key + changed columns per updated row instead of full old+new rows.
+        /// </summary>
+        private static bool TryDiffTable(JObject prevObj, JObject currObj, out JToken diff, out JToken effective)
+        {
+            diff = null;
+            effective = currObj;
+            if (!IsColsRowsTable(prevObj, out JArray prevCols, out JArray prevRows)
+                || !IsColsRowsTable(currObj, out JArray currCols, out JArray currRows)
+                || !JToken.DeepEquals(prevCols, currCols))
+                return false;
+
+            int[] keyIdx = FindTableKeyColumns(prevCols, prevRows, currRows);
+            if (keyIdx == null) return false;
+
+            var colNames = new string[currCols.Count];
+            for (int c = 0; c < currCols.Count; c++) colNames[c] = (string)currCols[c];
+            var isKeyCol = new bool[colNames.Length];
+            for (int k = 0; k < keyIdx.Length; k++) isKeyCol[keyIdx[k]] = true;
+
+            var prevByKey = new Dictionary<string, JArray>(prevRows.Count, StringComparer.Ordinal);
+            for (int i = 0; i < prevRows.Count; i++)
+            {
+                var row = (JArray)prevRows[i];
+                prevByKey[RowKey(row, keyIdx)] = row;
+            }
+
+            var changed = new JArray();
+            var effRows = new JArray();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int i = 0; i < currRows.Count; i++)
+            {
+                var currRow = (JArray)currRows[i];
+                string rowKey = RowKey(currRow, keyIdx);
+                seen.Add(rowKey);
+                if (!prevByKey.TryGetValue(rowKey, out JArray prevRow))
+                {
+                    var addedObj = new JObject();
+                    for (int c = 0; c < colNames.Length && c < currRow.Count; c++)
+                        if (currRow[c].Type != JTokenType.Null) addedObj[colNames[c]] = currRow[c];
+                    changed.Add(addedObj);
+                    effRows.Add(currRow);
+                    continue;
+                }
+
+                JObject rowDiff = null;
+                var effRow = new JArray();
+                int maxCols = Math.Max(prevRow.Count, currRow.Count);
+                for (int c = 0; c < maxCols && c < colNames.Length; c++)
+                {
+                    JToken oldCell = c < prevRow.Count ? prevRow[c] : null;
+                    JToken newCell = c < currRow.Count ? currRow[c] : null;
+                    if (isKeyCol[c])
+                    {
+                        effRow.Add(newCell ?? JValue.CreateNull());
+                        continue;
+                    }
+                    if (oldCell == null && newCell == null) continue;
+                    if (oldCell == null || oldCell.Type == JTokenType.Null)
+                    {
+                        if (newCell != null && newCell.Type != JTokenType.Null)
+                        {
+                            rowDiff ??= NewTableKeyObject(currRow, colNames, keyIdx);
+                            rowDiff[colNames[c]] = newCell;
+                        }
+                        if (c < currRow.Count) effRow.Add(newCell);
+                    }
+                    else if (newCell == null || newCell.Type == JTokenType.Null)
+                    {
+                        rowDiff ??= NewTableKeyObject(currRow, colNames, keyIdx);
+                        rowDiff[colNames[c]] = JValue.CreateNull();
+                        if (c < currRow.Count) effRow.Add(newCell);
+                    }
+                    else
+                    {
+                        JToken cellDiff = DiffTokens(oldCell, newCell, colNames[c], out JToken cellEff);
+                        effRow.Add(cellEff);
+                        if (cellDiff != null)
+                        {
+                            rowDiff ??= NewTableKeyObject(currRow, colNames, keyIdx);
+                            rowDiff[colNames[c]] = cellDiff;
+                        }
+                    }
+                }
+
+                if (rowDiff != null)
+                {
+                    changed.Add(rowDiff);
+                    effRows.Add(effRow);
+                }
+                else
+                {
+                    effRows.Add(prevRow);
+                }
+            }
+
+            var removed = new JArray();
+            for (int i = 0; i < prevRows.Count; i++)
+            {
+                var prevRow = (JArray)prevRows[i];
+                if (seen.Contains(RowKey(prevRow, keyIdx))) continue;
+                if (keyIdx.Length == 1) removed.Add(prevRow[keyIdx[0]]);
+                else removed.Add(NewTableKeyObject(prevRow, colNames, keyIdx));
+            }
+
+            // Also diff any sibling properties on the table wrapper (e.g. worlds, omitted, total).
+            var result = new JObject();
+            var effObj = new JObject();
+            var removedProps = new JArray();
+            foreach (JProperty prop in currObj.Properties())
+            {
+                if (prop.Name == "rev") continue;
+                if (prop.Name == "cols") { effObj["cols"] = currCols; continue; }
+                if (prop.Name == "rows") { effObj["rows"] = effRows; continue; }
+                JToken oldVal = prevObj[prop.Name];
+                if (oldVal == null) { result[prop.Name] = prop.Value; effObj[prop.Name] = prop.Value; }
+                else
+                {
+                    JToken child = DiffTokens(oldVal, prop.Value, prop.Name, out JToken childEff);
+                    effObj[prop.Name] = childEff;
+                    if (child != null) result[prop.Name] = child;
+                }
+            }
+            foreach (JProperty prop in prevObj.Properties())
+                if (prop.Name != "rev" && prop.Name != "cols" && prop.Name != "rows" && currObj[prop.Name] == null)
+                    removedProps.Add(prop.Name);
+            if (removedProps.Count > 0) result["_removed"] = removedProps;
+            if (changed.Count > 0) result["changed"] = changed;
+            if (removed.Count > 0) result["removed"] = removed;
+
+            effective = result.Count == 0 ? prevObj : effObj;
+            diff = result.Count == 0 ? null : result;
+            return true;
+        }
+
+        private static JObject NewTableKeyObject(JArray row, string[] colNames, int[] keyIdx)
+        {
+            var obj = new JObject();
+            for (int k = 0; k < keyIdx.Length; k++) obj[colNames[keyIdx[k]]] = row[keyIdx[k]];
+            return obj;
+        }
+
+        private static int[] FindTableKeyColumns(JArray cols, JArray prevRows, JArray currRows)
+        {
+            if (prevRows.Count == 0 && currRows.Count == 0) return null;
+            var colIndex = new Dictionary<string, int>(cols.Count, StringComparer.Ordinal);
+            for (int i = 0; i < cols.Count; i++) colIndex[(string)cols[i]] = i;
+
+            for (int k = 0; k < TableSingleKeys.Length; k++)
+            {
+                if (colIndex.TryGetValue(TableSingleKeys[k], out int idx))
+                {
+                    var cand = new[] { idx };
+                    if (HasUniqueRowKey(prevRows, cand) && HasUniqueRowKey(currRows, cand)) return cand;
+                }
+            }
+            for (int k = 0; k < TableCompositeKeys.Length; k++)
+            {
+                string[] names = TableCompositeKeys[k];
+                var cand = new int[names.Length];
+                bool allPresent = true;
+                for (int j = 0; j < names.Length; j++)
+                {
+                    if (!colIndex.TryGetValue(names[j], out cand[j])) { allPresent = false; break; }
+                }
+                if (allPresent && HasUniqueRowKey(prevRows, cand) && HasUniqueRowKey(currRows, cand)) return cand;
+            }
+            return null;
+        }
+
+        private static bool HasUniqueRowKey(JArray rows, int[] keyIdx)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var row = (JArray)rows[i];
+                for (int k = 0; k < keyIdx.Length; k++)
+                {
+                    int idx = keyIdx[k];
+                    if (idx >= row.Count) return false;
+                    JToken val = row[idx];
+                    if (val == null || val.Type == JTokenType.Null || val.Type == JTokenType.Object || val.Type == JTokenType.Array) return false;
+                }
+                if (!seen.Add(RowKey(row, keyIdx))) return false;
+            }
+            return true;
+        }
+
+        private static string RowKey(JArray row, int[] keyIdx)
+        {
+            if (keyIdx.Length == 1) return row[keyIdx[0]].ToString();
+            var parts = new string[keyIdx.Length];
+            for (int k = 0; k < keyIdx.Length; k++) parts[k] = row[keyIdx[k]].ToString();
+            return string.Join("\0", parts);
+        }
+
         private static bool IsTable(JArray rows) => rows.Count > 0 && rows.All(row => row is JArray);
+
+        private static bool IsStringArray(JArray arr) =>
+            arr.Count > 0 && arr.All(item => item.Type == JTokenType.String);
+
+        /// <summary>When a string list changes by a few items, emit {added, removed} instead of resending the whole list.</summary>
+        private static JToken DiffStringArray(JArray prev, JArray curr)
+        {
+            var prevSet = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < prev.Count; i++) prevSet.Add((string)prev[i]);
+            var currSet = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < curr.Count; i++) currSet.Add((string)curr[i]);
+
+            var added = new JArray();
+            for (int i = 0; i < curr.Count; i++)
+            {
+                string s = (string)curr[i];
+                if (!prevSet.Contains(s)) added.Add(s);
+            }
+            var removed = new JArray();
+            for (int i = 0; i < prev.Count; i++)
+            {
+                string s = (string)prev[i];
+                if (!currSet.Contains(s)) removed.Add(s);
+            }
+
+            if (added.Count == 0 && removed.Count == 0) return curr;
+            if (curr.Count < 3 || added.Count + removed.Count >= curr.Count) return curr;
+            var diff = new JObject();
+            if (added.Count > 0) diff["added"] = added;
+            if (removed.Count > 0) diff["removed"] = removed;
+            return diff;
+        }
 
         /// <summary>Rows that are new or different, and the old version of rows that are gone; or the whole table when that is shorter.</summary>
         private static JToken DiffRows(JArray prev, JArray curr)
@@ -297,7 +784,10 @@ namespace BrutalOni.Bridge
             var added = new JArray(curr.Except(prev, JToken.EqualityComparer));
             var gone = new JArray(prev.Except(curr, JToken.EqualityComparer));
             if (added.Count + gone.Count >= curr.Count) return curr;
-            return new JObject { ["rows_added"] = added, ["rows_gone"] = gone };
+            var result = new JObject();
+            if (added.Count > 0) result["rows_added"] = added;
+            if (gone.Count > 0) result["rows_gone"] = gone;
+            return result;
         }
 
         private static string FindArrayIdentityKey(JArray a, JArray b)
@@ -306,58 +796,100 @@ namespace BrutalOni.Bridge
             for (int k = 0; k < ArrayIdentityKeys.Length; k++)
             {
                 string key = ArrayIdentityKeys[k];
-                if (HasUniqueKey(a, key) && HasUniqueKey(b, key)) return key;
+                if (HasUniqueKey(a, key, null) && HasUniqueKey(b, key, null)) return key;
             }
             return null;
         }
 
-        private static bool HasUniqueKey(JArray arr, string key)
+        private static bool FindCompositeIdentityKey(JArray a, JArray b, out string keyA, out string keyB)
+        {
+            keyA = keyB = null;
+            if (a.Count == 0 && b.Count == 0) return false;
+            for (int k = 0; k < CompositeIdentityKeys.Length; k++)
+            {
+                (string ca, string cb) = CompositeIdentityKeys[k];
+                if (HasUniqueKey(a, ca, cb) && HasUniqueKey(b, ca, cb))
+                {
+                    keyA = ca;
+                    keyB = cb;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool HasUniqueKey(JArray arr, string keyA, string keyB)
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < arr.Count; i++)
             {
                 if (!(arr[i] is JObject obj)) return false;
-                JToken val = obj[key];
-                if (val == null || val.Type == JTokenType.Null || val.Type == JTokenType.Object || val.Type == JTokenType.Array) return false;
-                if (!seen.Add(val.ToString())) return false;
+                JToken valA = obj[keyA];
+                if (valA == null || valA.Type == JTokenType.Null || valA.Type == JTokenType.Object || valA.Type == JTokenType.Array) return false;
+                string composite = valA.ToString();
+                if (keyB != null)
+                {
+                    JToken valB = obj[keyB];
+                    if (valB == null || valB.Type == JTokenType.Null || valB.Type == JTokenType.Object || valB.Type == JTokenType.Array) return false;
+                    composite += "\0" + valB.ToString();
+                }
+                if (!seen.Add(composite)) return false;
             }
             return true;
         }
 
-        private static JToken DiffKeyedArray(JArray prevArr, JArray currArr, string idKey)
+        private static string ItemKey(JObject obj, string keyA, string keyB) =>
+            keyB == null ? obj[keyA].ToString() : obj[keyA].ToString() + "\0" + obj[keyB].ToString();
+
+        private static JToken DiffKeyedArray(JArray prevArr, JArray currArr, string keyA, string keyB, out JToken effective)
         {
             var prevById = new Dictionary<string, JObject>(prevArr.Count, StringComparer.Ordinal);
             for (int i = 0; i < prevArr.Count; i++)
             {
                 var obj = (JObject)prevArr[i];
-                prevById[obj[idKey].ToString()] = obj;
+                prevById[ItemKey(obj, keyA, keyB)] = obj;
             }
             var changed = new JArray();
+            var effArr = new JArray();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < currArr.Count; i++)
             {
                 var currObj = (JObject)currArr[i];
-                string idStr = currObj[idKey].ToString();
+                string idStr = ItemKey(currObj, keyA, keyB);
                 seen.Add(idStr);
                 if (!prevById.TryGetValue(idStr, out JObject prevObj))
                 {
                     changed.Add(currObj);
+                    effArr.Add(currObj);
                     continue;
                 }
-                if (DiffTokens(prevObj, currObj) is JObject itemDiff)
+                if (DiffTokens(prevObj, currObj, null, out JToken itemEff) is JObject itemDiff)
                 {
-                    var entry = new JObject { [idKey] = currObj[idKey] };
+                    var entry = new JObject { [keyA] = currObj[keyA] };
+                    if (keyB != null) entry[keyB] = currObj[keyB];
                     foreach (JProperty prop in itemDiff.Properties()) entry[prop.Name] = prop.Value;
                     changed.Add(entry);
+                    effArr.Add(itemEff);
+                }
+                else
+                {
+                    effArr.Add(prevObj);
                 }
             }
             var removed = new JArray();
             for (int i = 0; i < prevArr.Count; i++)
             {
                 var prevObj = (JObject)prevArr[i];
-                if (!seen.Contains(prevObj[idKey].ToString())) removed.Add(prevObj[idKey]);
+                if (seen.Contains(ItemKey(prevObj, keyA, keyB))) continue;
+                if (keyB == null) removed.Add(prevObj[keyA]);
+                else removed.Add(new JObject { [keyA] = prevObj[keyA], [keyB] = prevObj[keyB] });
             }
-            if (changed.Count == 0 && removed.Count == 0) return null;
+            if (changed.Count == 0 && removed.Count == 0)
+            {
+                effective = prevArr;
+                return null;
+            }
+            effective = effArr;
             var result = new JObject();
             if (changed.Count > 0) result["changed"] = changed;
             if (removed.Count > 0) result["removed"] = removed;

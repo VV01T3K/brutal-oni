@@ -29,18 +29,23 @@ namespace BrutalOni.Bridge
                 Clustercraft craft = crafts[i];
                 if (craft == null || query != null && !Has(craft.Name, query)) continue;
                 CraftModuleInterface parts = craft.ModuleInterface;
-                var item = new JObject { ["name"] = Clean(craft.Name), ["status"] = craft.Status.ToString(), ["at"] = Hex(craft.Location) };
+                string atPlace = HexPlace(craft.Location);
+                var item = new JObject { ["name"] = Clean(craft.Name), ["status"] = craft.Status.ToString(), ["at"] = HexText(craft.Location, atPlace) };
                 if (parts.CurrentPad != null)
                 {
                     WorldContainer padWorld = parts.CurrentPad.GetMyWorld();
-                    var pad = new JObject { ["name"] = Clean(parts.CurrentPad.GetProperName()), ["world"] = WorldName(padWorld) };
-                    PutPosition(pad, padWorld, Grid.PosToCell(parts.CurrentPad));
-                    item["pad"] = pad;
+                    string padWorldName = WorldName(padWorld);
+                    Grid.CellToXY(Grid.PosToCell(parts.CurrentPad), out int gx, out int gy);
+                    int px = gx - padWorld.WorldOffset.x, py = gy - padWorld.WorldOffset.y;
+                    string padName = Clean(parts.CurrentPad.GetProperName());
+                    item["pad"] = string.Equals(padWorldName, atPlace, StringComparison.Ordinal)
+                        ? $"{padName} ({px},{py})"
+                        : $"{padName} @ {padWorldName} ({px},{py})";
                 }
                 ClusterGridEntity orbiting = craft.GetOrbitAsteroid();
                 if (parts.CurrentPad == null && orbiting != null && ClusterGrid.Instance.IsVisible(orbiting)) item["orbiting"] = Clean(orbiting.Name);
 
-                if (craft.Destination != craft.Location) item["destination"] = Hex(craft.Destination);
+                if (craft.Destination != craft.Location) item["dest"] = HexText(craft.Destination, HexPlace(craft.Destination));
                 ClusterTraveler traveler = craft.GetComponent<ClusterTraveler>();
                 if (traveler.IsTraveling())
                 {
@@ -49,14 +54,12 @@ namespace BrutalOni.Bridge
                 }
                 ClusterDestinationSelector selector = parts.GetClusterDestinationSelector();
                 if (selector is RocketClusterDestinationSelector rocket && rocket.Repeat) item["round_trip"] = true;
-                item["range_hexes_now"] = parts.RangeInTiles;
+                item["range"] = parts.RangeInTiles;
                 RocketEngineCluster engine = parts.GetEngine();
                 if (engine != null)
                 {
-                    item["engine"] = Clean(engine.GetProperName());
-                    item["fuel"] = new JObject { ["id"] = engine.fuelTag.Name, ["kg"] = Num(parts.FuelRemaining, 0), ["capacity_kg"] = Num(parts.FuelCapacity, 0) };
-                    if (engine.requireOxidizer) item["oxidizer_power_kg"] = Num(parts.OxidizerPowerRemaining, 0);
-                    item["fuel_kg_per_hex"] = Num(parts.FuelPerHex);
+                    item["fuel"] = $"{engine.fuelTag.Name} {Num(parts.FuelRemaining, 0)}/{Num(parts.FuelCapacity, 0)} kg ({Num(parts.FuelPerHex)}/hex)";
+                    if (engine.requireOxidizer) item["ox_kg"] = Num(parts.OxidizerPowerRemaining, 0);
                 }
                 item["height"] = parts.RocketHeight;
                 item["modules"] = CompactModules(parts.ClusterModules);
@@ -64,22 +67,16 @@ namespace BrutalOni.Bridge
                 var cargo = new JArray();
                 foreach (CargoBayCluster bay in craft.GetAllCargoBays())
                 {
-                    var bayObj = new JObject
-                    {
-                        ["type"] = bay.storageType.ToString(),
-                        ["kg"] = Num(bay.AmountStored, 0),
-                        ["capacity_kg"] = Num(bay.UserMaxCapacity, 0),
-                    };
-                    JArray contents = Contents(bay.storage);
-                    if (contents.Count > 0) bayObj["contents"] = contents;
-                    cargo.Add(bayObj);
+                    string summary = $"{bay.storageType} {Num(bay.AmountStored, 0)}/{Num(bay.UserMaxCapacity, 0)} kg";
+                    string contents = ContentsSummary(bay.storage);
+                    cargo.Add(contents.Length > 0 ? $"{summary}: {contents}" : summary);
                 }
                 if (cargo.Count > 0) item["cargo"] = cargo;
 
                 WorldContainer interior = parts.GetInteriorWorld();
                 if (interior != null)
                 {
-                    item["interior_world"] = interior.id;
+                    item["interior"] = interior.id;
                     List<MinionIdentity> aboardList = Components.LiveMinionIdentities.GetWorldItems(interior.id);
                     if (aboardList.Count > 0)
                     {
@@ -94,7 +91,7 @@ namespace BrutalOni.Bridge
                     var crew = new JArray();
                     foreach (IAssignableIdentity member in cabin.GetComponent<AssignmentGroupController>().GetMembers())
                         crew.Add(Clean(member.GetProperName()));
-                    if (crew.Count > 0) item["crew_assigned"] = crew;
+                    if (crew.Count > 0) item["crew"] = crew;
                 }
                 if (craft.Status == Clustercraft.CraftStatus.Grounded)
                 {
@@ -212,9 +209,28 @@ namespace BrutalOni.Bridge
             return result;
         }
 
-        private static JObject Hex(AxialI location)
+        private static string ContentsSummary(Storage storage)
         {
-            var hex = new JObject { ["q"] = location.Q, ["r"] = location.R };
+            var masses = new Dictionary<string, float>(StringComparer.Ordinal);
+            List<GameObject> items = storage.items;
+            for (int i = 0; i < items.Count; i++)
+            {
+                GameObject item = items[i];
+                if (item == null) continue;
+                string id = item.PrefabID().Name;
+                float mass = item.GetComponent<PrimaryElement>().Mass;
+                masses[id] = masses.TryGetValue(id, out float existing) ? existing + mass : mass;
+            }
+            if (masses.Count == 0) return "";
+            var parts = new List<string>(masses.Count);
+            foreach (KeyValuePair<string, float> pair in masses)
+                parts.Add($"{pair.Key} {Num(pair.Value, pair.Value >= 100f ? 0 : 1)}");
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join(", ", parts);
+        }
+
+        private static string HexPlace(AxialI location)
+        {
             ClusterGrid grid = ClusterGrid.Instance;
             if (grid.cellContents.TryGetValue(location, out List<ClusterGridEntity> entities) && grid.IsCellVisible(location))
             {
@@ -222,14 +238,14 @@ namespace BrutalOni.Bridge
                 {
                     ClusterGridEntity entity = entities[i];
                     if (entity.IsVisible && (entity.Layer == EntityLayer.Asteroid || entity.Layer == EntityLayer.POI))
-                    {
-                        hex["place"] = Clean(entity.Name);
-                        break;
-                    }
+                        return Clean(entity.Name);
                 }
             }
-            return hex;
+            return null;
         }
+
+        private static string HexText(AxialI location, string place) =>
+            place != null ? $"{location.Q},{location.R} ({place})" : $"{location.Q},{location.R}";
 
         private static JToken Starmap(JObject args)
         {
@@ -249,6 +265,7 @@ namespace BrutalOni.Bridge
                 if (entities == null || entities.Count == 0) continue;
 
                 int distance = AxialUtil.GetDistance(origin, location);
+                string hex = $"{location.Q},{location.R}";
                 JObject primary = null;
                 JObject looseContents = null;
                 string looseName = null;
@@ -266,15 +283,15 @@ namespace BrutalOni.Bridge
                         continue;
                     }
 
+                    string kind = entity.Layer.ToString();
                     var item = new JObject
                     {
-                        ["name"] = Clean(entity.Name), ["kind"] = entity.Layer.ToString(),
-                        ["q"] = location.Q, ["r"] = location.R, ["hexes_away"] = distance,
+                        ["hex"] = hex, ["name"] = Clean(entity.Name), ["kind"] = kind, ["dist"] = distance,
                     };
                     if (entity.TryGetComponent(out WorldContainer world))
                     {
                         if (world.IsDiscovered) item["world"] = world.id;
-                        else item["undiscovered"] = true;
+                        else item["kind"] = kind + " (undiscovered)";
                     }
                     HarvestablePOIStates.Instance harvest = entity.GetSMI<HarvestablePOIStates.Instance>();
                     if (harvest != null)
@@ -282,13 +299,12 @@ namespace BrutalOni.Bridge
                         Dictionary<SimHashes, float> weights = harvest.configuration.GetElementsWithWeights();
                         float total = 0f;
                         foreach (float w in weights.Values) total += w;
-                        item["harvestable_kg_now"] = Num(harvest.poiCapacity, 0);
-                        item["harvestable_kg_max"] = Num(harvest.configuration.GetMaxCapacity(), 0);
-                        item["full_recharge_cycles"] = Cycles(harvest.configuration.GetRechargeTime());
+                        item["harvest_kg"] = $"{Num(harvest.poiCapacity, 0)}/{Num(harvest.configuration.GetMaxCapacity(), 0)}";
+                        item["recharge_cyc"] = Cycles(harvest.configuration.GetRechargeTime(), 0);
                         var elements = new JObject();
                         foreach (KeyValuePair<SimHashes, float> w in weights)
                             elements[w.Key.ToString()] = Num(total > 0f ? w.Value / total * 100f : 0f);
-                        item["elements_percent"] = elements;
+                        item["elements_pct"] = elements;
                     }
                     places.Add((distance, item));
                     if (primary == null) primary = item;
@@ -296,14 +312,13 @@ namespace BrutalOni.Bridge
 
                 if (looseContents != null)
                 {
-                    if (primary != null) primary["loose_kg"] = looseContents;
+                    if (primary != null) primary["loose"] = looseContents;
                     else
                     {
                         places.Add((distance, new JObject
                         {
-                            ["name"] = looseName, ["kind"] = "Debri",
-                            ["q"] = location.Q, ["r"] = location.R, ["hexes_away"] = distance,
-                            ["loose_kg"] = looseContents,
+                            ["hex"] = hex, ["name"] = looseName, ["kind"] = "Debri", ["dist"] = distance,
+                            ["loose"] = looseContents,
                         }));
                     }
                 }
@@ -315,9 +330,8 @@ namespace BrutalOni.Bridge
 
             return new JObject
             {
-                ["distances_from"] = WorldName(from),
-                ["revealed_hexes"] = revealed,
-                ["total_hexes"] = grid.cellContents.Count,
+                ["from"] = WorldName(from),
+                ["revealed"] = $"{revealed}/{grid.cellContents.Count}",
                 ["places"] = sorted,
             };
         }
@@ -332,7 +346,8 @@ namespace BrutalOni.Bridge
                 totals[id] = totals.TryGetValue(id, out float existing) ? existing + entry.Mass : entry.Mass;
             }
             var result = new JObject();
-            foreach (KeyValuePair<string, float> pair in totals) result[pair.Key] = Num(pair.Value);
+            foreach (KeyValuePair<string, float> pair in totals)
+                result[pair.Key] = Num(pair.Value, pair.Value >= 100f ? 0 : 1);
             return result;
         }
     }

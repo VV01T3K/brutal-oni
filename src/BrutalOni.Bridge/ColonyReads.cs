@@ -140,23 +140,27 @@ namespace BrutalOni.Bridge
             if (eatingDupes > 0)
             {
                 float burnPerCycle = eatingDupes * 1000f * MinionIdentity.GetCalorieBurnMultiplier();
-                if (burnPerCycle > 0f) food["cycles_left"] = Num(totalFoodKcal / burnPerCycle, 1);
+                if (burnPerCycle > 0f)
+                {
+                    float left = totalFoodKcal / burnPerCycle;
+                    food["cycles_left"] = Num(left, left >= 10f ? 0 : 1);
+                }
             }
             var oxygen = new JObject();
-            if (breathDupeCount > 0) oxygen["breathability_percent"] = Num(breathWeightedSum / breathDupeCount, 0);
+            if (breathDupeCount > 0) oxygen["breathability_pct"] = Num(breathWeightedSum / breathDupeCount, 0);
 
             if (ReportManager.Instance != null)
             {
                 ReportManager.DailyReport today = ReportManager.Instance.TodaysReport;
                 ReportManager.DailyReport yesterday = ReportManager.Instance.YesterdaysReport;
                 if (TryGetReportEntry(today, ReportManager.ReportType.CaloriesCreated, out ReportManager.ReportEntry calToday))
-                    food["today_net_kcal"] = Num(calToday.Net / 1000f, 0);
+                    food["today_net"] = Num(calToday.Net / 1000f, 0);
                 if (TryGetReportEntry(yesterday, ReportManager.ReportType.CaloriesCreated, out ReportManager.ReportEntry calYesterday))
-                    food["yesterday_net_kcal"] = Num(calYesterday.Net / 1000f, 0);
+                    food["yesterday_net"] = Num(calYesterday.Net / 1000f, 0);
                 if (TryGetReportEntry(today, ReportManager.ReportType.OxygenCreated, out ReportManager.ReportEntry o2Today))
-                    oxygen["today_net_kg"] = Num(o2Today.Net, 1);
+                    oxygen["today_net_kg"] = Num(o2Today.Net, Math.Abs(o2Today.Net) >= 10f ? 0 : 1);
                 if (TryGetReportEntry(yesterday, ReportManager.ReportType.OxygenCreated, out ReportManager.ReportEntry o2Yesterday))
-                    oxygen["yesterday_net_kg"] = Num(o2Yesterday.Net, 1);
+                    oxygen["yesterday_net_kg"] = Num(o2Yesterday.Net, Math.Abs(o2Yesterday.Net) >= 10f ? 0 : 1);
             }
 
             // Active problem notifications (excluding Tutorial & informational Messages).
@@ -174,22 +178,14 @@ namespace BrutalOni.Bridge
             // Rockets overview.
             (int rocketTotal, int rocketInFlight, JArray rocketProblems) = RocketOverview();
 
-            // Prioritized attention list.
-            var attention = new JArray();
-            if (dupesInDanger.Count > 0)
-                attention.Add(new JObject { ["kind"] = "dupes_in_danger", ["detail_read"] = "dupes", ["items"] = dupesInDanger });
-            if (worldAlerts.Count > 0)
-                attention.Add(new JObject { ["kind"] = "world_alerts", ["detail_read"] = "worlds", ["items"] = worldAlerts });
-            if (diagnostics.Count > 0 || alertSummaries.Count > 0)
-            {
-                var alertSection = new JObject { ["kind"] = "alerts", ["detail_read"] = "alerts" };
-                if (diagnostics.Count > 0) alertSection["diagnostics"] = diagnostics;
-                if (alertSummaries.Count > 0) alertSection["notifications"] = alertSummaries;
-                if (allAlerts.Count > shownAlerts) alertSection["more_notifications"] = allAlerts.Count - shownAlerts;
-                attention.Add(alertSection);
-            }
-            if (rocketProblems.Count > 0)
-                attention.Add(new JObject { ["kind"] = "rockets", ["detail_read"] = "rockets", ["items"] = rocketProblems });
+            // Prioritized attention sections (keyed object so each section renders and diffs independently).
+            var attention = new JObject();
+            if (dupesInDanger.Count > 0) attention["dupes_in_danger"] = dupesInDanger;
+            if (worldAlerts.Count > 0) attention["world_alerts"] = worldAlerts;
+            if (diagnostics.Count > 0) attention["diagnostics"] = diagnostics;
+            if (alertSummaries.Count > 0) attention["notifications"] = alertSummaries;
+            if (allAlerts.Count > shownAlerts) attention["more_notifications"] = allAlerts.Count - shownAlerts;
+            if (rocketProblems.Count > 0) attention["rockets"] = rocketProblems;
 
             // Research one-liner.
             string researchLine = ResearchOneLiner();
@@ -198,7 +194,7 @@ namespace BrutalOni.Bridge
             {
                 ["colony"] = SaveGame.Instance.BaseName,
                 ["cycle"] = GameClock.Instance.GetCycle() + 1,
-                ["cycle_percent"] = Num(GameClock.Instance.GetCurrentCycleAsPercentage() * 100f, 0),
+                ["cycle_pct"] = Num(GameClock.Instance.GetCurrentCycleAsPercentage() * 100f, 0),
                 ["paused"] = SpeedControlScreen.Instance.IsPaused,
                 ["dupes"] = totalDupes,
             };
@@ -208,8 +204,7 @@ namespace BrutalOni.Bridge
             if (oxygen.Count > 0) result["oxygen"] = oxygen;
             if (rocketTotal > 0) result["rockets"] = new JObject { ["total"] = rocketTotal, ["in_flight"] = rocketInFlight };
             result["worlds"] = worldSummaries;
-            result["attention"] = attention;
-            result["for_detail"] = "Use dupes, alerts, worlds, resources, rockets, research, power, buildings, or area. Pass since:<rev> for changes only.";
+            if (attention.Count > 0) result["attention"] = attention;
             return result;
         }
 
@@ -237,6 +232,16 @@ namespace BrutalOni.Bridge
             return done >= all.Count ? "all_complete" : $"none ({done}/{all.Count})";
         }
 
+        private static bool SameWordsAsId(string id, string name) =>
+            name == null || string.Equals(id, name.Replace(" ", ""), StringComparison.OrdinalIgnoreCase);
+
+        private static string ShortTrait(string traitId)
+        {
+            if (string.IsNullOrEmpty(traitId)) return traitId;
+            int slash = traitId.LastIndexOf('/');
+            return slash >= 0 ? traitId.Substring(slash + 1) : traitId;
+        }
+
         private static JToken Worlds(JObject args)
         {
             var result = new JArray();
@@ -254,15 +259,14 @@ namespace BrutalOni.Bridge
                 {
                     ["id"] = world.id,
                     ["name"] = WorldName(world),
-                    ["kind"] = world.IsModuleInterior ? "rocket interior" : "planetoid",
-                    ["width"] = world.Width,
-                    ["height"] = world.Height - world.HiddenYOffset,
-                    ["visited_by_dupes"] = world.IsDupeVisited,
+                    ["kind"] = world.IsModuleInterior ? "rocket" : "planetoid",
+                    ["size"] = $"{world.Width}x{world.Height - world.HiddenYOffset}",
+                    ["visited"] = world.IsDupeVisited,
                     ["dupes"] = Components.LiveMinionIdentities.GetWorldItems(world.id).Count,
                     ["food_kcal"] = Num(rationTracker.CountAmount(null, world.worldInventory) / 1000f, 0),
-                    ["battery_kj"] = Num(batteryJoules / 1000f),
+                    ["battery_kj"] = Num(batteryJoules / 1000f, 0),
                 };
-                if (world.IsStartWorld) item["start_world"] = true;
+                if (world.IsStartWorld) item["start"] = true;
                 if (world.IsRedAlert()) item["red_alert"] = true;
                 if (world.IsYellowAlert()) item["yellow_alert"] = true;
                 JArray problems = Problems(world);
@@ -271,10 +275,14 @@ namespace BrutalOni.Bridge
                 if (world.IsModuleInterior) item["inside_world"] = world.ParentWorldId;
                 else
                 {
-                    item["sunlight_lux_now"] = Num(world.currentSunlightIntensity, 0);
-                    item["cosmic_radiation"] = world.cosmicRadiation;
+                    item["sun_lux"] = Num(world.currentSunlightIntensity, 0);
+                    item["rad"] = world.cosmicRadiation;
                     if (world.IsSurfaceRevealed && world.WorldTraitIds != null && world.WorldTraitIds.Count > 0)
-                        item["traits"] = new JArray(world.WorldTraitIds);
+                    {
+                        var traits = new JArray();
+                        for (int t = 0; t < world.WorldTraitIds.Count; t++) traits.Add(ShortTrait(world.WorldTraitIds[t]));
+                        item["traits"] = traits;
+                    }
                 }
                 result.Add(item);
             }
@@ -294,7 +302,8 @@ namespace BrutalOni.Bridge
                 if (opinion < ColonyDiagnostic.DiagnosticResult.Opinion.DuplicantThreatening
                     || opinion > ColonyDiagnostic.DiagnosticResult.Opinion.Concern
                     || utility.IsDiagnosticTutorialDisabled(diagnostic.id)) continue;
-                problems.Add(new JObject { ["what"] = Clean(diagnostic.name), ["level"] = opinion.ToString(), ["detail"] = Clean(diagnostic.LatestResult.Message) });
+                string detail = Clean(diagnostic.LatestResult.Message)?.TrimStart('•', ' ');
+                problems.Add(new JObject { ["what"] = Clean(diagnostic.name), ["level"] = opinion.ToString(), ["detail"] = detail });
             }
             return problems;
         }
@@ -323,11 +332,11 @@ namespace BrutalOni.Bridge
                     string category = element != null ? TagName(element.GetMaterialCategoryTag()) : "Item";
                     if (query != null && !Has(name, query) && !Has(id, query) && !Has(category, query)) continue;
                     var row = new JObject { ["id"] = id };
-                    if (!string.Equals(name, id, StringComparison.Ordinal)) row["name"] = name;
+                    if (!SameWordsAsId(id, name)) row["name"] = name;
                     if (element != null)
                     {
                         row["category"] = category;
-                        row["kg"] = Num(pair.Value);
+                        row["kg"] = Num(pair.Value, pair.Value >= 100f ? 0 : 1);
                     }
                     else
                     {
@@ -354,7 +363,7 @@ namespace BrutalOni.Bridge
                 {
                     entry["total"] = rows.Count;
                     entry["shown"] = shown;
-                    entry["truncated_note"] = "Pass query or higher limit for more.";
+                    entry["truncated_note"] = "pass query or higher limit";
                 }
                 entry["resources"] = items;
                 worldEntries.Add(entry);
@@ -373,6 +382,9 @@ namespace BrutalOni.Bridge
             Db db = Db.Get();
             var dupes = new JArray();
             var live = Components.LiveMinionIdentities.Items;
+            string singleWorld = null;
+            bool multipleWorlds = false;
+            bool anyNormalOmitted = false;
 
             for (int i = 0; i < live.Count; i++)
             {
@@ -383,24 +395,36 @@ namespace BrutalOni.Bridge
                 if (only != null && world != only || query != null && !Has(name, query)) continue;
 
                 var item = new JObject { ["name"] = name };
-                if (dupe.model.Name != "Minion") item["model"] = dupe.model.Name;
+                if (dupe.model.Name != "Minion")
+                    item["model"] = dupe.model.Name == "BionicMinion" ? "Bionic" : dupe.model.Name;
                 if (world != null)
                 {
-                    item["world"] = WorldName(world);
+                    string wName = WorldName(world);
+                    if (singleWorld == null) singleWorld = wName;
+                    else if (!string.Equals(singleWorld, wName, StringComparison.Ordinal)) multipleWorlds = true;
+                    item["world"] = wName;
                     PutPosition(item, world, Grid.PosToCell(dupe));
                 }
                 Chore chore = dupe.GetComponent<ChoreDriver>().GetCurrentChore();
-                item["doing"] = chore == null ? null : Clean(GameUtil.GetChoreName(chore, null));
-                PutAmount(item, "health_percent", db.Amounts.HitPoints, dupe, percent: true);
-                PutAmount(item, "stress_percent", db.Amounts.Stress, dupe, percent: true);
-                PutAmount(item, "breath_percent", db.Amounts.Breath, dupe, percent: true);
-                PutAmount(item, "stamina_percent", db.Amounts.Stamina, dupe, percent: true);
+                string doing = chore == null ? null : Clean(GameUtil.GetChoreName(chore, null));
+                item["doing"] = doing;
+                if (PutAmount(item, "hp_pct", db.Amounts.HitPoints, dupe, percent: true, omitIfValue: 100.0)) anyNormalOmitted = true;
+                if (PutAmount(item, "stress_pct", db.Amounts.Stress, dupe, percent: true, omitIfValue: 0.0)) anyNormalOmitted = true;
+                if (PutAmount(item, "breath_pct", db.Amounts.Breath, dupe, percent: true, omitIfValue: 100.0)) anyNormalOmitted = true;
+                PutAmount(item, "stamina_pct", db.Amounts.Stamina, dupe, percent: true);
                 PutAmount(item, "kcal", db.Amounts.Calories, dupe, percent: false, scale: 0.001f);
-                PutAmount(item, "radiation", db.Amounts.RadiationBalance, dupe, percent: false, omitZero: true);
-                PutAmount(item, "bionic_oxygen_percent", db.Amounts.BionicOxygenTank, dupe, percent: true);
-                PutAmount(item, "bionic_battery_percent", db.Amounts.BionicInternalBattery, dupe, percent: true);
-                item["morale"] = Num(db.Attributes.QualityOfLife.Lookup(dupe)?.GetTotalValue() ?? float.NaN, 0);
-                item["morale_needed"] = Num(db.Attributes.QualityOfLifeExpectation.Lookup(dupe)?.GetTotalValue() ?? float.NaN, 0);
+                PutAmount(item, "radiation", db.Amounts.RadiationBalance, dupe, percent: false, omitIfValue: 0.0);
+                PutAmount(item, "bionic_o2_pct", db.Amounts.BionicOxygenTank, dupe, percent: true);
+                PutAmount(item, "bionic_bat_pct", db.Amounts.BionicInternalBattery, dupe, percent: true);
+                JToken morale = Num(db.Attributes.QualityOfLife.Lookup(dupe)?.GetTotalValue() ?? float.NaN, 0);
+                JToken needed = Num(db.Attributes.QualityOfLifeExpectation.Lookup(dupe)?.GetTotalValue() ?? float.NaN, 0);
+                if (morale.Type != JTokenType.Null && needed.Type != JTokenType.Null)
+                    item["morale"] = $"{morale}/{needed}";
+                else
+                {
+                    item["morale"] = morale;
+                    item["morale_needed"] = needed;
+                }
 
                 MinionResume resume = dupe.GetComponent<MinionResume>();
                 if (full)
@@ -410,7 +434,7 @@ namespace BrutalOni.Bridge
                     foreach (KeyValuePair<string, bool> s in resume.MasteryBySkillID)
                         if (s.Value) skills.Add(Clean(db.Skills.TryGet(s.Key)?.Name ?? s.Key));
                     item["skills"] = skills;
-                    if (resume.AvailableSkillpoints > 0) item["skill_points_to_spend"] = resume.AvailableSkillpoints;
+                    if (resume.AvailableSkillpoints > 0) item["skill_pts"] = resume.AvailableSkillpoints;
                     item["status"] = StatusItems(dupe.gameObject);
                 }
                 else
@@ -418,37 +442,50 @@ namespace BrutalOni.Bridge
                     int skillCount = 0;
                     foreach (KeyValuePair<string, bool> s in resume.MasteryBySkillID)
                         if (s.Value) skillCount++;
-                    item["skills_count"] = skillCount;
-                    if (resume.AvailableSkillpoints > 0) item["skill_points_to_spend"] = resume.AvailableSkillpoints;
-                    JArray problemStatus = ProblemStatusItems(dupe.gameObject);
+                    item["skills"] = skillCount;
+                    if (resume.AvailableSkillpoints > 0) item["skill_pts"] = resume.AvailableSkillpoints;
+                    JArray problemStatus = ProblemStatusItems(dupe.gameObject, skipIdle: doing == "Idle");
                     if (problemStatus.Count > 0) item["status"] = problemStatus;
                 }
                 dupes.Add(item);
             }
 
-            var result = new JObject { ["dupes"] = dupes };
-            if (!full) result["omitted"] = "skills, schedule, and routine status; pass query or detail:true for all.";
+            var result = new JObject();
+            if (!multipleWorlds && singleWorld != null && dupes.Count > 1)
+            {
+                result["world"] = singleWorld;
+                for (int i = 0; i < dupes.Count; i++) ((JObject)dupes[i]).Remove("world");
+            }
+            result["dupes"] = dupes;
+            if (anyNormalOmitted) result["normal_omitted"] = "hp_pct=100, stress_pct=0, breath_pct=100";
+            if (!full) result["omitted"] = "skills, schedule, routine status (use detail:true or query)";
             return result;
         }
 
-        private static JArray ProblemStatusItems(GameObject go)
+        private static JArray ProblemStatusItems(GameObject go, bool skipIdle = false)
         {
             var names = new JArray();
             StatusItemGroup group = go.TryGetComponent(out KSelectable selectable) ? selectable.GetStatusItemGroup() : null;
             if (group == null) return names;
             foreach (StatusItemGroup.Entry entry in group)
-                if (IsProblemStatus(entry.item.notificationType)) names.Add(Clean(entry.GetName()));
+            {
+                if (!IsProblemStatus(entry.item.notificationType)) continue;
+                string name = Clean(entry.GetName());
+                if (skipIdle && name == "Idle") continue;
+                names.Add(name);
+            }
             return names;
         }
 
-        /// <summary>Duplicants and Bionics have different amounts; one that does not apply is left out.</summary>
-        private static void PutAmount(JObject into, string key, Klei.AI.Amount amount, MinionIdentity dupe, bool percent, float scale = 1f, bool omitZero = false)
+        /// <summary>Duplicants and Bionics have different amounts; one that does not apply is left out. Returns true if omitted as normal.</summary>
+        private static bool PutAmount(JObject into, string key, Klei.AI.Amount amount, MinionIdentity dupe, bool percent, float scale = 1f, double? omitIfValue = null)
         {
             Klei.AI.AmountInstance instance = amount.Lookup(dupe);
-            if (instance == null) return;
+            if (instance == null) return false;
             float val = percent ? instance.value / instance.GetMax() * 100f : instance.value * scale;
-            if (omitZero && Math.Round(val) == 0.0) return;
+            if (omitIfValue.HasValue && Math.Round(val) == omitIfValue.Value) return true;
             into[key] = Num(val, 0);
+            return false;
         }
 
         private sealed class AlertGroup
@@ -459,6 +496,7 @@ namespace BrutalOni.Bridge
             internal readonly List<string> About = new List<string>();
             internal readonly HashSet<string> SeenAbout = new HashSet<string>(StringComparer.Ordinal);
             internal Notification Located;
+            internal int LocatedCell = int.MaxValue;
         }
 
         private static int AlertSeverityRank(NotificationType type) => type switch
@@ -496,9 +534,23 @@ namespace BrutalOni.Bridge
                     if (!string.IsNullOrEmpty(about) && group.SeenAbout.Add(about)) group.About.Add(about);
                 }
                 // Colony-wide messages come from the Game object, which has no place in the world.
-                if (group.Located == null && (n.clickFocus != null || n.Notifier != null && n.Notifier.TryGetComponent(out KPrefabID _)))
-                    group.Located = n;
+                // Pick deterministically by lowest valid cell so location does not jump between calls.
+                Transform target = n.clickFocus != null
+                    ? n.clickFocus
+                    : (n.Notifier != null && n.Notifier.TryGetComponent(out KPrefabID _) ? n.Notifier.transform : null);
+                if (target != null)
+                {
+                    int cell = Grid.PosToCell(target.position);
+                    if (Grid.IsValidCell(cell) && cell < group.LocatedCell)
+                    {
+                        group.Located = n;
+                        group.LocatedCell = cell;
+                    }
+                }
             }
+
+            for (int i = 0; i < groups.Count; i++)
+                groups[i].About.Sort(StringComparer.Ordinal);
 
             groups.Sort((a, b) =>
             {
@@ -520,7 +572,7 @@ namespace BrutalOni.Bridge
                     item["about"] = new JArray(g.About);
                 if (g.Located != null)
                 {
-                    int cell = Grid.PosToCell((g.Located.clickFocus != null ? g.Located.clickFocus : g.Located.Notifier.transform).position);
+                    int cell = g.LocatedCell;
                     WorldContainer world = Grid.IsValidCell(cell) ? ClusterManager.Instance.GetWorld(Grid.WorldIdx[cell]) : null;
                     if (world != null)
                     {
@@ -537,7 +589,12 @@ namespace BrutalOni.Bridge
             {
                 WorldContainer world = known[i];
                 JArray found = Problems(world);
-                if (found.Count > 0) problems.Add(new JObject { ["world"] = world.id, ["name"] = WorldName(world), ["problems"] = found });
+                string wName = WorldName(world);
+                for (int p = 0; p < found.Count; p++)
+                {
+                    var prob = (JObject)found[p];
+                    problems.Add(new JObject { ["world"] = wName, ["what"] = prob["what"], ["level"] = prob["level"], ["detail"] = prob["detail"] });
+                }
             }
 
             var result = new JObject { ["notifications"] = notifications };
@@ -550,7 +607,10 @@ namespace BrutalOni.Bridge
             Research research = Research.Instance;
             JObject Describe(Tech tech)
             {
-                var item = new JObject { ["id"] = tech.Id, ["name"] = Clean(tech.Name), ["tier"] = tech.tier };
+                string name = Clean(tech.Name);
+                var item = new JObject { ["id"] = tech.Id };
+                if (!SameWordsAsId(tech.Id, name)) item["name"] = name;
+                item["tier"] = tech.tier;
                 var cost = new JObject();
                 foreach (KeyValuePair<string, float> c in tech.costsByResearchTypeID)
                     if (c.Value > 0f) cost[c.Key] = Num(c.Value, 0);
@@ -575,13 +635,9 @@ namespace BrutalOni.Bridge
             }
 
             TechInstance active = research.GetActiveResearch();
-            var result = new JObject
-            {
-                ["active"] = active == null ? null : Describe(active.tech),
-                ["completed"] = completed,
-                ["total"] = all.Count,
-                ["available"] = available,
-            };
+            var result = new JObject { ["done"] = $"{completed}/{all.Count}" };
+            if (active != null) result["active"] = Describe(active.tech);
+            result["available"] = available;
             var queue = new JArray();
             foreach (TechInstance q in research.GetResearchQueue()) queue.Add(q.tech.Id);
             if (queue.Count > 0) result["queue"] = queue;

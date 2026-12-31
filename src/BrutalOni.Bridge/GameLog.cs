@@ -24,11 +24,13 @@ namespace BrutalOni.Bridge
             internal LogType Type;
             internal string Message, Stack;
             internal int Count;
+            internal long LastRev;
             internal System.DateTime First, Last;
         }
 
         private static readonly Dictionary<(LogType, string), Entry> Entries = new Dictionary<(LogType, string), Entry>();
         private static string _logFile;
+        private static long _logRev;
 
         internal static void Start()
         {
@@ -61,6 +63,7 @@ namespace BrutalOni.Bridge
                 }
                 entry.Count++;
                 entry.Last = now;
+                entry.LastRev = ++_logRev;
                 count = entry.Count;
             }
             if (type != LogType.Warning) EventFeed.RecordError(type.ToString(), message, count, now);
@@ -81,24 +84,76 @@ namespace BrutalOni.Bridge
             bool errorsOnly = Reads.Flag(args, "errors_only");
             string query = Reads.Text(args, "query");
             int limit = Reads.Int(args, "limit", 30, 1, 200);
+            string since = Reads.Text(args, "since");
+            long? sinceRev = null;
+            bool sinceExpired = false;
+            if (since != null)
+            {
+                int dash = since.IndexOf('-');
+                if (dash > 0 && since.Substring(0, dash) == Reads.Launch && long.TryParse(since.Substring(dash + 1), out long parsed))
+                    sinceRev = parsed;
+                else
+                    sinceExpired = true;
+            }
+
+            System.DateTime now = System.DateTime.UtcNow;
             lock (Entries)
             {
-                List<Entry> found = Entries.Values.Where(e => !errorsOnly || e.Type != LogType.Warning)
-                    .Where(e => query == null || (e.Message + e.Stack).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
-                    .OrderByDescending(e => e.Last).ToList();
-                return new JObject
+                string rev = $"{Reads.Launch}-{_logRev}";
+                IEnumerable<Entry> matching = Entries.Values
+                    .Where(e => !errorsOnly || e.Type != LogType.Warning)
+                    .Where(e => query == null || (e.Message + e.Stack).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+
+                if (sinceRev.HasValue)
                 {
-                    ["now_utc"] = System.DateTime.UtcNow.ToString("o"),
+                    List<Entry> updated = matching.Where(e => e.LastRev > sinceRev.Value).OrderByDescending(e => e.Last).ToList();
+                    if (updated.Count == 0)
+                        return new JObject { ["rev"] = rev, ["unchanged"] = true };
+                    var changedEntries = FormatEntries(updated, limit, now);
+                    var delta = new JObject { ["matching"] = updated.Count, ["entries"] = changedEntries };
+                    return new JObject { ["rev"] = rev, ["changed"] = Reads.ApplyFields(delta, args) };
+                }
+
+                List<Entry> found = matching.OrderByDescending(e => e.Last).ToList();
+                var full = new JObject
+                {
+                    ["now_utc"] = now.ToString("yyyy-MM-ddTHH:mm:ssZ"),
                     ["log_file"] = _logFile,
                     ["matching"] = found.Count,
-                    ["entries"] = new JArray(found.Take(limit).Select(e => new JObject
-                    {
-                        ["type"] = e.Type.ToString(), ["message"] = e.Message, ["count"] = e.Count,
-                        ["first_utc"] = e.First.ToString("o"), ["last_utc"] = e.Last.ToString("o"),
-                        ["stack"] = e.Type == LogType.Warning ? null : e.Stack,
-                    })),
+                    ["entries"] = FormatEntries(found, limit, now),
                 };
+                JToken projected = Reads.ApplyFields(full, args);
+                if (sinceExpired)
+                    return new JObject { ["rev"] = rev, ["since_expired"] = true, ["full"] = projected };
+                if (projected is JObject obj) obj["rev"] = rev;
+                return projected;
             }
+        }
+
+        private static JArray FormatEntries(List<Entry> entries, int limit, System.DateTime now)
+        {
+            var result = new JArray();
+            int shown = Math.Min(limit, entries.Count);
+            for (int i = 0; i < shown; i++)
+            {
+                Entry e = entries[i];
+                int agoS = (int)Math.Max(0, Math.Round((now - e.Last).TotalSeconds));
+                var row = new JObject
+                {
+                    ["type"] = e.Type.ToString(),
+                    ["message"] = e.Message,
+                    ["count"] = e.Count,
+                    ["ago_s"] = agoS,
+                };
+                if (e.Count > 1)
+                {
+                    int firstAgoS = (int)Math.Max(agoS, Math.Round((now - e.First).TotalSeconds));
+                    if (firstAgoS != agoS) row["first_ago_s"] = firstAgoS;
+                }
+                if (e.Type != LogType.Warning && !string.IsNullOrEmpty(e.Stack)) row["stack"] = e.Stack;
+                result.Add(row);
+            }
+            return result;
         }
 
     }
@@ -155,7 +210,7 @@ namespace BrutalOni.Bridge
                 var obj = new JObject
                 {
                     ["kind"] = Kind,
-                    ["utc"] = Utc.ToString("o"),
+                    ["utc"] = Utc.ToString("yyyy-MM-ddTHH:mm:ssZ"),
                 };
                 if (Type != null) obj["type"] = Type;
                 if (Title != null) obj["title"] = Title;
