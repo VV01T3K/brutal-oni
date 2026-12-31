@@ -4,6 +4,7 @@
   <Project Path="BrutalOni.Flydo/BrutalOni.Flydo.csproj" />
   <Project Path="BrutalOni.MiniFridge/BrutalOni.MiniFridge.csproj" />
   <Project Path="BrutalOni.Perf/BrutalOni.Perf.csproj" />
+  <Project Path="BrutalOni.QuietPens/BrutalOni.QuietPens.csproj" />
   <Project Path="BrutalOni.Sweepy/BrutalOni.Sweepy.csproj" />
   <Project Path="BrutalOni.TurboSpeed/BrutalOni.TurboSpeed.csproj" />
 </Solution>

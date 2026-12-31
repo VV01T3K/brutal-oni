@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reproducible one-command build & verification script for brutal-oni (ONI U60-766861).
 # Builds:
-#   1. All 7 C# Harmony mods (BrutalOni.BenchMod, BrutalOni.Bridge, BrutalOni.TurboSpeed, BrutalOni.Perf, BrutalOni.Sweepy, BrutalOni.Flydo, BrutalOni.MiniFridge)
+#   1. All 8 C# Harmony mods (BrutalOni.BenchMod, BrutalOni.Bridge, BrutalOni.TurboSpeed, BrutalOni.Perf, BrutalOni.Sweepy, BrutalOni.Flydo, BrutalOni.MiniFridge, BrutalOni.QuietPens)
 #   2. Moono's offline --dlc Steam stub (libsteam_api.so)
 #   3. Native Linux SimDLL_Rust (--features d3-rayon, -C target-cpu=native, PGO if profdata exists)
 #   4. Runs Rust c2_physics + c_simulation + d3_rayon unit tests
