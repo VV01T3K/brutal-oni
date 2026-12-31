@@ -6,6 +6,7 @@ import copy
 import json
 import struct
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -13,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import oni_change  # noqa: E402
 
-ROUND2_AREA = Path("C:/Users/Wojtek/AppData/Local/Temp/oni-bridge-work/round2/area_x-60_y-100_width-64_height-64_numbers-True.json")
+ROUND2_AREA = Path(tempfile.gettempdir()) / "oni-bridge-work/round2/area_x-60_y-100_width-64_height-64_numbers-True.json"
 
 
 def _png_size(data: bytes) -> tuple[int, int]:

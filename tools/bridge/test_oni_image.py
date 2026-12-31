@@ -5,6 +5,7 @@ import math
 import re
 import struct
 import sys
+import tempfile
 import unittest
 import zlib
 from pathlib import Path
@@ -13,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import oni_image  # noqa: E402
 
-ROUND2_AREA = Path("C:/Users/Wojtek/AppData/Local/Temp/oni-bridge-work/round2/area_x-60_y-100_width-64_height-64_numbers-True.json")
+ROUND2_AREA = Path(tempfile.gettempdir()) / "oni-bridge-work/round2/area_x-60_y-100_width-64_height-64_numbers-True.json"
 
 
 def _png_dimensions(png_bytes):
