@@ -41,17 +41,18 @@ namespace BrutalOni.Bridge
                 return new JArray(matching.Select(c => Fields(c, 3)));
             }
 
+            bool detail = Flag(args, "detail");
             JObject item = DescribeObject(go, world);
+            if (item["priority"] != null && item["priority"].Type == JTokenType.Integer && (long)item["priority"] == 5)
+                item.Remove("priority");
             item["world"] = world.id;
             if (go.TryGetComponent(out PrimaryElement material)) item["mass_kg"] = Num(material.Mass, 2);
-            if (target.Tags.Count > 0)
-                item["tags"] = new JArray(target.Tags.Select(t => t.Name).OrderBy(t => t, StringComparer.Ordinal));
             if (go.TryGetComponent(out Klei.AI.Modifiers modifiers))
             {
                 if (modifiers.amounts.ModifierList.Count > 0)
                     item["amounts"] = new JObject(modifiers.amounts.ModifierList.Select(a => new JProperty(a.amount.Id,
                         new JObject { ["value"] = Num(a.value, 2), ["max"] = Num(a.GetMax(), 2), ["per_cycle"] = Num(a.GetDelta() * 600f, 2) })));
-                if (modifiers.attributes.AttributeTable.Count > 0)
+                if (detail && modifiers.attributes.AttributeTable.Count > 0)
                     item["attributes"] = new JObject(modifiers.attributes.AttributeTable.Select(a => new JProperty(a.Attribute.Id, Num(a.GetTotalValue(), 2))));
             }
             Storage[] storages = go.GetComponents<Storage>();
@@ -68,13 +69,22 @@ namespace BrutalOni.Bridge
                 }
                 if (stArr.Count > 0) item["storage"] = stArr;
             }
-            if (go.TryGetComponent(out StateMachineController machines))
+            if (detail)
             {
-                var states = new JObject();
-                foreach (StateMachine.Instance machine in machines) states[machine.GetType().FullName] = machine.GetCurrentState()?.name;
-                if (states.Count > 0) item["states"] = states;
+                if (target.Tags.Count > 0)
+                    item["tags"] = new JArray(target.Tags.Select(t => t.Name).OrderBy(t => t, StringComparer.Ordinal));
+                if (go.TryGetComponent(out StateMachineController machines))
+                {
+                    var states = new JObject();
+                    foreach (StateMachine.Instance machine in machines) states[machine.GetType().FullName] = machine.GetCurrentState()?.name;
+                    if (states.Count > 0) item["states"] = states;
+                }
+                item["components"] = new JArray(ComponentNames(go));
             }
-            item["components"] = new JArray(ComponentNames(go));
+            else
+            {
+                item["hint"] = "Pass detail=true for components, states, attributes and tags (or component=<name> for fields).";
+            }
             return item;
         }
 

@@ -42,68 +42,87 @@ namespace BrutalOni.Bridge
         {
             string query = NeedQuery(args);
             int limit = Int(args, "limit", 5, 1, 30);
+            string kind = Text(args, "kind");
+            if (kind != null)
+            {
+                kind = kind.ToLowerInvariant();
+                if (kind != "elements" && kind != "buildings" && kind != "foods" && kind != "recipes" && kind != "research")
+                    throw new BridgeException($"Unknown kind '{kind}'. Use elements, buildings, foods, recipes, or research.");
+            }
             bool cut = false;
 
-            var elements = new JArray(Matching(ElementLoader.elements.Where(e => !e.disabled), query, limit, e => e.id.ToString(), e => e.name, ref cut).Select(DescribeElement));
-            var buildings = new JArray(Matching(Assets.BuildingDefs.Where(d => !d.Deprecated), query, limit, d => d.PrefabID, d => d.Name, ref cut).Select(DescribeDef));
-            var foods = new JArray(Matching(EdiblesManager.GetAllFoodTypes(), query, limit, f => f.Id, f => f.Name, ref cut).Select(DescribeFood));
-
-            // A recipe matches by what it makes, what it uses or where it is made; cache TagName to avoid repeated regex work.
-            var tagNames = new Dictionary<Tag, string>();
-            bool TagMatches(Tag tag)
-            {
-                if (Has(tag.Name, query)) return true;
-                if (!tagNames.TryGetValue(tag, out string proper))
-                    tagNames[tag] = proper = Clean(tag.ProperName());
-                return Has(proper, query);
-            }
-            var resultMatches = new List<ComplexRecipe>();
-            var otherMatches = new List<ComplexRecipe>();
-            int recipeLimit = limit * 2;
-            foreach (ComplexRecipe r in ComplexRecipeManager.Get().recipes)
-            {
-                bool inResult = false;
-                for (int i = 0; i < r.results.Length; i++)
-                    if (TagMatches(r.results[i].material)) { inResult = true; break; }
-                if (inResult) { resultMatches.Add(r); continue; }
-                if (otherMatches.Count > recipeLimit) continue;
-                bool matched = false;
-                for (int i = 0; i < r.ingredients.Length; i++)
-                    if (TagMatches(r.ingredients[i].material)) { matched = true; break; }
-                if (!matched)
-                {
-                    for (int i = 0; i < r.fabricators.Count; i++)
-                        if (TagMatches(r.fabricators[i])) { matched = true; break; }
-                }
-                if (matched) otherMatches.Add(r);
-            }
-            cut |= resultMatches.Count + otherMatches.Count > recipeLimit;
-            var recipes = new JArray();
-            foreach (ComplexRecipe r in resultMatches)
-            {
-                if (recipes.Count == recipeLimit) break;
-                recipes.Add(DescribeRecipe(r));
-            }
-            foreach (ComplexRecipe r in otherMatches)
-            {
-                if (recipes.Count == recipeLimit) break;
-                recipes.Add(DescribeRecipe(r));
-            }
-
-            var research = new JArray(Matching(Db.Get().Techs.resources, query, limit, t => t.Id, t => t.Name, ref cut).Select(t =>
-            {
-                var item = new JObject { ["id"] = t.Id, ["name"] = Clean(t.Name), ["complete"] = t.IsComplete() };
-                if (t.requiredTech.Count > 0) item["needs"] = new JArray(t.requiredTech.Select(r => r.Id));
-                if (t.unlockedItems.Count > 0) item["unlocks"] = new JArray(t.unlockedItems.Select(i => i.Id));
-                return item;
-            }));
-
             var result = new JObject();
-            if (elements.Count > 0) result["elements"] = elements;
-            if (buildings.Count > 0) result["buildings"] = buildings;
-            if (foods.Count > 0) result["foods"] = foods;
-            if (recipes.Count > 0) result["recipes"] = recipes;
-            if (research.Count > 0) result["research"] = research;
+            if (kind == null || kind == "elements")
+            {
+                var elements = new JArray(Matching(ElementLoader.elements.Where(e => !e.disabled), query, limit, e => e.id.ToString(), e => e.name, ref cut).Select(DescribeElement));
+                if (elements.Count > 0) result["elements"] = elements;
+            }
+            if (kind == null || kind == "buildings")
+            {
+                var buildings = new JArray(Matching(Assets.BuildingDefs.Where(d => !d.Deprecated), query, limit, d => d.PrefabID, d => d.Name, ref cut).Select(DescribeDef));
+                if (buildings.Count > 0) result["buildings"] = buildings;
+            }
+            if (kind == null || kind == "foods")
+            {
+                var foods = new JArray(Matching(EdiblesManager.GetAllFoodTypes(), query, limit, f => f.Id, f => f.Name, ref cut).Select(DescribeFood));
+                if (foods.Count > 0) result["foods"] = foods;
+            }
+            if (kind == null || kind == "recipes")
+            {
+                // A recipe matches by what it makes, what it uses or where it is made; cache TagName to avoid repeated regex work.
+                var tagNames = new Dictionary<Tag, string>();
+                bool TagMatches(Tag tag)
+                {
+                    if (Has(tag.Name, query)) return true;
+                    if (!tagNames.TryGetValue(tag, out string proper))
+                        tagNames[tag] = proper = Clean(tag.ProperName());
+                    return Has(proper, query);
+                }
+                var resultMatches = new List<ComplexRecipe>();
+                var otherMatches = new List<ComplexRecipe>();
+                int recipeLimit = limit * 2;
+                foreach (ComplexRecipe r in ComplexRecipeManager.Get().recipes)
+                {
+                    bool inResult = false;
+                    for (int i = 0; i < r.results.Length; i++)
+                        if (TagMatches(r.results[i].material)) { inResult = true; break; }
+                    if (inResult) { resultMatches.Add(r); continue; }
+                    if (otherMatches.Count > recipeLimit) continue;
+                    bool matched = false;
+                    for (int i = 0; i < r.ingredients.Length; i++)
+                        if (TagMatches(r.ingredients[i].material)) { matched = true; break; }
+                    if (!matched)
+                    {
+                        for (int i = 0; i < r.fabricators.Count; i++)
+                            if (TagMatches(r.fabricators[i])) { matched = true; break; }
+                    }
+                    if (matched) otherMatches.Add(r);
+                }
+                cut |= resultMatches.Count + otherMatches.Count > recipeLimit;
+                var recipes = new JArray();
+                foreach (ComplexRecipe r in resultMatches)
+                {
+                    if (recipes.Count == recipeLimit) break;
+                    recipes.Add(DescribeRecipe(r));
+                }
+                foreach (ComplexRecipe r in otherMatches)
+                {
+                    if (recipes.Count == recipeLimit) break;
+                    recipes.Add(DescribeRecipe(r));
+                }
+                if (recipes.Count > 0) result["recipes"] = recipes;
+            }
+            if (kind == null || kind == "research")
+            {
+                var research = new JArray(Matching(Db.Get().Techs.resources, query, limit, t => t.Id, t => t.Name, ref cut).Select(t =>
+                {
+                    var item = new JObject { ["id"] = t.Id, ["name"] = Clean(t.Name), ["complete"] = t.IsComplete() };
+                    if (t.requiredTech.Count > 0) item["needs"] = new JArray(t.requiredTech.Select(r => r.Id));
+                    if (t.unlockedItems.Count > 0) item["unlocks"] = new JArray(t.unlockedItems.Select(i => i.Id));
+                    return item;
+                }));
+                if (research.Count > 0) result["research"] = research;
+            }
             if (cut) result["hint"] = MoreMatches;
             return result;
         }
@@ -129,7 +148,6 @@ namespace BrutalOni.Bridge
         {
             var item = new JObject
             {
-                ["id"] = r.id,
                 ["made_in"] = r.fabricators.Count == 1 ? (JToken)r.fabricators[0].Name : new JArray(r.fabricators.Select(f => f.Name)),
                 ["seconds"] = Num(r.time, 0),
                 ["uses"] = RecipeParts(r.ingredients),
@@ -169,28 +187,31 @@ namespace BrutalOni.Bridge
             return item;
         }
 
-        private static JObject Transition(float kelvin, Element into, SimHashes byproduct, float share)
+        private static string Transition(float kelvin, Element into, SimHashes byproduct, float share)
         {
-            var item = new JObject { ["at_c"] = Celsius(kelvin), ["becomes"] = into.id.ToString() };
-            if (share > 0f && byproduct != SimHashes.Vacuum) { item["byproduct"] = byproduct.ToString(); item["byproduct_share"] = Num(share, 3); }
-            return item;
+            string baseText = $"{Celsius(kelvin).ToString(Newtonsoft.Json.Formatting.None)}C->{into.id}";
+            if (share > 0f && byproduct != SimHashes.Vacuum)
+                return $"{baseText}+{byproduct}({Num(share * 100f, 1).ToString(Newtonsoft.Json.Formatting.None)}%)";
+            return baseText;
         }
 
         private static JObject DescribeDef(BuildingDef def)
         {
-            // A building can need the same category twice, so these are pairs and not a map.
+            // A building can need the same category twice, so this is a list rather than a map.
             var materials = new JArray();
             for (int i = 0; i < def.MaterialCategory.Length; i++)
             {
                 string cat = def.MaterialCategory[i];
-                materials.Add(new JArray(cat, i < def.Mass.Length ? Num(def.Mass[i]) : JValue.CreateNull()));
+                string mass = i < def.Mass.Length ? Num(def.Mass[i]).ToString(Newtonsoft.Json.Formatting.None) : "?";
+                materials.Add($"{cat}:{mass}");
             }
             var item = new JObject
             {
                 ["id"] = def.PrefabID, ["name"] = Clean(def.Name), ["effect"] = CollapseSpace(def.Effect), ["size"] = $"{def.WidthInCells}x{def.HeightInCells}",
-                ["placement"] = def.BuildLocationRule.ToString(), ["rotation"] = def.PermittedRotations.ToString(),
+                ["placement"] = def.BuildLocationRule.ToString(),
                 ["materials"] = materials,
             };
+            if (def.PermittedRotations != PermittedRotations.Unrotatable) item["rotation"] = def.PermittedRotations.ToString();
             if (!def.ShowInBuildMenu) item["in_build_menu"] = false;
             float heat = def.ExhaustKilowattsWhenActive + def.SelfHeatKilowattsWhenActive;
             if (heat != 0f) item["heat_kw"] = Num(heat, 3);
@@ -200,8 +221,8 @@ namespace BrutalOni.Bridge
             if (def.GeneratorWattageRating > 0f) item["generates_w"] = Num(def.GeneratorWattageRating, 0);
             if (def.InputConduitType != ConduitType.None) { item["pipe_input"] = def.InputConduitType.ToString(); item["pipe_input_at"] = Offset(def.UtilityInputOffset); }
             if (def.OutputConduitType != ConduitType.None) { item["pipe_output"] = def.OutputConduitType.ToString(); item["pipe_output_at"] = Offset(def.UtilityOutputOffset); }
-            if (def.LogicInputPorts?.Count > 0) item["automation_inputs_at"] = new JArray(def.LogicInputPorts.Select(p => Offset(p.cellOffset)));
-            if (def.LogicOutputPorts?.Count > 0) item["automation_outputs_at"] = new JArray(def.LogicOutputPorts.Select(p => Offset(p.cellOffset)));
+            if (def.LogicInputPorts?.Count > 0) item["automation_inputs_at"] = new JArray(def.LogicInputPorts.Select(p => $"{p.cellOffset.x},{p.cellOffset.y}"));
+            if (def.LogicOutputPorts?.Count > 0) item["automation_outputs_at"] = new JArray(def.LogicOutputPorts.Select(p => $"{p.cellOffset.x},{p.cellOffset.y}"));
             if (def.Overheatable) item["overheats_c"] = Celsius(def.OverheatTemperature);
             if (def.Floodable) item["floods"] = true;
             Tech tech = Db.Get().TechItems.TryGet(def.PrefabID)?.ParentTech;
