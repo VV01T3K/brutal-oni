@@ -319,6 +319,18 @@ class TestRealRound2Fixture(unittest.TestCase):
 
 
 class TestImageBoundsAndHistory(unittest.TestCase):
+    def test_style_layout_ticks_contours_and_fog_color(self):
+        # 64x64 -> step 8, tile_px 8; 160x274 -> step 20, tile_px 3
+        self.assertEqual(oni_change._choose_tick_step(64), 8)
+        self.assertEqual(oni_change._choose_tick_step(160), 20)
+        self.assertEqual(oni_change._choose_tick_step(274), 20)
+        self.assertEqual(oni_change._choose_tile_layout(64, 64, 68, 194, 64, 52), (8, 1))
+        self.assertEqual(oni_change._choose_tile_layout(160, 274, 68, 194, 64, 52), (3, 1))
+        self.assertEqual(oni_change._UNEXPLORED_COLOR, (0x28, 0x28, 0x2E))
+        # 10 contour levels: 5 positive bands + 5 negative bands + 0 neutral
+        bands = {oni_change._contour_band(v, 10.0) for v in (-9.5, -7.5, -5.5, -3.5, -1.5, 0.0, 1.5, 3.5, 5.5, 7.5, 9.5)}
+        self.assertEqual(bands, {-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5})
+
     def test_full_planetoid_png_within_limits(self):
         # Full planetoid 160x274
         w, h = 160, 274

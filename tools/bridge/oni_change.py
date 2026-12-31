@@ -32,7 +32,8 @@ _SUBTEXT_COLOR = (86, 94, 106)
 _BORDER_COLOR = (120, 128, 140)
 _GRID_COLOR = (196, 200, 208)
 _NEUTRAL_COLOR = (238, 238, 238)
-_UNEXPLORED_COLOR = (42, 46, 54)
+_UNEXPLORED_COLOR = (40, 40, 46)
+_CONTOUR_COLOR = (55, 58, 66)
 _HATCH_A = (164, 170, 180)
 _HATCH_B = (132, 138, 148)
 
@@ -528,10 +529,18 @@ def _build_region(
     y_min, y_max = min(ys), max(ys)
     r_vals = [float(rates[r][c]) for r, c in cells if rates[r][c] is not None]
     avg_rate = sum(r_vals) / len(r_vals)
+    r_center = sum(r for r, _ in cells) / len(cells)
+    c_center = sum(c for _, c in cells) / len(cells)
     if direction == "rising":
-        peak_cell = max(cells, key=lambda rc: float(rates[rc[0]][rc[1]]))
+        peak_cell = max(
+            cells,
+            key=lambda rc: (round(float(rates[rc[0]][rc[1]]), 6), -((rc[0] - r_center) ** 2 + (rc[1] - c_center) ** 2)),
+        )
     else:
-        peak_cell = min(cells, key=lambda rc: float(rates[rc[0]][rc[1]]))
+        peak_cell = min(
+            cells,
+            key=lambda rc: (round(float(rates[rc[0]][rc[1]]), 6), (rc[0] - r_center) ** 2 + (rc[1] - c_center) ** 2),
+        )
     peak_rate = float(rates[peak_cell[0]][peak_cell[1]])
     peak_x = x_origin + peak_cell[1]
     peak_y = y_origin + (height - 1 - peak_cell[0])
@@ -806,6 +815,7 @@ def analyze_change(
             unit=unit,
             label=label,
             dt_cycles=dt_cycles,
+            regions=shown_regions,
         )
         if render
         else b""
@@ -865,10 +875,26 @@ def _rate_to_rgb(rate: float, scale_max: float) -> tuple[int, int, int]:
 
 
 def _choose_tick_step(span: int) -> int:
-    for step in (1, 2, 5, 10, 20, 25, 50, 100):
-        if span / step <= 10:
-            return step
-    return 100
+    if span <= 16:
+        return 4
+    if span <= 80:
+        return 8
+    if span <= 320:
+        return 20
+    return 40
+
+
+def _contour_band(rate: float, scale_max: float) -> int:
+    """Map rate onto 10 symmetric contour thresholds (+/-0.1, 0.3, 0.5, 0.7, 0.9 of scale_max)."""
+    if scale_max <= 0.0:
+        return 0
+    norm = rate / scale_max
+    mag = abs(norm)
+    if mag < 0.1:
+        return 0
+    # 5 positive bands (1..5) and 5 negative bands (-1..-5) => 10 contour levels total
+    band = min(5, int((mag - 0.1) / 0.2) + 1)
+    return band if norm > 0.0 else -band
 
 
 def _world_ticks(start: int, count: int) -> list[int]:
@@ -964,11 +990,20 @@ def _choose_tile_layout(
     margin_top: int,
     margin_bottom: int,
 ) -> tuple[int, int]:
-    """Choose (tile_px, stride_tiles) so final image fits MAX_IMAGE_SIDE and MAX_IMAGE_PIXELS."""
+    """Choose (tile_px, stride_tiles) so final image fits MAX_IMAGE_SIDE and MAX_IMAGE_PIXELS.
+
+    Targets 8 px/tile for ~64x64 areas and 3 px/tile for full planetoids (~160x274).
+    """
     avail_w = MAX_IMAGE_SIDE - margin_left - margin_right
     avail_h = MAX_IMAGE_SIDE - margin_top - margin_bottom
-    # Try tile_px from largest nice size down to 1
-    max_tp = min(20, max(1, avail_w // grid_w), max(1, avail_h // grid_h))
+    longest = max(grid_w, grid_h)
+    if longest <= 32:
+        pref_cap = 12
+    elif longest <= 96:
+        pref_cap = 8
+    else:
+        pref_cap = 3
+    max_tp = min(pref_cap, max(1, avail_w // grid_w), max(1, avail_h // grid_h))
     for tp in range(max_tp, 0, -1):
         img_w = margin_left + grid_w * tp + margin_right
         img_h = margin_top + grid_h * tp + margin_bottom
@@ -986,6 +1021,14 @@ def _choose_tile_layout(
         stride += 1
 
 
+def _blend_rgb(a: tuple[int, int, int], b: tuple[int, int, int], alpha: float) -> tuple[int, int, int]:
+    return (
+        int(round(a[0] * (1.0 - alpha) + b[0] * alpha)),
+        int(round(a[1] * (1.0 - alpha) + b[1] * alpha)),
+        int(round(a[2] * (1.0 - alpha) + b[2] * alpha)),
+    )
+
+
 def render_change_png(
     rates: list[list[float | None]],
     status: list[list[str]],
@@ -996,16 +1039,19 @@ def render_change_png(
     unit: str = "",
     label: str = "",
     dt_cycles: float | None = None,
+    regions: list[ChangeRegion] | None = None,
 ) -> bytes:
-    """Render a change heatmap PNG with world coordinate axes and a diverging color key."""
+    """Render a change heatmap PNG with contour lines, 4-sided world axes, peak crosshairs, and color key."""
     grid_h = len(rates)
     grid_w = len(rates[0]) if grid_h else 0
     if grid_w == 0 or grid_h == 0:
         raise ValueError("Cannot render an empty grid.")
 
-    margin_left = 70
-    margin_right = 144
-    margin_top = 42
+    margin_left = 68
+    right_axis_w = 58
+    colorbar_area_w = 136
+    margin_right = right_axis_w + colorbar_area_w
+    margin_top = 64
     margin_bottom = 52
 
     tile_px, stride = _choose_tile_layout(grid_w, grid_h, margin_left, margin_right, margin_top, margin_bottom)
@@ -1020,15 +1066,18 @@ def render_change_png(
     img_h = margin_top + max(map_h, min_map_h) + margin_bottom
     canvas = _Canvas(img_w, img_h, _BG_COLOR)
 
-    # Title
+    # Title (above top X coordinate labels)
     unit_lbl = f"{unit}/CYC" if unit else "/CYC"
     title_parts = [f"CHANGE: {label.upper()}" if label else "CHANGE", f"({unit_lbl})"]
     if dt_cycles is not None:
         title_parts.append(f"{_fmt_num(dt_cycles)} CYC")
     title = "  ".join(title_parts)
-    canvas.draw_text(margin_left, 14, title, _TEXT_COLOR, scale=2)
+    canvas.draw_text(margin_left, 10, title, _TEXT_COLOR, scale=2)
 
-    # Draw map tiles
+    # Precompute display bands for 10 contour levels
+    disp_bands: list[list[int | None]] = [[None] * disp_w for _ in range(disp_h)]
+    disp_rgbs: list[list[tuple[int, int, int]]] = [[_NEUTRAL_COLOR] * disp_w for _ in range(disp_h)]
+
     map_x0 = margin_left
     map_y0 = margin_top
     for dr in range(disp_h):
@@ -1042,6 +1091,7 @@ def render_change_png(
             st = row_status[c]
             if st == STATUS_UNEXPLORED:
                 canvas.fill_rect(px, py, tile_px, tile_px, _UNEXPLORED_COLOR)
+                disp_rgbs[dr][dc] = _UNEXPLORED_COLOR
             elif st in (STATUS_NEW, STATUS_VACATED, STATUS_STEP):
                 if tile_px >= 4:
                     canvas.fill_rect(px, py, tile_px, tile_px, _HATCH_A)
@@ -1051,26 +1101,52 @@ def render_change_png(
                                 canvas.set_pixel(px + ox, py + oy, _HATCH_B)
                 else:
                     canvas.fill_rect(px, py, tile_px, tile_px, _HATCH_B)
+                disp_rgbs[dr][dc] = _HATCH_B
             else:
-                rate = row_rates[c]
-                rgb = _rate_to_rgb(0.0 if rate is None else rate, scale_max)
+                rate = 0.0 if row_rates[c] is None else float(row_rates[c])
+                rgb = _rate_to_rgb(rate, scale_max)
                 canvas.fill_rect(px, py, tile_px, tile_px, rgb)
+                disp_rgbs[dr][dc] = rgb
+                disp_bands[dr][dc] = _contour_band(rate, scale_max)
 
-    # Subtle world-aligned coordinate gridlines + edge ticks & labels
+    # Draw 10-level contour lines along boundaries where adjacent valid tiles cross a level
+    for dr in range(disp_h):
+        py = map_y0 + dr * tile_px
+        for dc in range(disp_w):
+            b0 = disp_bands[dr][dc]
+            if b0 is None:
+                continue
+            px = map_x0 + dc * tile_px
+            if dc + 1 < disp_w:
+                b_right = disp_bands[dr][dc + 1]
+                if b_right is not None and b_right != b0:
+                    line_rgb = _blend_rgb(disp_rgbs[dr][dc], _CONTOUR_COLOR, 0.45)
+                    canvas.fill_rect(px + tile_px - 1, py, 1, tile_px, line_rgb)
+            if dr + 1 < disp_h:
+                b_down = disp_bands[dr + 1][dc]
+                if b_down is not None and b_down != b0:
+                    line_rgb = _blend_rgb(disp_rgbs[dr][dc], _CONTOUR_COLOR, 0.45)
+                    canvas.fill_rect(px, py + tile_px - 1, tile_px, 1, line_rgb)
+
+    # World-aligned gridlines + labels on all four sides (every 8 for 64x64, every 20 for planetoid)
     x_ticks = _world_ticks(x, grid_w)
     y_ticks = _world_ticks(y, grid_h)
+    text_scale = 1 if tile_px <= 4 and len(x_ticks) > 9 else 2
+    lbl_half_h = 4 if text_scale == 1 else 7
 
     for wx in x_ticks:
         col = wx - x
         px = map_x0 + (col // stride) * tile_px
         if map_x0 < px < map_x0 + map_w:
-            # Blend subtle 1px vertical guide line
             for gy in range(map_y0, map_y0 + map_h, 2):
                 canvas.set_pixel(px, gy, _GRID_COLOR)
-        # Tick mark and label along bottom edge
         tick_x = min(map_x0 + map_w - 1, px + tile_px // 2)
+        # Bottom edge tick + label
         canvas.fill_rect(tick_x, map_y0 + map_h, 1, 5, _BORDER_COLOR)
-        canvas.draw_text(tick_x, map_y0 + map_h + 10, str(wx), _TEXT_COLOR, scale=2, align="center")
+        canvas.draw_text(tick_x, map_y0 + map_h + 9, str(wx), _TEXT_COLOR, scale=text_scale, align="center")
+        # Top edge tick + label
+        canvas.fill_rect(tick_x, map_y0 - 5, 1, 5, _BORDER_COLOR)
+        canvas.draw_text(tick_x, map_y0 - 7 - 7 * text_scale, str(wx), _TEXT_COLOR, scale=text_scale, align="center")
 
     for wy in y_ticks:
         row = (grid_h - 1) - (wy - y)
@@ -1080,8 +1156,12 @@ def render_change_png(
             for gx in range(map_x0, map_x0 + map_w, 2):
                 canvas.set_pixel(gx, grid_y, _GRID_COLOR)
         tick_y = min(map_y0 + map_h - 1, py + tile_px // 2)
+        # Left edge tick + label
         canvas.fill_rect(map_x0 - 5, tick_y, 5, 1, _BORDER_COLOR)
-        canvas.draw_text(map_x0 - 9, tick_y - 7, str(wy), _TEXT_COLOR, scale=2, align="right")
+        canvas.draw_text(map_x0 - 9, tick_y - lbl_half_h, str(wy), _TEXT_COLOR, scale=text_scale, align="right")
+        # Right edge tick + label
+        canvas.fill_rect(map_x0 + map_w, tick_y, 5, 1, _BORDER_COLOR)
+        canvas.draw_text(map_x0 + map_w + 9, tick_y - lbl_half_h, str(wy), _TEXT_COLOR, scale=text_scale, align="left")
 
     # Axis titles
     canvas.draw_text(map_x0 + map_w // 2, map_y0 + map_h + 30, "WORLD X", _SUBTEXT_COLOR, scale=2, align="center")
@@ -1090,8 +1170,56 @@ def render_change_png(
     # Map border
     canvas.draw_rect_outline(map_x0 - 1, map_y0 - 1, map_w + 2, map_h + 2, _BORDER_COLOR)
 
-    # Diverging color key on the right
-    bar_x = map_x0 + map_w + 20
+    # Crosshair + printed value at the strongest spots (up to 5, avoiding overlapping labels)
+    if regions:
+        placed_boxes: list[tuple[int, int, int, int]] = []
+        for reg in regions[:5]:
+            col = reg.peak_x - x
+            row = (grid_h - 1) - (reg.peak_y - y)
+            if not (0 <= col < grid_w and 0 <= row < grid_h):
+                continue
+            cx = map_x0 + (col // stride) * tile_px + tile_px // 2
+            cy = map_y0 + (row // stride) * tile_px + tile_px // 2
+            arm = max(5, min(9, tile_px + 2))
+            # Dark halo + crisp white crosshair so it reads cleanly over any color
+            canvas.fill_rect(cx - arm, cy - 1, arm * 2 + 1, 3, _TEXT_COLOR)
+            canvas.fill_rect(cx - 1, cy - arm, 3, arm * 2 + 1, _TEXT_COLOR)
+            canvas.fill_rect(cx - arm + 1, cy, arm * 2 - 1, 1, (255, 255, 255))
+            canvas.fill_rect(cx, cy - arm + 1, 1, arm * 2 - 1, (255, 255, 255))
+
+            val_txt = _fmt_num(reg.peak_rate, signed=True)
+            lbl_scale = 2 if tile_px >= 6 else 1
+            tw = len(val_txt) * 6 * lbl_scale - lbl_scale
+            th = 7 * lbl_scale
+            bw = tw + 8
+            bh = th + 6
+
+            candidates = (
+                (cx + arm + 3, cy - bh // 2),
+                (cx - arm - 3 - bw, cy - bh // 2),
+                (cx - bw // 2, cy - arm - 3 - bh),
+                (cx - bw // 2, cy + arm + 3),
+            )
+            chosen: tuple[int, int] | None = None
+            for bx, by in candidates:
+                bx = max(map_x0 + 2, min(map_x0 + map_w - bw - 2, bx))
+                by = max(map_y0 + 2, min(map_y0 + map_h - bh - 2, by))
+                overlap = any(
+                    not (bx + bw + 2 <= px0 or bx >= px1 + 2 or by + bh + 2 <= py0 or by >= py1 + 2)
+                    for px0, py0, px1, py1 in placed_boxes
+                )
+                if not overlap:
+                    chosen = (bx, by)
+                    break
+            if chosen is not None:
+                bx, by = chosen
+                placed_boxes.append((bx, by, bx + bw, by + bh))
+                canvas.fill_rect(bx, by, bw, bh, (255, 255, 255))
+                canvas.draw_rect_outline(bx, by, bw, bh, _TEXT_COLOR)
+                canvas.draw_text(bx + 4, by + 3, val_txt, _TEXT_COLOR, scale=lbl_scale)
+
+    # Diverging color key on the right (clear of right-side Y labels)
+    bar_x = map_x0 + map_w + right_axis_w + 10
     bar_w = 22
     bar_y = map_y0 + 28
     bar_h = max(140, min(map_h - 90, 360))
@@ -1102,6 +1230,11 @@ def render_change_png(
         norm = 1.0 - 2.0 * (dy / max(1, bar_h - 1))
         rgb = _rate_to_rgb(norm * scale_max, scale_max)
         canvas.fill_rect(bar_x, bar_y + dy, bar_w, 1, rgb)
+    # Mark the 10 contour levels subtly on the colorbar
+    for lvl in (-0.9, -0.7, -0.5, -0.3, -0.1, 0.1, 0.3, 0.5, 0.7, 0.9):
+        ly = bar_y + int(round((1.0 - lvl) * 0.5 * (bar_h - 1)))
+        canvas.fill_rect(bar_x, ly, 4, 1, _CONTOUR_COLOR)
+        canvas.fill_rect(bar_x + bar_w - 4, ly, 4, 1, _CONTOUR_COLOR)
     canvas.draw_rect_outline(bar_x - 1, bar_y - 1, bar_w + 2, bar_h + 2, _BORDER_COLOR)
 
     # Key numeric ticks
@@ -1117,12 +1250,12 @@ def render_change_png(
         canvas.fill_rect(bar_x + bar_w + 1, ty, 4, 1, _BORDER_COLOR)
         canvas.draw_text(bar_x + bar_w + 8, ty - 7, txt, _TEXT_COLOR, scale=2)
 
-    # Swatches for unexplored and newly explored/dug-out tiles
+    # Swatches for unexplored/vacuum and newly explored/dug-out tiles
     sw_y = bar_y + bar_h + 22
     sw_size = 14
     canvas.fill_rect(bar_x, sw_y, sw_size, sw_size, _UNEXPLORED_COLOR)
     canvas.draw_rect_outline(bar_x, sw_y, sw_size, sw_size, _BORDER_COLOR)
-    canvas.draw_text(bar_x + sw_size + 6, sw_y, "FOG", _SUBTEXT_COLOR, scale=2)
+    canvas.draw_text(bar_x + sw_size + 6, sw_y, "FOG/VAC", _SUBTEXT_COLOR, scale=2)
 
     sw_y2 = sw_y + 22
     canvas.fill_rect(bar_x, sw_y2, sw_size, sw_size, _HATCH_A)
