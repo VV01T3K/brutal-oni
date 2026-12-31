@@ -119,7 +119,7 @@ namespace BrutalOni.Bridge
                 }
 
                 Chore chore = dupe.GetComponent<ChoreDriver>().GetCurrentChore();
-                if (chore != null && string.Equals(Clean(GameUtil.GetChoreName(chore, null)), "Idle", StringComparison.OrdinalIgnoreCase))
+                if (chore != null && chore.choreType == db.ChoreTypes.Idle)
                     idleDupes++;
 
                 if (why.Count > 0)

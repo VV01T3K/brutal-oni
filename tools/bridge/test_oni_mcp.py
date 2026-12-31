@@ -267,6 +267,17 @@ class McpTest(unittest.TestCase):
         proc.stdin.flush()
         self.assertEqual([json.loads(proc.stdout.readline())["id"] for _ in range(2)], [2, 1])
 
+    def test_malformed_messages_do_not_end_the_server(self):
+        call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call"}
+        done = self.run_server(
+            [1],
+            {**call, "params": ["x"]},
+            {**call, "params": {"name": "oni_read", "arguments": ["x"]}},
+            {**call, "params": {"name": "oni_read", "arguments": {"read": "worlds"}}},
+        )
+        replies = [json.loads(line) for line in done.stdout.splitlines()]
+        self.assertEqual([r["error"]["code"] if "error" in r else r["result"]["isError"] for r in replies], [-32600, -32600, True, False])
+
     def test_a_frozen_game_is_not_asked_twice(self):
         with patch.dict(os.environ, self.env()), oni_mcp.BridgeClient(read_timeout=5) as client:
             client.read("status", {})

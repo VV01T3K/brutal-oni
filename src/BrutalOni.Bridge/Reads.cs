@@ -42,8 +42,7 @@ namespace BrutalOni.Bridge
             if (!ColonyReady) throw new BridgeException("No colony is loaded.");
 
             if (method == "lookup" || method == "codex") return read(args);
-            int since = Int(args, "since", 0, 1, int.MaxValue);
-            return ApplySince(method, args, read(args), since);
+            return ApplySince(method, args, read(args), Text(args, "since"));
         }
 
         private static bool ColonyReady => Game.Instance != null && GameClock.Instance != null && ClusterManager.Instance != null
@@ -106,8 +105,7 @@ namespace BrutalOni.Bridge
             JToken value = args[key];
             if (value == null || value.Type == JTokenType.Null) return fallback;
             if (value.Type != JTokenType.Integer) throw new BridgeException($"'{key}' must be a whole number.");
-            long number = (long)value;
-            if (number < min || number > max) throw new BridgeException($"'{key}' must be from {min} to {max}.");
+            if (!(((JValue)value).Value is long number) || number < min || number > max) throw new BridgeException($"'{key}' must be from {min} to {max}.");
             return (int)number;
         }
 
@@ -200,14 +198,15 @@ namespace BrutalOni.Bridge
 
         private sealed class Snapshot
         {
-            internal int Rev;
+            internal string Rev;
             internal string Key;
             internal JToken Data;
         }
 
         private static Game _snapshotGame;
-        // Starts from the clock so a number from before a game restart is not mistaken for a newer answer.
-        private static int _nextRev = (int)(System.DateTime.UtcNow - new System.DateTime(2026, 1, 1)).TotalSeconds;
+        /// <summary>Part of every 'rev' and 'seq', so one from before a game restart is recognised as old.</summary>
+        internal static readonly string Launch = Guid.NewGuid().ToString("N").Substring(0, 6);
+        private static int _lastRev;
         private static readonly List<Snapshot> Snapshots = new List<Snapshot>(MaxSnapshots);
 
         private static string SnapshotKey(string method, JObject args)
@@ -224,7 +223,7 @@ namespace BrutalOni.Bridge
             return method + "|" + string.Join("&", parts);
         }
 
-        private static JToken ApplySince(string method, JObject args, JToken current, int since)
+        private static JToken ApplySince(string method, JObject args, JToken current, string since)
         {
             if (!ReferenceEquals(_snapshotGame, Game.Instance))
             {
@@ -235,15 +234,15 @@ namespace BrutalOni.Bridge
             if (current is JArray list) current = new JObject { ["list"] = list };
             string key = SnapshotKey(method, args);
             Snapshot previous = null;
-            if (since != 0)
+            if (since != null)
                 for (int i = Snapshots.Count - 1; i >= 0; i--)
                     if (Snapshots[i].Rev == since && Snapshots[i].Key == key) { previous = Snapshots[i]; break; }
 
-            int newRev = ++_nextRev;
+            string newRev = $"{Launch}-{++_lastRev}";
             if (Snapshots.Count >= MaxSnapshots) Snapshots.RemoveAt(0);
             Snapshots.Add(new Snapshot { Rev = newRev, Key = key, Data = current });
 
-            if (since == 0)
+            if (since == null)
             {
                 current["rev"] = newRev;
                 return current;

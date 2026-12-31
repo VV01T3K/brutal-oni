@@ -443,6 +443,8 @@ def compact(value):
 
 def handle(message, client=None):
     """The reply to one JSON-RPC message, or None for a notification."""
+    if not isinstance(message, dict) or not isinstance(message.get("params") or {}, dict):
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Not a valid request"}}
     if "id" not in message:
         return None
     method, params = message.get("method"), message.get("params") or {}
@@ -515,8 +517,10 @@ def serve():
 
 
 def is_wait(message):
-    params = message.get("params") or {}
-    return message.get("method") == "tools/call" and (params.get("arguments") or {}).get("read") == "wait"
+    match message:
+        case {"method": "tools/call", "params": {"arguments": {"read": "wait"}}}:
+            return True
+    return False
 
 
 def main(argv):

@@ -10,7 +10,7 @@ namespace BrutalOni.Bridge
     internal static partial class Reads
     {
         /// <summary>Exact matches first, then names that start with the query, then the rest.</summary>
-        private static List<T> Matching<T>(IEnumerable<T> all, string query, int limit, Func<T, string> id, Func<T, string> name)
+        private static List<T> Matching<T>(IEnumerable<T> all, string query, int limit, Func<T, string> id, Func<T, string> name, ref bool cut)
         {
             var r0 = new List<T>();
             var r1 = new List<T>();
@@ -25,12 +25,15 @@ namespace BrutalOni.Bridge
                 if (idStarts || itemName.StartsWith(query, StringComparison.OrdinalIgnoreCase)) { r1.Add(item); continue; }
                 if (Has(itemId, query) || Has(itemName, query)) r2.Add(item);
             }
+            cut |= r0.Count + r1.Count + r2.Count > limit;
             var result = new List<T>(Math.Min(limit, r0.Count + r1.Count + r2.Count));
             foreach (T item in r0) { if (result.Count == limit) return result; result.Add(item); }
             foreach (T item in r1) { if (result.Count == limit) return result; result.Add(item); }
             foreach (T item in r2) { if (result.Count == limit) return result; result.Add(item); }
             return result;
         }
+
+        private const string MoreMatches = "There are more matches. Raise 'limit' or narrow 'query'.";
 
         private static string NeedQuery(JObject args) => Text(args, "query") ?? throw new BridgeException("Give a 'query'.");
 
@@ -39,10 +42,11 @@ namespace BrutalOni.Bridge
         {
             string query = NeedQuery(args);
             int limit = Int(args, "limit", 5, 1, 30);
+            bool cut = false;
 
-            var elements = new JArray(Matching(ElementLoader.elements.Where(e => !e.disabled), query, limit, e => e.id.ToString(), e => e.name).Select(DescribeElement));
-            var buildings = new JArray(Matching(Assets.BuildingDefs.Where(d => !d.Deprecated), query, limit, d => d.PrefabID, d => d.Name).Select(DescribeDef));
-            var foods = new JArray(Matching(EdiblesManager.GetAllFoodTypes(), query, limit, f => f.Id, f => f.Name).Select(DescribeFood));
+            var elements = new JArray(Matching(ElementLoader.elements.Where(e => !e.disabled), query, limit, e => e.id.ToString(), e => e.name, ref cut).Select(DescribeElement));
+            var buildings = new JArray(Matching(Assets.BuildingDefs.Where(d => !d.Deprecated), query, limit, d => d.PrefabID, d => d.Name, ref cut).Select(DescribeDef));
+            var foods = new JArray(Matching(EdiblesManager.GetAllFoodTypes(), query, limit, f => f.Id, f => f.Name, ref cut).Select(DescribeFood));
 
             // A recipe matches by what it makes, what it uses or where it is made; cache TagName to avoid repeated regex work.
             var tagNames = new Dictionary<Tag, string>();
@@ -62,7 +66,7 @@ namespace BrutalOni.Bridge
                 for (int i = 0; i < r.results.Length; i++)
                     if (TagMatches(r.results[i].material)) { inResult = true; break; }
                 if (inResult) { resultMatches.Add(r); continue; }
-                if (otherMatches.Count >= recipeLimit) continue;
+                if (otherMatches.Count > recipeLimit) continue;
                 bool matched = false;
                 for (int i = 0; i < r.ingredients.Length; i++)
                     if (TagMatches(r.ingredients[i].material)) { matched = true; break; }
@@ -73,6 +77,7 @@ namespace BrutalOni.Bridge
                 }
                 if (matched) otherMatches.Add(r);
             }
+            cut |= resultMatches.Count + otherMatches.Count > recipeLimit;
             var recipes = new JArray();
             foreach (ComplexRecipe r in resultMatches)
             {
@@ -85,7 +90,7 @@ namespace BrutalOni.Bridge
                 recipes.Add(DescribeRecipe(r));
             }
 
-            var research = new JArray(Matching(Db.Get().Techs.resources, query, limit, t => t.Id, t => t.Name).Select(t =>
+            var research = new JArray(Matching(Db.Get().Techs.resources, query, limit, t => t.Id, t => t.Name, ref cut).Select(t =>
             {
                 var item = new JObject { ["id"] = t.Id, ["name"] = Clean(t.Name), ["complete"] = t.IsComplete() };
                 if (t.requiredTech.Count > 0) item["needs"] = new JArray(t.requiredTech.Select(r => r.Id));
@@ -99,6 +104,7 @@ namespace BrutalOni.Bridge
             if (foods.Count > 0) result["foods"] = foods;
             if (recipes.Count > 0) result["recipes"] = recipes;
             if (research.Count > 0) result["research"] = research;
+            if (cut) result["hint"] = MoreMatches;
             return result;
         }
 
@@ -227,7 +233,8 @@ namespace BrutalOni.Bridge
             foreach (var e in CodexCache.subEntries)
                 if (!e.Value.disabled && Unlocked(e.Value.lockID)) candidates.Add((e.Key, e.Value.name, e.Value.contentContainers));
 
-            var byNameList = Matching(candidates, query, limit, e => e.id, e => e.name);
+            bool cut = false;
+            var byNameList = Matching(candidates, query, limit, e => e.id, e => e.name, ref cut);
             var byName = new JObject();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var e in byNameList)
@@ -238,20 +245,18 @@ namespace BrutalOni.Bridge
 
             var mentioned = new JObject();
             int remaining = limit - byNameList.Count;
-            if (remaining > 0)
+            foreach (var e in candidates)
             {
-                foreach (var e in candidates)
-                {
-                    if (seen.Contains(e.id)) continue;
-                    if (!ContainersHaveText(e.containers, query)) continue;
-                    mentioned[e.id] = Clean(e.name);
-                    if (mentioned.Count >= remaining) break;
-                }
+                if (cut) break;
+                if (seen.Contains(e.id) || !ContainersHaveText(e.containers, query)) continue;
+                if (mentioned.Count == remaining) cut = true;
+                else mentioned[e.id] = Clean(e.name);
             }
 
             var result = new JObject();
             if (byName.Count > 0) result["by_name"] = byName;
             if (mentioned.Count > 0) result["mentioned_in"] = mentioned;
+            if (cut) result["hint"] = MoreMatches;
             return result;
         }
 

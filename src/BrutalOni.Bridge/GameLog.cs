@@ -18,14 +18,13 @@ namespace BrutalOni.Bridge
     {
         private const int MaxKinds = 200;
         private const int MaxStackChars = 1500;
-        private static readonly TimeSpan ErrorEventCooldown = TimeSpan.FromSeconds(5);
 
         private sealed class Entry
         {
             internal LogType Type;
             internal string Message, Stack;
             internal int Count;
-            internal System.DateTime First, Last, LastEvent;
+            internal System.DateTime First, Last;
         }
 
         private static readonly Dictionary<(LogType, string), Entry> Entries = new Dictionary<(LogType, string), Entry>();
@@ -49,11 +48,9 @@ namespace BrutalOni.Bridge
             if (type == LogType.Log) return;
             System.DateTime now = System.DateTime.UtcNow;
             int count;
-            bool notify = false;
             lock (Entries)
             {
-                bool isNew = !Entries.TryGetValue((type, message), out Entry entry);
-                if (isNew)
+                if (!Entries.TryGetValue((type, message), out Entry entry))
                 {
                     if (Entries.Count >= MaxKinds) Entries.Remove(Entries.OrderBy(e => e.Value.Last).First().Key);
                     Entries[(type, message)] = entry = new Entry
@@ -65,13 +62,8 @@ namespace BrutalOni.Bridge
                 entry.Count++;
                 entry.Last = now;
                 count = entry.Count;
-                if (type != LogType.Warning && (isNew || now - entry.LastEvent >= ErrorEventCooldown))
-                {
-                    entry.LastEvent = now;
-                    notify = true;
-                }
             }
-            if (notify) EventFeed.RecordError(type.ToString(), message, count, now);
+            if (type != LogType.Warning) EventFeed.RecordError(type.ToString(), message, count, now);
         }
 
         /// <summary>The game prints its own warnings straight to the console, so Unity's event only sees its errors.</summary>
@@ -140,13 +132,28 @@ namespace BrutalOni.Bridge
             internal string Message;
             internal int? Count;
 
-            internal (string, string, string, string, string) Sort => (Kind, Type, Title, Message, World);
+            internal (string, string, string, string, string) Same => (Kind, Type, Title, Message, World);
 
-            internal JObject ToJson(int repeats)
+            private string Place => X.HasValue ? $"{About} {X},{Y}" : About;
+
+            /// <summary>Events that differ only in who or where become one, which lists them all.</summary>
+            internal static JObject ToJson(IEnumerable<Item> same)
+            {
+                List<Item> items = same.ToList();
+                JObject obj = items[items.Count - 1].ToJson();
+                if (items.Count == 1) return obj;
+                obj.Remove("about");
+                obj.Remove("x");
+                obj.Remove("y");
+                obj["events"] = items.Count;
+                obj["at"] = new JArray(items.GroupBy(i => i.Place).Where(g => g.Key != null).Select(g => g.Count() > 1 ? $"{g.Key} (x{g.Count()})" : g.Key));
+                return obj;
+            }
+
+            private JObject ToJson()
             {
                 var obj = new JObject
                 {
-                    ["seq"] = Seq,
                     ["kind"] = Kind,
                     ["utc"] = Utc.ToString("o"),
                 };
@@ -161,16 +168,13 @@ namespace BrutalOni.Bridge
                 }
                 if (Message != null) obj["message"] = Message;
                 if (Count.HasValue) obj["count"] = Count.Value;
-                if (repeats > 1) obj["events"] = repeats;
                 return obj;
             }
         }
 
         private static readonly object Gate = new object();
         private static readonly LinkedList<Item> Buffer = new LinkedList<Item>();
-        // Starts from the clock so a number from before a game restart is recognised as old.
-        private static readonly long FirstSeq = (long)(System.DateTime.UtcNow - new System.DateTime(2026, 1, 1)).TotalSeconds;
-        private static long _seq = FirstSeq;
+        private static long _seq, _evictedThrough;
         private static bool _stopped;
 
         internal static void Stop()
@@ -234,8 +238,16 @@ namespace BrutalOni.Bridge
             {
                 if (_stopped) return;
                 item.Seq = ++_seq;
+                // An error can repeat every frame. The newest one carries the total, so it replaces the older one.
+                if (item.Kind == "error")
+                    for (LinkedListNode<Item> node = Buffer.Last; node != null; node = node.Previous)
+                        if (node.Value.Same == item.Same) { Buffer.Remove(node); break; }
                 Buffer.AddLast(item);
-                while (Buffer.Count > MaxEvents) Buffer.RemoveFirst();
+                if (Buffer.Count > MaxEvents)
+                {
+                    _evictedThrough = Buffer.First.Value.Seq;
+                    Buffer.RemoveFirst();
+                }
                 Monitor.PulseAll(Gate);
             }
         }
@@ -246,21 +258,20 @@ namespace BrutalOni.Bridge
         /// </summary>
         internal static JToken Wait(JObject args, Func<bool> isDisconnected, CancellationToken stop)
         {
-            long? since = ParseSince(args);
+            long? since = ParseSince(args, out bool otherLaunch);
             double timeoutSeconds = ParseTimeout(args);
             HashSet<string> kinds = ParseKinds(args);
 
             long deadline = Stopwatch.GetTimestamp() + (long)(timeoutSeconds * Stopwatch.Frequency);
             lock (Gate)
             {
-                bool reset = since.HasValue && (since.Value < FirstSeq || since.Value > _seq);
+                bool reset = otherLaunch;
                 long after = reset ? 0 : (since ?? _seq);
                 while (true)
                 {
                     if (_stopped || stop.IsCancellationRequested) throw new BridgeException("The game is closing.");
 
-                    long oldest = Buffer.First?.Value.Seq ?? 0;
-                    long missed = !reset && since.HasValue && oldest > 0 && after + 1 < oldest ? oldest - (after + 1) : 0;
+                    bool missed = after < _evictedThrough;
                     var matched = new List<Item>();
                     for (LinkedListNode<Item> node = Buffer.First; node != null; node = node.Next)
                     {
@@ -268,23 +279,23 @@ namespace BrutalOni.Bridge
                         if (item.Seq > after && (kinds == null || kinds.Contains(item.Kind))) matched.Add(item);
                     }
 
-                    if (matched.Count > 0 || missed > 0 || reset)
+                    if (matched.Count > 0 || missed || reset)
                     {
                         var result = new JObject
                         {
                             ["timed_out"] = false,
-                            ["seq"] = _seq,
-                            ["events"] = new JArray(matched.GroupBy(e => e.Sort).Select(g => g.Last().ToJson(g.Count()))),
+                            ["seq"] = $"{Reads.Launch}-{_seq}",
+                            ["events"] = new JArray(matched.GroupBy(e => e.Same).Select(Item.ToJson)),
                         };
                         if (reset)
                         {
                             result["reset"] = true;
-                            result["note"] = "Event sequence reset (game restarted); returning retained events.";
+                            result["note"] = "The game restarted since then; these are its events so far.";
                         }
-                        else if (missed > 0)
+                        if (missed)
                         {
-                            result["missed"] = missed;
-                            result["note"] = "Older events were evicted; call alerts or log for the current full state.";
+                            result["missed"] = true;
+                            result["missed_note"] = "Older events were dropped; call alerts or log for the current full state.";
                         }
                         return result;
                     }
@@ -295,7 +306,7 @@ namespace BrutalOni.Bridge
                         return new JObject
                         {
                             ["timed_out"] = true,
-                            ["seq"] = _seq,
+                            ["seq"] = $"{Reads.Launch}-{_seq}",
                             ["events"] = new JArray(),
                         };
                     }
@@ -309,13 +320,14 @@ namespace BrutalOni.Bridge
             }
         }
 
-        private static long? ParseSince(JObject args)
+        private static long? ParseSince(JObject args, out bool otherLaunch)
         {
-            JToken value = args["since"];
-            if (value == null || value.Type == JTokenType.Null) return null;
-            if (value.Type != JTokenType.Integer) throw new BridgeException("'since' must be a non-negative whole number.");
-            long number = (long)value;
-            if (number < 0) throw new BridgeException("'since' must be a non-negative whole number.");
+            otherLaunch = false;
+            string since = Reads.Text(args, "since");
+            if (since == null) return null;
+            int dash = since.IndexOf('-');
+            if (dash < 0 || !long.TryParse(since.Substring(dash + 1), out long number)) throw new BridgeException("'since' must be the 'seq' of an earlier wait.");
+            otherLaunch = since.Substring(0, dash) != Reads.Launch;
             return number;
         }
 
