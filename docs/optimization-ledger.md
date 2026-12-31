@@ -41,7 +41,7 @@ Following the **Frozen Build Edition** strategy ([chatgpt-oni-turbo-architecture
   - `System.Void SpeedControlScreen::OnChanged()` — `cf68443434899f26` (81 B)
   - `System.Int32 BrainScheduler/DupeBrainGroup::InitialProbeCount()` — `4147ac8ee14022c3` (11 B)
   - `System.Int32 BrainScheduler/CreatureBrainGroup::InitialProbeCount()` — `107b82b6e2d6b6ca` (11 B)
-- **Implementation:** [src/BrutalOni.TurboSpeed/TurboSpeedMod.cs](../src/BrutalOni.TurboSpeed/TurboSpeedMod.cs). Replaces the `SimEveryTick` call in `Game.Update` (Moono's `paused-sim` turns off when a mod patches `SimEveryTick` itself) and runs remaining time in `≤ 0.20s` chunks (up to 3 substeps/frame) so `SimDLL`, `StateMachineUpdater`, and `GameClock` stay locked 1:1 with `Time.deltaTime`. Scales dupe/critter probe counts proportionally when `Time.timeScale > 3x`.
+- **Implementation:** [src/BrutalOni.TurboSpeed/TurboSpeedMod.cs](../src/BrutalOni.TurboSpeed/TurboSpeedMod.cs). Runs at the end of `Game.Update` (Moono's `paused-sim` turns off when a mod patches `SimEveryTick` itself), taking remaining time in `≤ 0.20s` chunks (up to 3 substeps/frame) so `SimDLL`, `StateMachineUpdater`, and `GameClock` stay locked 1:1 with `Time.deltaTime`. Scales dupe/critter probe counts proportionally when `Time.timeScale > 3x`.
 - **Measured gain:**
   - `Lumas Shadow` (Cycle 340): **2.97× → 9.93×** effective speed (peak **10.03×**, 1 cycle in ~60s)
   - `ice-city.sav` (Cycle 1126, 9 planetoids): **2.92× → 6.01×** effective speed
