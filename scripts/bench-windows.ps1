@@ -23,6 +23,8 @@ param(
     [switch]$ShadowVerify,
     # Loads BrutalOni.Bridge; its session file is <run folder>\bridge.json (set BRUTAL_ONI_BRIDGE_FILE to it).
     [switch]$Bridge,
+    # More mods from src\ to load, by folder name.
+    [string[]]$ExtraMods = @(),
     # No window and no rendering: sim-side metrics only (speed, SimEveryTick, StepTheSim, Brains).
     # FPS / frame times are NOT meaningful, and turbo speeds read higher than real play.
     [switch]$Headless,
@@ -66,6 +68,7 @@ $mods = @("BrutalOni.BenchMod")
 if ($Perf) { $mods += "BrutalOni.Perf" }
 if ($TurboSpeed -gt 0) { $mods += "BrutalOni.TurboSpeed" }
 if ($Bridge) { $mods += "BrutalOni.Bridge" }
+$mods += $ExtraMods
 $entries = @()
 foreach ($m in $mods) {
     $src = Join-Path $Root "src\$m\bin\Release\netstandard2.1"
