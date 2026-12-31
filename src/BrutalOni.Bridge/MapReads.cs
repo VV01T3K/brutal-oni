@@ -473,6 +473,7 @@ namespace BrutalOni.Bridge
                     AddCount(gensByCircuit, cid, g.PrefabID().Name);
                     if (g.GetComponent<PowerTransformer>() != null) transformerCircuits.Add(cid);
                 }
+                var unpowered = new HashSet<ushort>();
                 var consByCircuit = new Dictionary<ushort, Dictionary<string, int>>();
                 foreach (EnergyConsumer c in Components.EnergyConsumers.GetWorldItems(world.id))
                 {
@@ -480,6 +481,7 @@ namespace BrutalOni.Bridge
                     if (cid == CircuitManager.INVALID_ID) continue;
                     ids.Add(cid);
                     AddCount(consByCircuit, cid, c.PrefabID().Name);
+                    if (!c.IsPowered) unpowered.Add(cid);
                 }
 
                 if (ids.Count == 0) continue;
@@ -521,7 +523,9 @@ namespace BrutalOni.Bridge
                         continue;
                     }
 
-                    var reasons = new List<string>(3);
+                    var reasons = new List<string>(4);
+                    // A dead circuit uses 0 W, so its load alone would make it look healthy.
+                    if (unpowered.Contains(id)) reasons.Add("no_power");
                     if (useW > limitW) reasons.Add("overloaded");
                     if (hasStorage && batKj <= 0.01f) reasons.Add("empty_bat");
                     else if (hasStorage && batKj / capKj < 0.1f) reasons.Add("low_bat");

@@ -334,8 +334,8 @@ namespace BrutalOni.Bridge
             }
             result["lines"] = linesObj;
             result["format"] = excludeVacuumForTemp
-                ? "runs: x,y | x1-x2,y | x,y1-y2; temp filter excludes vacuum"
-                : "runs: x,y | x1-x2,y | x,y1-y2";
+                ? "runs: x,y | x1-x2,y | x,y1-y2; temperature, mass and element are those of the tile around the line, not of its contents; vacuum left out"
+                : "runs: x,y | x1-x2,y | x,y1-y2; temperature, mass and element are those of the tile around the line, not of its contents";
             if (anyTruncated)
                 result["truncated"] = $"runs capped at limit={limit} per prefab; pass higher limit (up to {MaxQueryLimit}) or narrower x,y,width,height";
         }

@@ -198,8 +198,38 @@ namespace BrutalOni.Bridge
         {
             HashSet<string> fields = ParseFields(args);
             if (fields == null || data == null) return data;
-            return ProjectToken(data, fields);
+            JToken projected = ProjectToken(data, fields);
+            var absent = new HashSet<string>(fields, StringComparer.Ordinal);
+            RemovePresent(data, absent);
+            if (absent.Count == 0) return projected;
+            if (projected is JArray list) projected = new JObject { ["list"] = list };
+            projected["fields_absent"] = $"{string.Join(", ", absent)}: no such field here, or left out because it is normal or empty. Fields differ per read; read once without 'fields' to see them.";
+            return projected;
         }
+
+        private static void RemovePresent(JToken token, HashSet<string> absent)
+        {
+            if (token is JArray list)
+            {
+                foreach (JToken item in list) RemovePresent(item, absent);
+            }
+            else if (token is JObject obj)
+            {
+                foreach (JProperty prop in obj.Properties())
+                {
+                    absent.Remove(prop.Name);
+                    if (prop.Name == "cols" && prop.Value is JArray cols) foreach (JToken col in cols) absent.Remove(col.ToString());
+                    else RemovePresent(prop.Value, absent);
+                }
+            }
+        }
+
+        /// <summary>What says that an answer is incomplete or how to read it stays, whichever fields are asked for.</summary>
+        private static readonly HashSet<string> AlwaysKept = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "still_counting", "total", "shown", "matching", "omitted", "normal_omitted", "truncated", "truncated_note", "hint", "note",
+            "format", "layout", "statuses", "each_total", "each_shown", "objects_total", "objects_shown", "more_types", "more_notifications",
+        };
 
         private static HashSet<string> ParseFields(JObject args)
         {
@@ -272,7 +302,7 @@ namespace BrutalOni.Bridge
                 {
                     if (prop.Name == "cols") tableOut["cols"] = newCols;
                     else if (prop.Name == "rows") tableOut["rows"] = newRows;
-                    else if (fields.Contains(prop.Name) || (prop.Name == "worlds" && fields.Contains("w")))
+                    else if (fields.Contains(prop.Name) || AlwaysKept.Contains(prop.Name) || (prop.Name == "worlds" && fields.Contains("w")))
                         tableOut[prop.Name] = prop.Value;
                 }
                 return tableOut;
@@ -287,7 +317,7 @@ namespace BrutalOni.Bridge
             {
                 var filtered = new JObject();
                 foreach (JProperty prop in obj.Properties())
-                    if (fields.Contains(prop.Name)) filtered[prop.Name] = prop.Value;
+                    if (fields.Contains(prop.Name) || AlwaysKept.Contains(prop.Name)) filtered[prop.Name] = prop.Value;
                 return filtered;
             }
 
@@ -295,7 +325,8 @@ namespace BrutalOni.Bridge
             var wrapped = new JObject();
             foreach (JProperty prop in obj.Properties())
             {
-                if (prop.Value is JArray childArr)
+                if (AlwaysKept.Contains(prop.Name)) wrapped[prop.Name] = prop.Value;
+                else if (prop.Value is JArray childArr)
                 {
                     if (childArr.Count > 0 && childArr[0] is JObject)
                         wrapped[prop.Name] = ProjectToken(childArr, fields);
@@ -448,7 +479,7 @@ namespace BrutalOni.Bridge
                     effective = curr;
                     return DiffRows(prevArr, currArr);
                 }
-                if (IsStringArray(prevArr) && IsStringArray(currArr))
+                if (fieldName == "about" && IsStringArray(prevArr) && IsStringArray(currArr))
                 {
                     effective = curr;
                     return DiffStringArray(prevArr, currArr);
@@ -749,7 +780,7 @@ namespace BrutalOni.Bridge
         private static bool IsStringArray(JArray arr) =>
             arr.Count > 0 && arr.All(item => item.Type == JTokenType.String);
 
-        /// <summary>When a string list changes by a few items, emit {added, removed} instead of resending the whole list.</summary>
+        /// <summary>For a list whose order means nothing. When it changes by a few items, emit {added, removed} instead of resending the whole list.</summary>
         private static JToken DiffStringArray(JArray prev, JArray curr)
         {
             var prevSet = new HashSet<string>(StringComparer.Ordinal);

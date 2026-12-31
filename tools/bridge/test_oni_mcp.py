@@ -152,7 +152,7 @@ class McpTest(unittest.TestCase):
         for name in oni_mcp.READS:
             self.assertIn(f"- {name}:", desc)
         # Compact tool list is well under round 1's 3,044 chars.
-        self.assertLess(len(oni_mcp.compact(replies[1]["result"])), 2000)
+        self.assertLess(len(oni_mcp.compact(replies[1]["result"])), 2300)
         self.assertEqual(replies[2]["error"]["code"], -32601)
 
     def test_call_passes_unknown_reads_and_params_through(self):
@@ -208,7 +208,7 @@ class McpTest(unittest.TestCase):
         self.assertTrue(failed)
         self.assertIn("'width' must be from 32 to 64.", text)
         self.assertIn("Usage: area(", text)
-        self.assertIn("32..64", text)
+        self.assertIn("up to 64", text)
 
         # Batch per-call argument errors also include usage help; 'No colony is loaded.' does not.
         failed_b, batch_text = self.tool(

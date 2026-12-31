@@ -39,39 +39,39 @@ READS = {
     "research": "active, queue & available techs",
     "rockets": "(query) rockets, fuel, cargo, blockers",
     "starmap": "(world) revealed hexes & space POIs",
-    "area": "(world,x,y,width,height,numbers) tile map, objects, networks",
+    "area": "(world,x,y,width,height,numbers,layers,exact) tile map up to 64x64; or search a whole world: (world,element,min_c,max_c,min_kg,max_kg,line) -> places",
     "buildings": "(world,query,problems_only,limit) counts, problems, or list",
-    "power": "(world) circuits, load, wire limits, batteries",
+    "power": "(world,all) circuits with trouble, healthy ones summed up",
     "geysers": "(world) vents/volcanoes, output, timing",
-    "production": "(world,query) crafting/cooking stations & queues",
+    "production": "(world,query,all) crafting/cooking stations & queues",
     "life": "(world,query) critters & plants",
-    "inspect": "(world,id,x,y,component) object by id or tile at (x,y)",
-    "lookup": "(query!,limit) live game defs (elements/buildings/recipes/tech)",
+    "inspect": "(world,id,x,y,detail,component) object by id or tile at (x,y)",
+    "lookup": "(query!,kind,limit) live game defs (elements/buildings/recipes/tech)",
     "codex": "(query,id,limit) in-game database",
 }
 
 # Detailed parameter help appended when a read call returns an argument/usage error.
 READ_HELP = {
-    "log": "query (substr), errors_only (bool), limit (30..200); works without a loaded colony.",
-    "wait": "since (last seq), timeout (20..120s), kinds ([alert|error|colony_unloaded]); cannot run in oni_batch.",
+    "log": "query (substr), errors_only (bool), limit (default 30, up to 200); works without a loaded colony.",
+    "wait": "since (last seq), timeout (seconds, default 20, up to 120), kinds ([alert|error|colony_unloaded]); cannot run in oni_batch.",
     "worlds": "world (id or exact name).",
-    "resources": "world (id or exact name), query (substr), limit (30..500); incomplete while still_counting.",
+    "resources": "world (id or exact name), query (substr), limit (default 30, up to 500); incomplete while still_counting.",
     "dupes": "world (id or exact name), query (substr), detail (bool: adds skills, schedule, all status).",
     "rockets": "query (substr).",
     "starmap": "world (id or exact name; default start world for hex distances).",
-    "area": "world (default viewed), x, y (bottom-left), width (32..64), height (32..64), numbers (bool: adds temp/mass).",
-    "buildings": "world, query (substr: lists each), problems_only (bool: groups problems), limit (60..500).",
-    "power": "world (id or exact name).",
+    "area": "world (default viewed), x, y (bottom-left), width, height (default 32, up to 64), numbers (bool: adds temperature and mass, close values merged), exact (bool: not merged), layers (list of elements, temperature, mass, objects, structure, plants, lines). Search, over the whole world unless a box is given: element (id, name, or solid|liquid|gas|vacuum), min_c, max_c, min_kg, max_kg, line (wire|liquid_pipe|gas_pipe|rail|automation_wire|transit_tube|any), limit (default 60 runs, up to 500).",
+    "buildings": "world, query (substr: lists them with x,y#id), problems_only (bool: groups problems), limit (default 15 types, 25 problems or 60 listed, up to 500).",
+    "power": "world (id or exact name), all (bool: every circuit in full).",
     "geysers": "world (id or exact name); averages appear once analyzed.",
-    "production": "world (id or exact name), query (substr).",
+    "production": "world (id or exact name), query (substr), all (bool: idle stations too).",
     "life": "world (id or exact name), query (substr: lists each critter/plant).",
-    "inspect": "world, id (object id) or x & y (tile), component (internal component name).",
-    "lookup": "query! (required substr), limit (5..30).",
-    "codex": "query (search substr) or id (entry id), limit (20..100).",
+    "inspect": "world, id (object id) or x & y (tile), detail (bool: attributes, states, tags, components), component (internal component name).",
+    "lookup": "query! (required substr), kind (elements|buildings|foods|recipes|research), limit (default 5, up to 30).",
+    "codex": "query (search substr) or id (entry id), limit (default 20, up to 100).",
 }
 
 NARROW_HINTS = {
-    "area": "smaller width/height or omit numbers",
+    "area": "layers, smaller width/height, or a search (element, min_c, ...)",
     "buildings": "world, query, problems_only:true, or smaller limit",
     "resources": "world, query, or smaller limit",
     "log": "query, errors_only:true, or smaller limit",
@@ -673,7 +673,7 @@ def tools():
             "name": "oni_read",
             "description": (
                 "Read ONI colony (read-only). World coords (x left, y bottom). "
-                "Common: since=<rev> (changes only), full=true (no truncation), !=required. Bad args return usage.\n" + reads_doc
+                "Common: since=<rev> (changes only; small safe drift left out), fields=a,b (only these), full=true (no truncation), !=required. Bad args return usage.\n" + reads_doc
             ),
             "annotations": read_only,
             "inputSchema": {
