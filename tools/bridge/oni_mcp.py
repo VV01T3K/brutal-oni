@@ -740,6 +740,13 @@ def compact(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
+def encoded(reply):
+    try:
+        return compact(reply).encode()
+    except UnicodeEncodeError:  # Half a surrogate pair, from a caller's id or a cut name: only escapes can carry it.
+        return json.dumps(reply, separators=(",", ":")).encode()
+
+
 def _want_full(tool_args):
     if not isinstance(tool_args, dict):
         return False
@@ -867,7 +874,7 @@ def serve():
 
     def send(reply):
         with write_lock:
-            sys.stdout.buffer.write(compact(reply).encode() + b"\n")
+            sys.stdout.buffer.write(encoded(reply) + b"\n")
             sys.stdout.buffer.flush()
 
     def answer_wait(message):

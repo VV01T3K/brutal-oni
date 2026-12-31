@@ -453,17 +453,18 @@ namespace BrutalOni.Bridge
             foreach (WorldContainer world in WantedWorlds(args))
             {
                 var ids = new SortedSet<ushort>();
+                var spots = new Dictionary<ushort, string>();
                 var storageByCircuit = new Dictionary<ushort, (float available, float capacity)>();
                 foreach (Battery b in Components.Batteries.GetWorldItems(world.id))
                 {
                     ushort cid = b.CircuitID;
                     if (cid == CircuitManager.INVALID_ID) continue;
                     ids.Add(cid);
+                    if (!spots.ContainsKey(cid)) spots[cid] = Spot(world, b);
                     if (!IsStorage(b)) continue;
                     storageByCircuit.TryGetValue(cid, out var cur);
                     storageByCircuit[cid] = (cur.available + b.JoulesAvailable, cur.capacity + b.Capacity);
                 }
-                var spots = new Dictionary<ushort, string>();
                 var gensByCircuit = new Dictionary<ushort, Dictionary<string, int>>();
                 var transformerCircuits = new HashSet<ushort>();
                 foreach (Generator g in Components.Generators.GetWorldItems(world.id))

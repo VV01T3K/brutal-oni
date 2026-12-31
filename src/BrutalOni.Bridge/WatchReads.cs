@@ -563,9 +563,30 @@ namespace BrutalOni.Bridge
         private static void LimitHysteresis(WatchRule rule)
         {
             if (rule.Metric == "temp" || rule.Metric == "overheating_soon") return; // The only numbers that go below 0.
-            bool percent = rule.Metric == "breath" || rule.Metric == "stress" || rule.Metric == "health" || rule.Metric == "battery";
-            float room = rule.Op == "above" ? rule.Threshold : percent ? 100f - rule.Threshold : float.MaxValue;
+            float room = rule.Op == "above" ? rule.Threshold : HighestValue(rule) - rule.Threshold;
             rule.Hysteresis = Mathf.Clamp(rule.Hysteresis, 0f, Mathf.Max(0f, room));
+        }
+
+        private static float HighestValue(WatchRule rule)
+        {
+            switch (rule.Metric)
+            {
+                case "breath":
+                case "stress":
+                case "health":
+                case "battery":
+                    return 100f;
+                case "calories":
+                    return TUNING.DUPLICANTSTATS.STANDARD.BaseStats.MAX_CALORIES / 1000f;
+                case "storage":
+                    KPrefabID building = KPrefabIDTracker.Get().GetInstance(rule.BuildingId);
+                    return building != null ? building.GetComponents<Storage>().Sum(s => s.capacityKg) : float.MaxValue;
+                case "fuel":
+                    Clustercraft craft = FindRocket(rule.Target);
+                    return craft != null ? craft.ModuleInterface.FuelCapacity : float.MaxValue;
+                default:
+                    return float.MaxValue;
+            }
         }
 
         private static float DefaultHysteresis(string kind, string metric, float threshold)

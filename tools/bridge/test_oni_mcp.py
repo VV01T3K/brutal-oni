@@ -354,6 +354,10 @@ class McpTest(unittest.TestCase):
         self.assertTrue(broken["isError"])
         self.assertIn("KeyError", broken["content"][0]["text"])
 
+    def test_half_a_surrogate_pair_can_be_sent(self):
+        for reply in ({"id": "\ud800", "result": {}}, {"id": 1, "result": "Złoto"}):
+            self.assertEqual(json.loads(oni_mcp.encoded(reply)), reply)
+
     def test_errors_are_short_and_clear(self):
         self.write_session(self.game.server_address[1], "old")
         self.assertEqual(self.tool("oni_read", read="worlds"), (True, "Wrong token."))
