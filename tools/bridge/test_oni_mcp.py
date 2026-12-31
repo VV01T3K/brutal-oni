@@ -336,6 +336,24 @@ class McpTest(unittest.TestCase):
                 client.read("worlds", {})
         self.assertEqual(self.game.connections, 1)
 
+    def test_part_answers_and_bad_batch_items_do_not_end_the_server(self):
+        class Client:
+            def read(self, method, params=None):
+                return {"mask_z": "x"}
+
+            def batch(self, calls, **_):
+                return [{"read": c.get("read"), "result": {}} for c in calls]
+
+        def ask(name, arguments, client):
+            message = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
+            return oni_mcp.handle(message, client)["result"]
+
+        self.assertFalse(ask("oni_read", {"read": "layer", "args": {"layer": "temperature", "fields": "mask_z"}}, Client())["isError"])
+        self.assertTrue(ask("oni_batch", {"calls": [{"read": 123}]}, Client())["isError"])
+        broken = ask("oni_read", {"read": "layer"}, Client())  # Not a whole layer answer: a bug on either side.
+        self.assertTrue(broken["isError"])
+        self.assertIn("KeyError", broken["content"][0]["text"])
+
     def test_errors_are_short_and_clear(self):
         self.write_session(self.game.server_address[1], "old")
         self.assertEqual(self.tool("oni_read", read="worlds"), (True, "Wrong token."))

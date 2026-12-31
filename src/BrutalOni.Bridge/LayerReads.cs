@@ -538,7 +538,7 @@ namespace BrutalOni.Bridge
             var landmarks = new JArray();
             int right = left + width;
             int top = bottom + height;
-            foreach (Geyser geyser in Components.Geysers.GetItems(world.id))
+            foreach (Geyser geyser in ItemsOn(Components.Geysers, world.id))
             {
                 int cell = Grid.PosToCell(geyser);
                 if (!Grid.IsVisible(cell)) continue;

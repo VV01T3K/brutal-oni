@@ -18,6 +18,7 @@ import re
 import socket
 import sys
 import threading
+import traceback
 import time
 from pathlib import Path
 
@@ -758,6 +759,8 @@ def image_item(png):
 
 def draw(read, result, args, client):
     """(text, png or None) of an answer that is better seen than read, or None."""
+    if args.get("fields"):
+        return None  # Only some keys were asked for, so there is nothing whole to draw.
     drawn = oni_pictures.draw(read, result, args, client)
     if drawn is None:
         words = oni_pictures.words(read, result)
@@ -785,7 +788,9 @@ def answer_tool(name, args, client):
         asked = [read_args_of(call) for call in args["calls"] if isinstance(call, dict)]
         drawn, images = {}, []
         for i, (answer, call_args) in enumerate(zip(result, asked)):
-            picture = draw((answer.get("read") or "").strip(), answer.get("result"), call_args, client)
+            if "error" in answer:
+                continue
+            picture = draw(answer["read"].strip(), answer.get("result"), call_args, client)
             if picture is not None:
                 drawn[i] = picture[0]
                 if picture[1]:
@@ -843,6 +848,9 @@ def handle(message, client=None):
             content, failed = [text_item(str(error))], True
         except BridgeError as error:
             content, failed = [text_item(_error_with_help(read_name, str(error)))], True
+        except Exception as error:  # One broken answer must not end the server and every later question with it.
+            traceback.print_exc(file=sys.stderr)
+            content, failed = [text_item(f"The bridge client has a bug: {type(error).__name__}: {error}")], True
         reply["result"] = {"content": content, "isError": failed}
     else:
         reply["error"] = {"code": -32601, "message": f"Unknown method {method}"}

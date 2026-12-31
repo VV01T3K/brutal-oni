@@ -1481,8 +1481,19 @@ namespace BrutalOni.Bridge
                 if (fh == null) continue;
                 int cell = Grid.PosToCell(fh);
                 if (!nav.CanReach(cell)) continue;
-                if (fh.TryGetComponent(out Storage storage) && storage.items != null && storage.items.Count > 0)
-                    return "ok";
+                FoodRehydrator.AccessabilityManager access = fh.GetComponent<FoodRehydrator.AccessabilityManager>();
+                if (access == null || !access.CanAccess(dupe.gameObject)) continue;
+                if (!fh.TryGetComponent(out Storage storage) || storage.items == null) continue;
+                foreach (GameObject package in storage.items)
+                {
+                    Storage inside = package != null ? package.GetComponent<Storage>() : null;
+                    if (inside == null || inside.IsEmpty() || inside.items[0] == null) continue;
+                    if (!inside.items[0].TryGetComponent(out Edible meal) || !meal.TryGetComponent(out Pickupable portion)) continue;
+                    anyFood = true;
+                    if (portion.UnreservedFetchAmount <= 0f) continue;
+                    if (consumer == null || consumer.IsPermitted(meal.FoodID)) return "ok";
+                    anyReachableForbidden = true;
+                }
             }
 
             if (anyReachableForbidden) return "forbidden";

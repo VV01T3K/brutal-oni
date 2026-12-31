@@ -386,8 +386,8 @@ namespace BrutalOni.Bridge
             string pilotMode;
             if (hasPassengerMod && bestPilot != null && controlStation != null)
             {
-                cruiseSpeed = baseSpeed * bestPilotMult * (roboActiveNow ? 1.5f : 1f);
-                pilotMode = roboActiveNow ? $"dupe ({Clean(bestPilot.GetProperName())}) + robo (1.5x)" : $"dupe ({Clean(bestPilot.GetProperName())})";
+                cruiseSpeed = baseSpeed * bestPilotMult; // A Robo-Pilot adds 1.5x only while its Data Banks last, so it is not counted.
+                pilotMode = $"dupe ({Clean(bestPilot.GetProperName())})" + (roboActiveNow ? " + robo (its boost is not counted)" : "");
             }
             else if (hasPassengerMod && !inFlight)
             {
@@ -411,7 +411,7 @@ namespace BrutalOni.Bridge
             }
             else if (hasRoboMod)
             {
-                cruiseSpeed = roboDataBanksNow > 0f ? baseSpeed : 0f;
+                cruiseSpeed = roboActiveNow ? baseSpeed : 0f;
                 pilotMode = "robo-pilot";
             }
             else
@@ -419,6 +419,9 @@ namespace BrutalOni.Bridge
                 cruiseSpeed = 0f;
                 pilotMode = "none";
             }
+
+            // The control station halves the speed whenever nobody has steered for two minutes (sleep, meals, a lost pilot).
+            float slowSpeed = hasPassengerMod ? Mathf.Min(cruiseSpeed, baseSpeed * 0.5f) : cruiseSpeed;
 
             // Note: Clustercraft.Speed adds +0.2 * baseSpeed while controlStationBuffTimeRemaining > 0; we use unbuffed cruiseSpeed for safety.
             if (craft.controlStationBuffTimeRemaining > 0f)
@@ -477,7 +480,9 @@ namespace BrutalOni.Bridge
             bool timeKnown = routeKnown && cruiseSpeed > 0f;
             int outHexes = outPath != null ? outPath.Count : 0;
             int returnHexes = returnPath != null ? returnPath.Count : 0;
-            int totalHexes = outHexes + returnHexes;
+            // Without a pad the path ends in orbit; landing on a pad built there and launching again burn one hex each.
+            int surfaceHexes = destOrbitOnly && crew.Count > 0 && LoadedPioneerLanders(parts) > 0 ? 2 : 0;
+            int totalHexes = outHexes + returnHexes + surfaceHexes;
 
             // Travel time: ClusterTraveler.RemainingTravelDistance subtracts 1 hex when entering an asteroid from orbit (quickTravelToAsteroidIfInOrbit).
             // NodeDistanceScale = 600f, 1 cycle = 600s, so (distance / speed) / 600 = (distance / 600) / speed.
@@ -494,6 +499,8 @@ namespace BrutalOni.Bridge
             float returnCycles = (routeKnown && cruiseSpeed > 0f) ? returnDistHexes / cruiseSpeed : 0f;
             float totalCycles = outCycles + stayCycles + returnCycles;
             float totalSeconds = totalCycles * Constants.SECONDS_PER_CYCLE;
+            // The same trip without anyone at the controls; supplies that only last at full speed are not certain.
+            float slowCycles = timeKnown ? stayCycles + (outDistHexes + returnDistHexes) / slowSpeed : totalCycles;
 
             if (!destKnown)
                 unknowns.Add("No destination set or given; pass 'destination' to check route, fuel, and duration.");
@@ -501,8 +508,12 @@ namespace BrutalOni.Bridge
                 unknowns.Add($"Destination {destLabel} is in fog of war; hazards, pads, and POIs there are unknown.");
             else if (outPath == null)
                 unknowns.Add($"No path to destination {destLabel}: {Clean(outPathFail) ?? "unreachable"}.");
+            if (surfaceHexes > 0)
+                unknowns.Add($"Fuel includes {surfaceHexes} hexes for landing on a new pad and launching again to bring the Trailblazer crew home.");
             if (routeKnown && cruiseSpeed <= 0f)
                 unknowns.Add("The rocket has no cruise speed now, so trip time and supplies cannot be judged.");
+            if (slowCycles > totalCycles + 0.01f && crew.Count > 0)
+                unknowns.Add($"The trip takes {Num(totalCycles, 1)} cycles with the pilot always steering and up to {Num(slowCycles, 1)} when nobody steers; supplies are judged by both.");
             bool stillCounting = interior != null && StillCounting(interior);
             if (stillCounting)
                 unknowns.Add("The game is still counting what is in the cabin; ask again in a few seconds.");
@@ -660,7 +671,8 @@ namespace BrutalOni.Bridge
             else
             {
                 float o2RatePerSec = 0f;
-                float bionicO2RatePerSec = 0f;
+                var ownUse = new List<float>(); // kg/s of each Duplicant and what only they can use
+                var ownTank = new List<float>();
                 float bionicTankO2 = 0f;
                 bool anyEmitsCo2 = false;
                 for (int i = 0; i < crew.Count; i++)
@@ -668,29 +680,16 @@ namespace BrutalOni.Bridge
                     OxygenBreather ob = crew[i].GetComponent<OxygenBreather>();
                     if (ob != null) o2RatePerSec += ob.ConsumptionRate;
                     BionicOxygenTankMonitor.Instance bO2 = crew[i].GetSMI<BionicOxygenTankMonitor.Instance>();
-                    if (bO2 != null)
-                    {
-                        bionicTankO2 += bO2.AvailableOxygen;
-                        if (ob != null) bionicO2RatePerSec += ob.ConsumptionRate;
-                    }
+                    ownUse.Add(ob != null ? ob.ConsumptionRate : 0f);
+                    ownTank.Add(bO2 != null ? bO2.AvailableOxygen : 0f);
+                    if (bO2 != null) bionicTankO2 += bO2.AvailableOxygen;
                     else anyEmitsCo2 = true; // Standard dupes emit CO2; bionics store/do not emit CO2 via BionicOxygenTankMonitor.
                 }
 
-                // Cabin breathable gas mass (cells in interior).
-                float cabinGasO2 = 0f;
-                Vector2I min = interior.WorldOffset;
-                Vector2I size = interior.WorldSize;
-                for (int y = min.y; y < min.y + size.y; y++)
-                {
-                    for (int x = min.x; x < min.x + size.x; x++)
-                    {
-                        int cell = Grid.XYToCell(x, y);
-                        if (!Grid.IsValidCell(cell) || Grid.WorldIdx[cell] != interior.id) continue;
-                        SimHashes elem = Grid.Element[cell].id;
-                        if (elem == SimHashes.Oxygen || elem == SimHashes.ContaminatedOxygen)
-                            cabinGasO2 += Grid.Mass[cell];
-                    }
-                }
+                // Only gas the crew can get to is counted; the rest is behind walls or liquid.
+                float cabinGasO2 = CabinOxygen(interior, crew, controlStation, out float sealedO2);
+                if (sealedO2 > 1f)
+                    unknowns.Add($"{Num(sealedO2, 0)} kg of oxygen in the cabin is closed off from the crew, so it is not counted.");
 
                 // Stored O2, pO2, Oxylite, suit tank O2, and O2-generator feedstocks in interior.
                 float storedO2 = 0f;
@@ -714,6 +713,7 @@ namespace BrutalOni.Bridge
 
                 // Check interior buildings: gas cargo output port, O2 converters, CO2 scrubbers/pumps, suit lockers.
                 bool hasGasCargoOutPort = false;
+                string portTrouble = "it has no Gas Output Port";
                 bool hasCo2Removal = false;
                 float converterO2Potential = 0f;
                 var o2Generators = new List<string>();
@@ -721,9 +721,14 @@ namespace BrutalOni.Bridge
                 {
                     if (b == null) continue;
                     string pid = b.PrefabID().Name;
-                    if (b.TryGetComponent(out RocketConduitStorageAccess access) && access.cargoType == CargoBay.CargoType.Gasses)
-                        hasGasCargoOutPort = true;
-                    if (pid == "CO2Scrubber" || pid == "GasMiniPump" || pid == "GasPump" || pid == "AlgaeHabitat")
+                    if (b.TryGetComponent(out RocketConduitStorageAccess access) && access.cargoType == CargoBay.CargoType.Gasses &&
+                        access.targetLevel > 0f) // The input port has the same component, with level 0.
+                    {
+                        if (!LetsOxygenThrough(b)) portTrouble = "its Gas Output Port is set to another gas";
+                        else if (!Works(b)) portTrouble = "its Gas Output Port is not working now (check power)";
+                        else hasGasCargoOutPort = true;
+                    }
+                    if ((pid == "CO2Scrubber" || pid == "GasMiniPump" || pid == "GasPump" || pid == "AlgaeHabitat") && Works(b))
                         hasCo2Removal = true;
 
                     if (b.TryGetComponent(out SuitLocker locker))
@@ -765,7 +770,7 @@ namespace BrutalOni.Bridge
                     }
                 }
 
-                // Gas Cargo Canister O2 (only usable if interior has a Gas Output Port).
+                // Gas Cargo Canister O2 (only usable through a working Gas Output Port and a vent, so never counted as certain).
                 float cargoO2 = 0f;
                 foreach (CargoBayCluster bay in craft.GetCargoBaysOfType(CargoBay.CargoType.Gasses))
                 {
@@ -775,22 +780,15 @@ namespace BrutalOni.Bridge
                 }
                 float accessibleCargoO2 = hasGasCargoOutPort ? cargoO2 : 0f;
                 if (cargoO2 > 1f && !hasGasCargoOutPort)
-                    unknowns.Add($"Gas Cargo Canister holds {Num(cargoO2, 0)} kg O2, but cabin has no Gas Output Port to draw from it.");
+                    unknowns.Add($"Gas Cargo Canister holds {Num(cargoO2, 0)} kg O2, but the cabin cannot get at it: {portTrouble}.");
 
                 // Counted: what Duplicants can breathe as things are. Canisters and oxygen makers need a working vent, power and time.
-                float sharedO2Kg = cabinGasO2 + oxyliteKg + accessibleCargoO2;
-                float possibleO2Kg = storedO2 + converterO2Potential;
+                float sharedO2Kg = cabinGasO2 + oxyliteKg;
+                float possibleO2Kg = storedO2 + accessibleCargoO2 + converterO2Potential;
                 float totalO2Kg = sharedO2Kg + bionicTankO2;
                 float o2PerCycle = o2RatePerSec * Constants.SECONDS_PER_CYCLE;
-                // Only Bionics can use their own tanks, so a full tank does not help the others.
-                float O2Seconds(float shared)
-                {
-                    float othersRate = o2RatePerSec - bionicO2RatePerSec;
-                    float alone = othersRate > 0f ? shared / othersRate : float.PositiveInfinity;
-                    float tanks = bionicO2RatePerSec > 0f ? bionicTankO2 / bionicO2RatePerSec : float.PositiveInfinity;
-                    if (alone <= tanks) return alone;
-                    return (shared + bionicTankO2) / o2RatePerSec;
-                }
+                // A Bionic's tank only helps that Bionic.
+                float O2Seconds(float shared) => SecondsUntilShort(ownUse, ownTank, shared);
                 float o2DaysLeft = o2RatePerSec > 0f ? O2Seconds(sharedO2Kg) / Constants.SECONDS_PER_CYCLE : float.PositiveInfinity;
                 float o2DaysPossible = o2RatePerSec > 0f ? O2Seconds(sharedO2Kg + possibleO2Kg) / Constants.SECONDS_PER_CYCLE : float.PositiveInfinity;
                 if (o2DaysLeft < minLifeSupportCycles) { minLifeSupportCycles = o2DaysLeft; minLifeSupportWhat = "oxygen"; }
@@ -816,20 +814,20 @@ namespace BrutalOni.Bridge
                         o2Add = $"Add {Mathf.CeilToInt(-o2Margin)} kg O2 (Oxylite, Gas Cargo + Output Port, or Algae/Diffuser)";
                         additions.Add(o2Add);
                     }
-                    string o2Status = o2Margin >= 0f ? (anyEmitsCo2 && !hasCo2Removal && totalCycles > 2f ? "warn" : "pass") : "fail";
+                    string o2Status = o2Margin >= 0f ? (o2DaysLeft < slowCycles ? "unknown" : anyEmitsCo2 && !hasCo2Removal && totalCycles > 2f ? "warn" : "pass") : "fail";
                     if (o2Status == "fail" && (stillCounting || o2DaysPossible >= totalCycles))
                     {
                         o2Status = "unknown";
                         if (!stillCounting)
-                            unknowns.Add($"There is enough oxygen only if the {Num(possibleO2Kg, 0)} kg in canisters or from {(o2Generators.Count > 0 ? string.Join(", ", o2Generators) : "oxygen makers")} really reaches the cabin; check vents, power and supplies.");
+                            unknowns.Add($"There is enough oxygen only if the {Num(possibleO2Kg, 0)} kg in canisters, in cargo or from {(o2Generators.Count > 0 ? string.Join(", ", o2Generators) : "oxygen makers")} really reaches the cabin; check vents, power and supplies.");
                     }
                     if (anyEmitsCo2 && !hasCo2Removal && totalCycles > 2f)
-                        unknowns.Add("No CO2 scrubber or mini gas pump detected in cabin; CO2 may accumulate on a multi-cycle trip.");
+                        unknowns.Add("No working CO2 scrubber or gas pump in the cabin; CO2 may accumulate on a multi-cycle trip.");
                     checks.Add(new TripCheck
                     {
                         Name = "oxygen",
                         Status = o2Status,
-                        Have = $"{Num(totalO2Kg, 1)} kg (cabin {Num(cabinGasO2, 1)}, oxylite {Num(oxyliteKg, 0)}, cargo {Num(accessibleCargoO2, 0)}, bionic tanks {Num(bionicTankO2, 0)}; not counted: canisters {Num(storedO2, 0)}, makers {Num(converterO2Potential, 0)})",
+                        Have = $"{Num(totalO2Kg, 1)} kg (cabin {Num(cabinGasO2, 1)}, oxylite {Num(oxyliteKg, 0)}, bionic tanks {Num(bionicTankO2, 0)}; not counted: cargo {Num(accessibleCargoO2, 0)}, canisters {Num(storedO2, 0)}, makers {Num(converterO2Potential, 0)})",
                         Need = $"{Num(o2NeededKg, 1)} kg ({Num(o2PerCycle, 1)} kg/cyc)",
                         Margin = $"{(o2Margin >= 0f ? "+" : "")}{Num(o2Margin, 1)} kg ({Num(o2DaysLeft - totalCycles, 1)} cyc)",
                         RunsOutCycles = o2Status == "fail" ? o2DaysLeft : (float?)null,
@@ -851,6 +849,7 @@ namespace BrutalOni.Bridge
             {
                 Db db = Db.Get();
                 float burnKcalPerSec = 0f;
+                var burns = new List<float>();
                 for (int i = 0; i < standardCrew.Count; i++)
                 {
                     AmountInstance cal = db.Amounts.Calories.Lookup(standardCrew[i]);
@@ -858,9 +857,18 @@ namespace BrutalOni.Bridge
                     if (delta <= 0f)
                         delta = -DUPLICANTSTATS.STANDARD.BaseStats.CALORIES_BURNED_PER_SECOND * MinionIdentity.GetCalorieBurnMultiplier();
                     burnKcalPerSec += delta / 1000f;
+                    burns.Add(delta / 1000f);
                 }
                 float burnKcalPerCycle = burnKcalPerSec * Constants.SECONDS_PER_CYCLE;
-                float storedFoodKcal = WorldResourceAmountTracker<RationTracker>.Get().CountAmount(null, interior.worldInventory) / 1000f;
+                Dictionary<string, float> cabinFood = CabinFoodKcal(interior);
+                float storedFoodKcal = 0f, forbiddenKcal = 0f;
+                foreach (KeyValuePair<string, float> food in cabinFood)
+                {
+                    if (standardCrew.Any(m => MayEat(m, food.Key))) storedFoodKcal += food.Value;
+                    else forbiddenKcal += food.Value;
+                }
+                if (forbiddenKcal > 0f)
+                    unknowns.Add($"{Num(forbiddenKcal, 0)} kcal in the cabin is not counted: nobody in the crew may eat it (see Consumables).");
 
                 // Check spoilage of edibles in interior.
                 float spoilingEarlyKcal = 0f;
@@ -870,14 +878,16 @@ namespace BrutalOni.Bridge
                     {
                         if (ed == null || ed.GetMyWorldId() != interior.id) continue;
                         Rottable.Instance rot = ed.GetSMI<Rottable.Instance>();
-                        if (rot != null && rot.def != null && rot.def.spoilTime > 0f && rot.RotValue < totalSeconds)
+                        if (rot != null && rot.def != null && rot.def.spoilTime > 0f && rot.RotValue < slowCycles * Constants.SECONDS_PER_CYCLE)
                             spoilingEarlyKcal += ed.Calories / 1000f;
                     }
                     if (spoilingEarlyKcal > 0f)
                         unknowns.Add($"{Num(spoilingEarlyKcal, 0)} kcal of cabin food has less unrefrigerated spoil time than the trip (actual spoil depends on fridge/sterile atmosphere).");
                 }
 
-                float foodCyclesLeft = burnKcalPerCycle > 0f ? storedFoodKcal / burnKcalPerCycle : float.PositiveInfinity;
+                float foodCyclesLeft = FoodSeconds(standardCrew, burns, cabinFood, out string hungryFirst) / Constants.SECONDS_PER_CYCLE;
+                if (hungryFirst != null)
+                    unknowns.Add($"Food runs out first for {hungryFirst}, who may not eat everything aboard.");
                 if (foodCyclesLeft < minLifeSupportCycles) { minLifeSupportCycles = foodCyclesLeft; minLifeSupportWhat = "food"; }
                 if (!timeKnown)
                 {
@@ -893,7 +903,7 @@ namespace BrutalOni.Bridge
                 else
                 {
                     float foodNeededKcal = burnKcalPerSec * totalSeconds;
-                    float foodMargin = storedFoodKcal - foodNeededKcal;
+                    float foodMargin = float.IsInfinity(foodCyclesLeft) ? storedFoodKcal : (foodCyclesLeft - totalCycles) * burnKcalPerCycle;
                     string foodAdd = null;
                     if (foodMargin < 0f)
                     {
@@ -903,7 +913,7 @@ namespace BrutalOni.Bridge
                     checks.Add(new TripCheck
                     {
                         Name = "food",
-                        Status = foodMargin < 0f ? (stillCounting ? "unknown" : "fail") : foodMargin < spoilingEarlyKcal ? "unknown" : "pass",
+                        Status = foodMargin < 0f ? (stillCounting ? "unknown" : "fail") : foodMargin < spoilingEarlyKcal || foodCyclesLeft < slowCycles ? "unknown" : "pass",
                         Have = $"{Num(storedFoodKcal, 0)} kcal ({Num(foodCyclesLeft, 1)} cyc)",
                         Need = $"{Num(foodNeededKcal, 0)} kcal ({Num(burnKcalPerCycle, 0)} kcal/cyc)",
                         Margin = $"{(foodMargin >= 0f ? "+" : "")}{Num(foodMargin, 0)} kcal",
@@ -919,6 +929,8 @@ namespace BrutalOni.Bridge
                 Db db = Db.Get();
                 float totalWattage = 0f;
                 float internalJoules = 0f;
+                var ownWatts = new List<float>();
+                var ownJoules = new List<float>();
                 float oilRatePerSec = 0f;
                 float internalOilKg = 0f;
                 for (int i = 0; i < bionicCrew.Count; i++)
@@ -928,6 +940,8 @@ namespace BrutalOni.Bridge
                     {
                         totalWattage += bat.Wattage;
                         internalJoules += bat.CurrentCharge;
+                        ownWatts.Add(bat.Wattage);
+                        ownJoules.Add(bat.CurrentCharge);
                     }
                     AmountInstance oil = db.Amounts.BionicOil.Lookup(bionicCrew[i]);
                     if (oil != null)
@@ -940,17 +954,24 @@ namespace BrutalOni.Bridge
 
                 float cabinElectrobankJoules = 0f;
                 int cabinElectrobankCount = 0;
-                if (interior != null)
+                ICollection<Pickupable> banks = interior != null && interior.worldInventory != null
+                    ? interior.worldInventory.GetPickupables(GameTags.ChargedPortableBattery) : null;
+                if (banks != null)
                 {
-                    foreach (Electrobank eb in Components.Electrobanks.GetItems(interior.id))
+                    foreach (Pickupable bank in banks)
                     {
-                        if (eb == null || eb.Charge <= 0f) continue;
+                        // Installed banks are already in CurrentCharge.
+                        if (bank == null || bank.KPrefabID == null || bank.KPrefabID.HasTag(GameTags.StoredPrivate)) continue;
+                        if (GameTags.BionicIncompatibleBatteries.Contains(bank.KPrefabID.PrefabTag)) continue;
+                        if (bank.storage != null && (!bank.storage.allowItemRemoval || bank.storage.GetComponent<MinionIdentity>() != null)) continue;
+                        if (!bank.TryGetComponent(out Electrobank eb) || eb.Charge <= 0f) continue;
+                        if (!bionicCrew.All(m => MayEat(m, bank.KPrefabID.PrefabTag.Name))) continue;
                         cabinElectrobankJoules += eb.Charge;
                         cabinElectrobankCount++;
                     }
                 }
                 float totalBionicJoules = internalJoules + cabinElectrobankJoules;
-                float bionicBatCycles = totalWattage > 0f ? totalBionicJoules / (totalWattage * Constants.SECONDS_PER_CYCLE) : float.PositiveInfinity;
+                float bionicBatCycles = SecondsUntilShort(ownWatts, ownJoules, cabinElectrobankJoules) / Constants.SECONDS_PER_CYCLE;
                 if (bionicBatCycles < minLifeSupportCycles) { minLifeSupportCycles = bionicBatCycles; minLifeSupportWhat = "bionic_power"; }
 
                 if (!timeKnown)
@@ -967,7 +988,7 @@ namespace BrutalOni.Bridge
                 else
                 {
                     float needJoules = totalWattage * totalSeconds;
-                    float marginJ = totalBionicJoules - needJoules;
+                    float marginJ = float.IsInfinity(bionicBatCycles) ? totalBionicJoules : (bionicBatCycles - totalCycles) * totalWattage * Constants.SECONDS_PER_CYCLE;
                     string add = null;
                     if (marginJ < 0f)
                     {
@@ -981,7 +1002,7 @@ namespace BrutalOni.Bridge
                     checks.Add(new TripCheck
                     {
                         Name = "bionic_power",
-                        Status = marginJ >= 0f ? "pass" : "fail",
+                        Status = marginJ < 0f ? (stillCounting ? "unknown" : "fail") : bionicBatCycles < slowCycles ? "unknown" : "pass",
                         Have = $"{Num(totalBionicJoules / 1000f, 0)} kJ ({cabinElectrobankCount} cabin banks)",
                         Need = $"{Num(needJoules / 1000f, 0)} kJ ({Num(totalWattage, 0)} W)",
                         Margin = $"{(marginJ >= 0f ? "+" : "")}{Num(marginJ / 1000f, 0)} kJ",
@@ -1278,14 +1299,15 @@ namespace BrutalOni.Bridge
             else if (destAsteroid == null && destVisible)
             {
                 // POI or deep space: no landing needed at destination, still check home pad!
-                bool homeCanLand = HasUsablePadAt(craft, homeHex, out string homePadNote);
+                PadState homePad = PadAt(craft, homeHex, out string homePadNote);
+                bool homeCanLand = homePad != PadState.None;
                 checks.Add(new TripCheck
                 {
                     Name = "landing",
-                    Status = homeCanLand ? "pass" : "fail",
+                    Status = PadStatus(homePad),
                     Have = $"POI/space dest (no landing); home: {homePadNote}",
                     Need = "usable pad at home",
-                    Margin = homeCanLand ? "ok" : "no home pad",
+                    Margin = PadMargin(homePad, "ok"),
                     Add = homeCanLand ? null : $"Build or clear a Rocket Platform at {homeLabel}",
                 });
                 if (!homeCanLand) additions.Add($"Build or clear a Rocket Platform at {homeLabel}");
@@ -1297,8 +1319,10 @@ namespace BrutalOni.Bridge
             else
             {
                 // Destination is a visible asteroid.
-                bool destHasPad = HasUsablePadAt(craft, destHex, out string destPadNote);
-                bool homeHasPad = HasUsablePadAt(craft, homeHex, out string homePadNote);
+                PadState destPad = PadAt(craft, destHex, out string destPadNote);
+                PadState homePad = PadAt(craft, homeHex, out string homePadNote);
+                bool destHasPad = destPad != PadState.None;
+                bool homeHasPad = homePad != PadState.None;
 
                 int trailblazersLoaded = 0;
                 int roversLoaded = 0;
@@ -1337,7 +1361,8 @@ namespace BrutalOni.Bridge
                 if (destHasPad)
                 {
                     goingOutside = stayCycles > 0f || crew.Count > 0;
-                    string lStatus = homeHasPad ? "pass" : "fail";
+                    PadState worse = homePad < destPad ? homePad : destPad;
+                    string lStatus = PadStatus(worse);
                     string lAdd = homeHasPad ? null : $"Build or clear a Rocket Platform at {homeLabel}";
                     if (lAdd != null) additions.Add(lAdd);
                     checks.Add(new TripCheck
@@ -1346,7 +1371,7 @@ namespace BrutalOni.Bridge
                         Status = lStatus,
                         Have = $"dest: {destPadNote}; home: {homePadNote}",
                         Need = "pad at dest & home",
-                        Margin = lStatus == "pass" ? "ok" : "home pad blocked",
+                        Margin = PadMargin(worse, "ok"),
                         Add = lAdd,
                     });
                 }
@@ -1354,7 +1379,7 @@ namespace BrutalOni.Bridge
                 {
                     goingOutside = true;
                     bool canBuildPadBack = (trailblazerMetalKg + orbitalRefinedMetalKg) >= padMetalNeeded;
-                    string lStatus = (canBuildPadBack && homeHasPad) ? "warn" : "fail";
+                    string lStatus = !canBuildPadBack || !homeHasPad ? "fail" : homePad == PadState.Occupied ? "unknown" : "warn";
                     string lAdd = !canBuildPadBack
                         ? $"No pad at {destLabel}: {trailblazersLoaded} Trailblazer(s) can land crew, but need {Num(padMetalNeeded, 0)} kg refined metal (e.g. 2 Trailblazers or Orbital Cargo) to build a pad to return"
                         : (!homeHasPad ? $"Clear or build a Rocket Platform at {homeLabel}" : null);
@@ -1374,10 +1399,10 @@ namespace BrutalOni.Bridge
                     checks.Add(new TripCheck
                     {
                         Name = "landing",
-                        Status = homeHasPad ? "pass" : "fail",
+                        Status = PadStatus(homePad),
                         Have = $"no dest pad; {roversLoaded} Rover module(s) (orbital deploy); home: {homePadNote}",
                         Need = "orbital deploy + home pad",
-                        Margin = homeHasPad ? "ok (rover only)" : "no home pad",
+                        Margin = PadMargin(homePad, "ok (rover only)"),
                         Add = homeHasPad ? null : $"Build or clear a Rocket Platform at {homeLabel}",
                     });
                     if (!homeHasPad) additions.Add($"Build or clear a Rocket Platform at {homeLabel}");
@@ -1564,7 +1589,14 @@ namespace BrutalOni.Bridge
 
             // ---- 15. In-Flight Return & Turnaround Analysis ----
             JObject inFlightObj = null;
-            if (inFlight)
+            if (inFlight && customCrew)
+            {
+                // Coming home now is about who is aboard, not about the crew being planned with.
+                var asIs = (JObject)args.DeepClone();
+                asIs.Remove("crew");
+                inFlightObj = (JObject)((JObject)Trip(asIs))["in_flight"];
+            }
+            else if (inFlight)
             {
                 string retNowErr = null;
                 List<AxialI> returnNowPath = craft.Location == homeHex
@@ -1587,9 +1619,11 @@ namespace BrutalOni.Bridge
                     int retNowHexes = returnNowPath.Count;
                     float retNowDist = retNowHexes > 0 && homeAsteroid != null ? Mathf.Max(0f, retNowHexes - 1f) : retNowHexes;
                     float retNowCycles = cruiseSpeed > 0f ? retNowDist / cruiseSpeed : 0f;
+                    float retNowSlow = slowSpeed > 0f ? retNowDist / slowSpeed : 0f;
+                    PadState homePadNow = PadAt(craft, homeHex, out string homePadNowNote);
                     bool fuelCanReturn = rangeNow >= retNowHexes;
-                    bool lifeCanReturn = cruiseSpeed > 0f && retNowCycles <= minLifeSupportCycles;
-                    bool canReturnNow = fuelCanReturn && (crew.Count == 0 || lifeCanReturn);
+                    bool lifeCanReturn = cruiseSpeed > 0f && retNowSlow <= minLifeSupportCycles;
+                    bool canReturnNow = cruiseSpeed > 0f && fuelCanReturn && homePadNow == PadState.Ready && (crew.Count == 0 || lifeCanReturn);
 
                     inFlightObj = new JObject
                     {
@@ -1598,7 +1632,14 @@ namespace BrutalOni.Bridge
                         ["range_hexes_now"] = rangeNow,
                         ["return_hexes_now"] = retNowHexes,
                         ["return_cycles_now"] = Num(retNowCycles, 2),
+                        ["return_cycles_if_nobody_steers"] = Num(retNowSlow, 2),
                     };
+                    if (homePadNow != PadState.Ready) inFlightObj["home_pad"] = homePadNowNote;
+                    if (stillCounting && !lifeCanReturn && crew.Count > 0)
+                    {
+                        inFlightObj["can_return_now"] = null;
+                        inFlightObj["reason"] = "the game is still counting what is in the cabin; ask again in a few seconds";
+                    }
                     if (!fuelCanReturn)
                         inFlightObj["shortfall_hexes"] = retNowHexes - rangeNow;
                     if (crew.Count > 0 && !lifeCanReturn && !float.IsInfinity(minLifeSupportCycles))
@@ -1615,11 +1656,11 @@ namespace BrutalOni.Bridge
                             List<AxialI> back = pos == homeHex ? new List<AxialI>() : grid.GetPath(pos, homeHex, selector, out _);
                             if (back == null) { turnaroundLimit = "no return path"; break; }
                             if (rangeNow - step < back.Count) { turnaroundLimit = "fuel/range"; break; }
-                            if (crew.Count > 0 && cruiseSpeed > 0f && !float.IsInfinity(minLifeSupportCycles))
+                            if (crew.Count > 0 && slowSpeed > 0f && !float.IsInfinity(minLifeSupportCycles))
                             {
-                                float stepOutCycles = Mathf.Max(0f, step - moveProgress) / cruiseSpeed;
+                                float stepOutCycles = Mathf.Max(0f, step - moveProgress) / slowSpeed;
                                 float stepBackDist = back.Count > 0 && homeAsteroid != null ? Mathf.Max(0f, back.Count - 1f) : back.Count;
-                                float stepBackCycles = stepBackDist / cruiseSpeed;
+                                float stepBackCycles = stepBackDist / slowSpeed;
                                 if (stepOutCycles + stepBackCycles > minLifeSupportCycles)
                                 {
                                     turnaroundLimit = minLifeSupportWhat;
@@ -1736,31 +1777,185 @@ namespace BrutalOni.Bridge
             return result;
         }
 
-        private static bool HasUsablePadAt(Clustercraft craft, AxialI hex, out string note)
+        private enum PadState { None, Occupied, Ready }
+
+        private static string PadStatus(PadState pad) => pad == PadState.Ready ? "pass" : pad == PadState.Occupied ? "unknown" : "fail";
+
+        private static string PadMargin(PadState pad, string ready) =>
+            pad == PadState.Ready ? ready : pad == PadState.Occupied ? "a pad is occupied; the rocket waits in orbit until it is free" : "no usable pad";
+
+        /// <summary>Whether the rocket could land there now, on the pad chosen for it if there is one (Clustercraft.CanLandAtAsteroid).</summary>
+        private static PadState PadAt(Clustercraft craft, AxialI hex, out string note)
         {
+            // Before a flight the selected pad is only the one it stands on; the way home can end on any free pad.
+            LaunchPad chosen = craft.Destination == hex && craft.Destination != craft.Location ? craft.ModuleInterface.GetClusterDestinationSelector().GetDestinationPad() : null;
+            if (chosen != null && chosen.GetMyWorldLocation() != hex) chosen = null;
             int total = 0;
-            int eventual = 0;
+            int occupied = 0;
             string lastFail = null;
             foreach (LaunchPad pad in Components.LaunchPads)
             {
-                if (pad == null || pad.GetMyWorldLocation() != hex) continue;
+                if (pad == null || pad.GetMyWorldLocation() != hex || (chosen != null && pad != chosen)) continue;
                 total++;
                 Clustercraft.PadLandingStatus st = craft.CanLandAtPad(pad, out string reason);
                 if (st == Clustercraft.PadLandingStatus.CanLandImmediately)
                 {
                     note = $"pad ready ({Clean(pad.GetProperName())})";
-                    return true;
+                    return PadState.Ready;
                 }
-                if (st == Clustercraft.PadLandingStatus.CanLandEventually) eventual++;
+                if (st == Clustercraft.PadLandingStatus.CanLandEventually) occupied++;
                 else if (reason != null) lastFail = Clean(reason);
             }
-            if (eventual > 0)
+            if (occupied > 0)
             {
-                note = $"{eventual} pad(s) occupied (can land once clear)";
-                return true;
+                note = chosen != null ? $"the chosen pad ({Clean(chosen.GetProperName())}) is occupied" : $"{occupied} pad(s) occupied" + (lastFail != null ? $", another unusable ({lastFail})" : "");
+                return PadState.Occupied;
             }
             note = total == 0 ? "no landing pad" : $"pad unusable ({lastFail ?? "blocked"})";
-            return false;
+            return PadState.None;
+        }
+
+        private static int LoadedPioneerLanders(CraftModuleInterface parts)
+        {
+            int count = 0;
+            foreach (Ref<RocketModuleCluster> modRef in parts.ClusterModules)
+            {
+                RocketModuleCluster mod = modRef.Get();
+                JettisonableCargoModule.StatesInstance jet = mod != null ? mod.GetSMI<JettisonableCargoModule.StatesInstance>() : null;
+                if (jet != null && !jet.ModuleDeployed && jet.ChooseDuplicant) count++;
+            }
+            return count;
+        }
+
+        private static bool Works(BuildingComplete building) =>
+            !building.TryGetComponent(out Operational operational) || operational.IsOperational;
+
+        private static bool LetsOxygenThrough(BuildingComplete port) =>
+            !port.TryGetComponent(out Filterable filter) || filter.SelectedTag == GameTags.Void ||
+            filter.SelectedTag == SimHashes.Oxygen.CreateTag() || filter.SelectedTag == SimHashes.ContaminatedOxygen.CreateTag();
+
+        /// <summary>
+        /// Seconds until someone runs short, when each has a private store (a tank, installed banks) and all draw on a shared one
+        /// after their own is empty.
+        /// </summary>
+        private static float SecondsUntilShort(List<float> use, List<float> own, float shared)
+        {
+            var order = new List<int>();
+            for (int i = 0; i < use.Count; i++) if (use[i] > 0f) order.Add(i);
+            order.Sort((a, b) => (own[a] / use[a]).CompareTo(own[b] / use[b]));
+            float time = 0f, drain = 0f;
+            for (int k = 0; k < order.Count; k++)
+            {
+                float empties = own[order[k]] / use[order[k]];
+                float needed = drain * (empties - time);
+                if (needed > shared) return time + shared / drain;
+                shared -= needed;
+                time = empties;
+                drain += use[order[k]];
+            }
+            return drain > 0f ? time + shared / drain : float.PositiveInfinity;
+        }
+
+        private static bool MayEat(MinionIdentity dupe, string id) =>
+            !dupe.TryGetComponent(out ConsumableConsumer consumer) || consumer.IsPermitted(id);
+
+        private static Dictionary<string, float> CabinFoodKcal(WorldContainer interior)
+        {
+            var units = new Dictionary<string, float>(StringComparer.Ordinal);
+            var kcal = new Dictionary<string, float>(StringComparer.Ordinal);
+            if (interior.worldInventory == null) return kcal;
+            WorldResourceAmountTracker<RationTracker>.Get().CountAmount(units, interior.worldInventory);
+            foreach (KeyValuePair<string, float> food in units)
+                if (EdiblesManager.TryGetFoodInfo(food.Key, out EdiblesManager.FoodInfo info))
+                    kcal[food.Key] = food.Value * info.CaloriesPerUnit / 1000f;
+            return kcal;
+        }
+
+        /// <summary>
+        /// Seconds until a group of the crew has eaten everything that group may eat. Any group can be the first to starve,
+        /// so every combination of different diets is looked at.
+        /// </summary>
+        private static float FoodSeconds(List<MinionIdentity> crew, List<float> burns, Dictionary<string, float> kcalByFood, out string first)
+        {
+            first = null;
+            var foods = kcalByFood.Keys.ToList();
+            var diets = new Dictionary<string, (HashSet<string> foods, float burn, List<string> names)>(StringComparer.Ordinal);
+            for (int i = 0; i < crew.Count; i++)
+            {
+                var may = new HashSet<string>(foods.Where(f => MayEat(crew[i], f)), StringComparer.Ordinal);
+                string key = string.Join("|", foods.Where(may.Contains));
+                if (!diets.TryGetValue(key, out var diet)) diet = (may, 0f, new List<string>());
+                diet.burn += burns[i];
+                diet.names.Add(Clean(crew[i].GetProperName()));
+                diets[key] = diet;
+            }
+            var groups = diets.Values.ToList();
+            if (groups.Count > MaxDiets) throw new BridgeException($"The crew has more than {MaxDiets} different diets; give a smaller 'crew'.");
+            float best = float.PositiveInfinity;
+            int all = (1 << groups.Count) - 1;
+            for (int mask = all; mask > 0; mask--)
+            {
+                float burn = 0f;
+                for (int g = 0; g < groups.Count; g++) if ((mask & (1 << g)) != 0) burn += groups[g].burn;
+                if (burn <= 0f) continue;
+                float kcal = 0f;
+                foreach (string food in foods)
+                    for (int g = 0; g < groups.Count; g++)
+                        if ((mask & (1 << g)) != 0 && groups[g].foods.Contains(food)) { kcal += kcalByFood[food]; break; }
+                float seconds = kcal / burn;
+                if (seconds >= best - 0.5f) continue;
+                best = seconds;
+                first = mask == all ? null : string.Join(", ", Enumerable.Range(0, groups.Count).Where(g => (mask & (1 << g)) != 0).SelectMany(g => groups[g].names));
+            }
+            return best;
+        }
+
+        private const int MaxDiets = 10;
+
+        /// <summary>
+        /// Breathable gas in the part of the cabin the crew can be in: joined through open tiles and doors. Gas thinner than
+        /// a Duplicant can breathe is left out, since that rest stays in the tiles.
+        /// </summary>
+        private static float CabinOxygen(WorldContainer interior, List<MinionIdentity> crew, RocketControlStation station, out float sealedKg)
+        {
+            float thinnest = DUPLICANTSTATS.STANDARD.BaseStats.NO_OXYGEN_THRESHOLD;
+            var open = new HashSet<int>();
+            var todo = new Queue<int>();
+            void Visit(int cell)
+            {
+                if (!Grid.IsValidCell(cell) || Grid.WorldIdx[cell] != interior.id || (Grid.Solid[cell] && !Grid.HasDoor[cell])) return;
+                if (open.Add(cell)) todo.Enqueue(cell);
+            }
+            foreach (MinionIdentity dupe in crew)
+                if (dupe.GetMyWorldId() == interior.id) Visit(Grid.PosToCell(dupe));
+            if (open.Count == 0) // Nobody aboard yet: they come in through the cabin door.
+                foreach (ClustercraftInteriorDoor door in Components.ClusterCraftInteriorDoors)
+                    if (door != null && door.GetMyWorldId() == interior.id) Visit(Grid.PosToCell(door));
+            if (open.Count == 0 && station != null) Visit(Grid.PosToCell(station));
+            while (todo.Count > 0)
+            {
+                int cell = todo.Dequeue();
+                Visit(Grid.CellAbove(cell));
+                Visit(Grid.CellBelow(cell));
+                Visit(Grid.CellLeft(cell));
+                Visit(Grid.CellRight(cell));
+            }
+
+            float reachable = 0f;
+            sealedKg = 0f;
+            Vector2I min = interior.WorldOffset;
+            Vector2I size = interior.WorldSize;
+            for (int y = min.y; y < min.y + size.y; y++)
+            {
+                for (int x = min.x; x < min.x + size.x; x++)
+                {
+                    int cell = Grid.XYToCell(x, y);
+                    if (!Grid.IsValidCell(cell) || Grid.WorldIdx[cell] != interior.id || !Grid.Element[cell].HasTag(GameTags.Breathable)) continue;
+                    if (open.Contains(cell)) reachable += Mathf.Max(0f, Grid.Mass[cell] - thinnest);
+                    else sealedKg += Grid.Mass[cell];
+                }
+            }
+            return reachable;
         }
 
         private static bool IsSurfaceHostile(WorldContainer world, AxialI hex, out string reason)

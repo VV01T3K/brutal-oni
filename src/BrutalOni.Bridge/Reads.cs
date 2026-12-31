@@ -186,6 +186,10 @@ namespace BrutalOni.Bridge
             return world == null ? KnownWorlds() : new List<WorldContainer> { world };
         }
 
+        /// <summary>The registered items of a world. GetItems alone would add an empty entry to the game's registry.</summary>
+        private static List<T> ItemsOn<T>(Components.CmpsByWorld<T> registry, int worldId) =>
+            registry.GetWorldsIds().Contains(worldId) ? registry.GetItems(worldId) : new List<T>();
+
         private static void PutPosition(JObject into, WorldContainer world, int cell)
         {
             Grid.CellToXY(cell, out int x, out int y);

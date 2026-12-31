@@ -1548,7 +1548,7 @@ namespace BrutalOni.Bridge
                 }
             }
 
-            foreach (Geyser geyser in Components.Geysers.GetItems(world.id))
+            foreach (Geyser geyser in ItemsOn(Components.Geysers, world.id))
             {
                 if (geyser == null || geyser.configuration == null) continue;
                 int cell = Grid.PosToCell(geyser);

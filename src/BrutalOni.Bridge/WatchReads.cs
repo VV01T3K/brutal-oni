@@ -559,11 +559,12 @@ namespace BrutalOni.Bridge
         private static bool IsNumericMetric(string kind, string metric) =>
             !(metric == "not_working" || metric == "broken" || metric == "stuck" || metric == "in_rocket" || (kind == "rocket" && metric == "state"));
 
-        /// <summary>Keeps the re-arm value within what a percentage can reach; past it the rule would fire once and never again.</summary>
+        /// <summary>Keeps the re-arm value within what the number can reach; past it the rule would fire once and never again.</summary>
         private static void LimitHysteresis(WatchRule rule)
         {
-            if (rule.Metric != "breath" && rule.Metric != "stress" && rule.Metric != "health" && rule.Metric != "battery") return;
-            float room = rule.Op == "above" ? rule.Threshold : 100f - rule.Threshold;
+            if (rule.Metric == "temp" || rule.Metric == "overheating_soon") return; // The only numbers that go below 0.
+            bool percent = rule.Metric == "breath" || rule.Metric == "stress" || rule.Metric == "health" || rule.Metric == "battery";
+            float room = rule.Op == "above" ? rule.Threshold : percent ? 100f - rule.Threshold : float.MaxValue;
             rule.Hysteresis = Mathf.Clamp(rule.Hysteresis, 0f, Mathf.Max(0f, room));
         }
 
@@ -576,7 +577,7 @@ namespace BrutalOni.Bridge
                 case "overheating_soon":
                     return Math.Max(2f, abs * 0.05f);
                 case "pressure":
-                    return Math.Max(0.1f, abs * 0.1f);
+                    return Math.Min(abs * 0.5f, Math.Max(0.1f, abs * 0.1f));
                 case "breath":
                 case "stress":
                 case "health":
@@ -585,9 +586,9 @@ namespace BrutalOni.Bridge
                 case "calories":
                     return 50f; // A Duplicant holds about 4000 kcal, so a share of the value could be out of reach.
                 case "food":
-                    return Math.Max(500f, abs * 0.1f);
+                    return Math.Min(abs * 0.5f, Math.Max(500f, abs * 0.1f));
                 default: // element, oxygen, material, storage, fuel
-                    return Math.Max(1f, abs * 0.1f);
+                    return Math.Min(abs * 0.5f, Math.Max(1f, abs * 0.1f)); // Half of a small limit, so that it can be reached.
             }
         }
 
@@ -1104,9 +1105,9 @@ namespace BrutalOni.Bridge
             List<WarpReceiver> receivers = Components.WarpReceivers.GetWorldItems(world.id);
             if (receivers.Count > 0 && nav.CanReach(receivers[0].GetComponent<IApproachable>())) return true;
 
-            if (CanReachAssignedBed(dupe, nav, Components.NormalBeds.GetItems(world.id))) return true;
+            if (CanReachAssignedBed(dupe, nav, ItemsOn(Components.NormalBeds, world.id))) return true;
             foreach (int childWorldId in world.GetChildWorldIds())
-                if (CanReachAssignedBed(dupe, nav, Components.NormalBeds.GetItems(childWorldId))) return true;
+                if (CanReachAssignedBed(dupe, nav, ItemsOn(Components.NormalBeds, childWorldId))) return true;
             return false;
         }
 
@@ -1154,7 +1155,7 @@ namespace BrutalOni.Bridge
                 if (StillCounting(world))
                     return EvalResult.Defer($"{worldName} inventory is still counting");
 
-                Tag tag = TagManager.Create(rule.Element);
+                Tag tag = new Tag(rule.Element);
                 float amount = world.worldInventory.GetTotalAmount(tag, false);
                 bool isElement = ElementLoader.GetElement(tag) != null;
                 string unit = isElement ? "kg" : "units";
@@ -1336,7 +1337,7 @@ namespace BrutalOni.Bridge
         {
             Element elem = FindElement(query);
             if (elem != null) return elem.tag;
-            Tag direct = TagManager.Create(query);
+            Tag direct = new Tag(query); // TagManager.Create would add an unknown name to the game's own list.
             if (Assets.TryGetPrefab(direct) != null) return direct;
             return Tag.Invalid;
         }
