@@ -690,7 +690,7 @@ namespace BrutalOni.Bridge
                 // Only gas the crew can get to is counted; the rest is behind walls or liquid.
                 float cabinGasO2 = CabinOxygen(interior, crew, controlStation, out float sealedO2);
                 if (sealedO2 > 1f)
-                    unknowns.Add($"{Num(sealedO2, 0)} kg of oxygen in the cabin is behind a wall, a locked door or liquid, so it is not counted as certain.");
+                    unknowns.Add($"{Num(sealedO2, 0)} kg of oxygen in the cabin is behind a wall, a closed airtight door or liquid, so it is not counted as certain.");
 
                 // Stored O2, pO2, Oxylite, suit tank O2, and O2-generator feedstocks in interior.
                 float storedO2 = 0f;
@@ -886,10 +886,11 @@ namespace BrutalOni.Bridge
                         unknowns.Add($"{Num(spoilingEarlyKcal, 0)} kcal of cabin food has less unrefrigerated spoil time than the trip (actual spoil depends on fridge/sterile atmosphere).");
                 }
 
-                float foodCyclesLeft = SupplySeconds(standardCrew, burns, burns.ConvertAll(_ => 0f), cabinFood, out string hungryFirst) / Constants.SECONDS_PER_CYCLE;
+                float foodCyclesLeft = SupplySeconds(standardCrew, burns, burns.ConvertAll(_ => 0f), cabinFood, out string hungryFirst, out float foodCertain) / Constants.SECONDS_PER_CYCLE;
+                foodCertain /= Constants.SECONDS_PER_CYCLE;
                 if (hungryFirst != null)
                     unknowns.Add($"Food runs out first for {hungryFirst}, who may not eat everything aboard.");
-                if (foodCyclesLeft < minLifeSupportCycles) { minLifeSupportCycles = foodCyclesLeft; minLifeSupportWhat = "food"; }
+                if (foodCertain < minLifeSupportCycles) { minLifeSupportCycles = foodCertain; minLifeSupportWhat = "food"; }
                 if (!timeKnown)
                 {
                     checks.Add(new TripCheck
@@ -914,7 +915,7 @@ namespace BrutalOni.Bridge
                     checks.Add(new TripCheck
                     {
                         Name = "food",
-                        Status = foodMargin < 0f ? (stillCounting ? "unknown" : "fail") : foodMargin < spoilingEarlyKcal || foodCyclesLeft < slowCycles ? "unknown" : "pass",
+                        Status = foodMargin < 0f ? (stillCounting ? "unknown" : "fail") : foodMargin < spoilingEarlyKcal || foodCertain < slowCycles ? "unknown" : "pass",
                         Have = $"{Num(storedFoodKcal, 0)} kcal ({Num(foodCyclesLeft, 1)} cyc)",
                         Need = $"{Num(foodNeededKcal, 0)} kcal ({Num(burnKcalPerCycle, 0)} kcal/cyc)",
                         Margin = $"{(foodMargin >= 0f ? "+" : "")}{Num(foodMargin, 0)} kcal",
@@ -955,6 +956,7 @@ namespace BrutalOni.Bridge
 
                 float cabinElectrobankJoules = 0f;
                 int cabinElectrobankCount = 0;
+                var spareBanks = new List<(string kind, float joules)>();
                 var bankJoules = new Dictionary<string, float>(StringComparer.Ordinal);
                 ICollection<Pickupable> banks = interior != null && interior.worldInventory != null
                     ? interior.worldInventory.GetPickupables(GameTags.ChargedPortableBattery) : null;
@@ -971,14 +973,17 @@ namespace BrutalOni.Bridge
                         if (!bionicCrew.Any(m => MayEat(m, kind))) continue;
                         bankJoules[kind] = (bankJoules.TryGetValue(kind, out float sameKind) ? sameKind : 0f) + eb.Charge;
                         cabinElectrobankJoules += eb.Charge;
+                        spareBanks.Add((kind, eb.Charge));
                         cabinElectrobankCount++;
                     }
                 }
                 float totalBionicJoules = internalJoules + cabinElectrobankJoules;
-                float bionicBatCycles = SupplySeconds(bionicCrew, ownWatts, ownJoules, bankJoules, out string darkFirst) / Constants.SECONDS_PER_CYCLE;
+                float bionicBatCycles = SupplySeconds(bionicCrew, ownWatts, ownJoules, bankJoules, out string darkFirst, out _) / Constants.SECONDS_PER_CYCLE;
+                float wholeBankCycles = WholeBankSeconds(bionicCrew, ownWatts, ownJoules, spareBanks) / Constants.SECONDS_PER_CYCLE;
+                bool mustShareBanks = bionicCrew.Count > 1 && ownWatts.Where((w, i) => w > 0f && ownJoules[i] / w < slowCycles * Constants.SECONDS_PER_CYCLE).Any();
                 if (darkFirst != null)
                     unknowns.Add($"Power runs out first for {darkFirst}, who may not use every power bank aboard.");
-                if (bionicBatCycles < minLifeSupportCycles) { minLifeSupportCycles = bionicBatCycles; minLifeSupportWhat = "bionic_power"; }
+                if (wholeBankCycles < minLifeSupportCycles) { minLifeSupportCycles = wholeBankCycles; minLifeSupportWhat = "bionic_power"; }
 
                 if (!timeKnown)
                 {
@@ -993,6 +998,8 @@ namespace BrutalOni.Bridge
                 }
                 else
                 {
+                    if (mustShareBanks)
+                        unknowns.Add("The Bionics need the spare power banks; one of them may take more than its share, so watch that each gets enough.");
                     float needJoules = totalWattage * totalSeconds;
                     float marginJ = float.IsInfinity(bionicBatCycles) ? totalBionicJoules : (bionicBatCycles - totalCycles) * totalWattage * Constants.SECONDS_PER_CYCLE;
                     string add = null;
@@ -1008,7 +1015,7 @@ namespace BrutalOni.Bridge
                     checks.Add(new TripCheck
                     {
                         Name = "bionic_power",
-                        Status = marginJ < 0f ? (stillCounting ? "unknown" : "fail") : bionicBatCycles < slowCycles ? "unknown" : "pass",
+                        Status = marginJ < 0f ? (stillCounting ? "unknown" : "fail") : wholeBankCycles < slowCycles ? "unknown" : mustShareBanks ? "warn" : "pass",
                         Have = $"{Num(totalBionicJoules / 1000f, 0)} kJ ({cabinElectrobankCount} cabin banks)",
                         Need = $"{Num(needJoules / 1000f, 0)} kJ ({Num(totalWattage, 0)} W)",
                         Margin = $"{(marginJ >= 0f ? "+" : "")}{Num(marginJ / 1000f, 0)} kJ",
@@ -1237,6 +1244,7 @@ namespace BrutalOni.Bridge
                 // Estimate time until first standard dupe needs toilet (Bladder 100%) and bionic gunk full.
                 Db db = Db.Get();
                 float minBladderCycles = float.PositiveInfinity;
+                var visits = new List<(float first, float every)>(); // cycles
                 for (int i = 0; i < standardCrew.Count; i++)
                 {
                     AmountInstance bl = db.Amounts.Bladder.Lookup(standardCrew[i]);
@@ -1245,9 +1253,11 @@ namespace BrutalOni.Bridge
                     if (rate <= 0f) rate = DUPLICANTSTATS.STANDARD.BaseStats.BLADDER_INCREASE_PER_SECOND;
                     float secLeft = Mathf.Max(0f, bl.GetMax() - bl.value) / rate;
                     minBladderCycles = Mathf.Min(minBladderCycles, secLeft / Constants.SECONDS_PER_CYCLE);
+                    visits.Add((secLeft / Constants.SECONDS_PER_CYCLE, bl.GetMax() / rate / Constants.SECONDS_PER_CYCLE));
                 }
 
                 float minGunkCycles = float.PositiveInfinity;
+                float gunkNowKg = 0f, gunkKgPerCycle = 0f;
                 for (int i = 0; i < bionicCrew.Count; i++)
                 {
                     AmountInstance gunk = db.Amounts.BionicGunk.Lookup(bionicCrew[i]);
@@ -1257,11 +1267,16 @@ namespace BrutalOni.Bridge
                     if (oilRate <= 0f) oilRate = BionicOilMonitor.OIL_CAPACITY / BionicOilMonitor.OIL_TANK_DURATION;
                     float secLeft = Mathf.Max(0f, gunk.GetMax() - gunk.value) / oilRate;
                     minGunkCycles = Mathf.Min(minGunkCycles, secLeft / Constants.SECONDS_PER_CYCLE);
+                    gunkNowKg += gunk.value;
+                    gunkKgPerCycle += oilRate * Constants.SECONDS_PER_CYCLE;
                 }
 
+                // Enough without anyone cleaning, refilling or emptying them on the way.
                 bool ToiletsDo(float cycles) =>
-                    (standardCrew.Count == 0 || (timeKnown && cycles < minBladderCycles) || workingFlush > 0 || outhouseFlushesLeft > 0) &&
-                    (bionicCrew.Count == 0 || (timeKnown && cycles < minGunkCycles) || workingGunk > 0);
+                    (standardCrew.Count == 0 || workingFlush > 0 ||
+                     (timeKnown && visits.Sum(v => cycles < v.first ? 0f : 1f + Mathf.Floor((cycles - v.first) / v.every)) <= outhouseFlushesLeft)) &&
+                    (bionicCrew.Count == 0 || (timeKnown && cycles < minGunkCycles) ||
+                     (timeKnown && workingGunk > 0 && gunkNowKg + gunkKgPerCycle * cycles <= gunkCapKg));
                 bool needStdToilet = standardCrew.Count > 0 && (!timeKnown || totalCycles >= minBladderCycles);
                 bool needGunkToilet = bionicCrew.Count > 0 && (!timeKnown || totalCycles >= minGunkCycles);
                 bool stdOk = !needStdToilet || workingFlush > 0 || outhouseFlushesLeft > 0;
@@ -1293,7 +1308,7 @@ namespace BrutalOni.Bridge
                     Status = tStatus,
                     Have = $"flush:{workingFlush} (broken:{brokenFlush}), outhouse:{workingOuthouse} ({outhouseFlushesLeft} left), gunk:{workingGunk} ({Num(gunkCapKg, 0)} kg)",
                     Need = $"{(standardCrew.Count > 0 ? "std toilet" : "")}{(standardCrew.Count > 0 && bionicCrew.Count > 0 ? " + " : "")}{(bionicCrew.Count > 0 ? "gunk extractor" : "")}",
-                    Margin = tStatus == "pass" ? "ok" : tStatus == "unknown" ? "needed if the flight takes longer" : "missing/broken",
+                    Margin = tStatus == "pass" ? "ok" : tStatus == "unknown" ? "may not last the trip without cleaning or refilling" : "missing/broken",
                     RunsOutCycles = toiletRunsOut,
                     Add = tAdd,
                 });
@@ -1888,6 +1903,27 @@ namespace BrutalOni.Bridge
             return drain > 0f ? time + shared / drain : float.PositiveInfinity;
         }
 
+        /// <summary>
+        /// Like SecondsUntilShort for power banks, which one Bionic uses whole. Whoever runs empty first takes the next one,
+        /// of the kind most others could have used too, so this does not count on them leaving the right bank for each other.
+        /// </summary>
+        private static float WholeBankSeconds(List<MinionIdentity> crew, List<float> watts, List<float> own, List<(string kind, float joules)> banks)
+        {
+            var left = banks.OrderByDescending(b => crew.Count(m => MayEat(m, b.kind))).ThenByDescending(b => b.joules).ToList();
+            var empty = new List<float>();
+            for (int i = 0; i < crew.Count; i++) empty.Add(watts[i] > 0f ? own[i] / watts[i] : float.PositiveInfinity);
+            while (true)
+            {
+                int next = -1;
+                for (int i = 0; i < empty.Count; i++) if (next < 0 || empty[i] < empty[next]) next = i;
+                if (next < 0 || float.IsInfinity(empty[next])) return float.PositiveInfinity;
+                int bank = left.FindIndex(b => MayEat(crew[next], b.kind));
+                if (bank < 0) return empty[next];
+                empty[next] += left[bank].joules / watts[next];
+                left.RemoveAt(bank);
+            }
+        }
+
         private static bool MayEat(MinionIdentity dupe, string id) =>
             !dupe.TryGetComponent(out ConsumableConsumer consumer) || consumer.IsPermitted(id);
 
@@ -1907,15 +1943,22 @@ namespace BrutalOni.Bridge
         /// Seconds until someone runs short of what they may use: each has a private store and shares the rest by permission.
         /// Any group can be the first to run out, so every combination of different permissions is looked at.
         /// </summary>
-        private static float SupplySeconds(List<MinionIdentity> crew, List<float> use, List<float> own, Dictionary<string, float> shared, out string first)
+        private static float SupplySeconds(List<MinionIdentity> crew, List<float> use, List<float> own, Dictionary<string, float> shared, out string first, out float certain)
         {
             first = null;
+            certain = float.PositiveInfinity;
             var kinds = shared.Keys.ToList();
             var groups = Enumerable.Range(0, crew.Count)
                 .GroupBy(i => string.Join("|", kinds.Where(k => MayEat(crew[i], k))), StringComparer.Ordinal)
                 .Select(g => (members: g.ToList(), may: new HashSet<string>(kinds.Where(k => MayEat(crew[g.First()], k)), StringComparer.Ordinal)))
                 .ToList();
             if (groups.Count > MaxDiets) throw new BridgeException($"The crew has more than {MaxDiets} different sets of permissions; give a smaller 'crew'.");
+            // The best case shares perfectly. In the worst one the others use up what a picky one could have had.
+            foreach (var group in groups)
+            {
+                var rivals = groups.Where(g => ReferenceEquals(g.may, group.may) || g.may.Overlaps(group.may)).SelectMany(g => g.members).ToList();
+                certain = Mathf.Min(certain, SecondsUntilShort(rivals.ConvertAll(m => use[m]), rivals.ConvertAll(m => own[m]), group.may.Sum(k => shared[k])));
+            }
             float best = float.PositiveInfinity;
             int all = (1 << groups.Count) - 1;
             for (int mask = all; mask > 0; mask--)
@@ -1934,36 +1977,45 @@ namespace BrutalOni.Bridge
         private const int MaxDiets = 10;
 
         /// <summary>
-        /// Breathable gas in the part of the cabin the crew can be in: joined through open tiles and doors they may open. Gas behind a locked door or a pool is left out. Gas thinner than
-        /// a Duplicant can breathe is left out, since that rest stays in the tiles.
+        /// Breathable gas in the open space each of the crew is in. A closed airtight door, a wall or any liquid ends that space:
+        /// what is behind may be reachable, but that is not certain. With the crew in several spaces, the poorest one counts.
+        /// Gas thinner than a Duplicant can breathe is left out, since that rest stays in the tiles.
         /// </summary>
-        private static float CabinOxygen(WorldContainer interior, List<MinionIdentity> crew, RocketControlStation station, out float sealedKg)
+        private static float CabinOxygen(WorldContainer interior, List<MinionIdentity> crew, RocketControlStation station, out float otherKg)
         {
             float thinnest = DUPLICANTSTATS.STANDARD.BaseStats.NO_OXYGEN_THRESHOLD;
-            var open = new HashSet<int>();
-            var todo = new Queue<int>();
-            void Visit(int cell)
-            {
-                if (!Grid.IsValidCell(cell) || Grid.WorldIdx[cell] != interior.id || (Grid.Solid[cell] && !Grid.DupePassable[cell]) || Grid.IsSubstantialLiquid(cell)) return;
-                if (open.Add(cell)) todo.Enqueue(cell);
-            }
+            bool Breathable(int cell) => Grid.Element[cell].HasTag(GameTags.Breathable);
+            var starts = new List<int>();
             foreach (MinionIdentity dupe in crew)
-                if (dupe.GetMyWorldId() == interior.id) Visit(Grid.PosToCell(dupe));
-            if (open.Count == 0) // Nobody aboard yet: they come in through the cabin door.
+                if (dupe.GetMyWorldId() == interior.id) starts.Add(Grid.PosToCell(dupe));
+            if (starts.Count == 0) // Nobody aboard yet: they come in through the cabin door.
                 foreach (ClustercraftInteriorDoor door in Components.ClusterCraftInteriorDoors)
-                    if (door != null && door.GetMyWorldId() == interior.id) Visit(Grid.PosToCell(door));
-            if (open.Count == 0 && station != null) Visit(Grid.PosToCell(station));
-            while (todo.Count > 0)
-            {
-                int cell = todo.Dequeue();
-                Visit(Grid.CellAbove(cell));
-                Visit(Grid.CellBelow(cell));
-                Visit(Grid.CellLeft(cell));
-                Visit(Grid.CellRight(cell));
-            }
+                    if (door != null && door.GetMyWorldId() == interior.id) starts.Add(Grid.PosToCell(door));
+            if (starts.Count == 0 && station != null) starts.Add(Grid.PosToCell(station));
 
-            float reachable = 0f;
-            sealedKg = 0f;
+            var seen = new HashSet<int>();
+            var todo = new Queue<int>();
+            float poorest = float.PositiveInfinity;
+            foreach (int start in starts)
+            {
+                if (!Grid.IsValidCell(start) || !seen.Add(start)) continue;
+                todo.Enqueue(start);
+                float space = 0f;
+                while (todo.Count > 0)
+                {
+                    int cell = todo.Dequeue();
+                    if (Breathable(cell)) space += Mathf.Max(0f, Grid.Mass[cell] - thinnest);
+                    foreach (int next in new[] { Grid.CellAbove(cell), Grid.CellBelow(cell), Grid.CellLeft(cell), Grid.CellRight(cell) })
+                    {
+                        if (!Grid.IsValidCell(next) || Grid.WorldIdx[next] != interior.id || Grid.Solid[next] || Grid.IsLiquid(next)) continue;
+                        if (seen.Add(next)) todo.Enqueue(next);
+                    }
+                }
+                poorest = Mathf.Min(poorest, space);
+            }
+            if (float.IsInfinity(poorest)) poorest = 0f;
+
+            float all = 0f;
             Vector2I min = interior.WorldOffset;
             Vector2I size = interior.WorldSize;
             for (int y = min.y; y < min.y + size.y; y++)
@@ -1971,12 +2023,11 @@ namespace BrutalOni.Bridge
                 for (int x = min.x; x < min.x + size.x; x++)
                 {
                     int cell = Grid.XYToCell(x, y);
-                    if (!Grid.IsValidCell(cell) || Grid.WorldIdx[cell] != interior.id || !Grid.Element[cell].HasTag(GameTags.Breathable)) continue;
-                    if (open.Contains(cell)) reachable += Mathf.Max(0f, Grid.Mass[cell] - thinnest);
-                    else sealedKg += Grid.Mass[cell];
+                    if (Grid.IsValidCell(cell) && Grid.WorldIdx[cell] == interior.id && Breathable(cell)) all += Mathf.Max(0f, Grid.Mass[cell] - thinnest);
                 }
             }
-            return reachable;
+            otherKg = Mathf.Max(0f, all - poorest);
+            return poorest;
         }
 
         private static bool IsSurfaceHostile(WorldContainer world, AxialI hex, out string reason)

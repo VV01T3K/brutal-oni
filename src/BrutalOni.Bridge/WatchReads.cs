@@ -1629,6 +1629,7 @@ namespace BrutalOni.Bridge
                 rule.Hysteresis = obj["hysteresis"] != null
                     ? obj["hysteresis"].Value<float>()
                     : DefaultHysteresis(kind, metric, rule.Threshold);
+                LimitHysteresis(rule);
             }
 
             string stateStr = obj["state"]?.ToString()?.ToLowerInvariant();
