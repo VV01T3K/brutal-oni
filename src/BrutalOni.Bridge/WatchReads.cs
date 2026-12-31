@@ -105,8 +105,7 @@ namespace BrutalOni.Bridge
         private static int _watchCursor;
         private static long _nextWatchTick;
 
-        private static Action<string, string, string, string, string, int?, int?> _emitWatchEvent;
-        private static bool _emitWatchResolved;
+        private static string _watchFileError;
 
         private static string WatchFilePath
         {
@@ -124,14 +123,17 @@ namespace BrutalOni.Bridge
         {
             EnsureWatchesLoaded();
             string action = (Text(args, "action") ?? InferWatchAction(args)).ToLowerInvariant();
+            JToken answer;
             switch (action)
             {
-                case "list": return WatchList();
-                case "add": return WatchAdd(args);
-                case "remove": return WatchRemove(args);
+                case "list": answer = WatchList(); break;
+                case "add": answer = WatchAdd(args); break;
+                case "remove": answer = WatchRemove(args); break;
                 default:
                     throw new BridgeException($"Unknown watch action '{action}'. Use: list, add, remove.");
             }
+            if (_watchFileError != null) answer["file_error"] = _watchFileError;
+            return answer;
         }
 
         private static string InferWatchAction(JObject args)
@@ -163,15 +165,7 @@ namespace BrutalOni.Bridge
             WatchRule rule = WatchRules[_watchCursor];
             _watchCursor = (_watchCursor + 1) % WatchRules.Count;
 
-            try
-            {
-                bool stateChanged = EvaluateAndStep(rule, emitEvents: true);
-                if (stateChanged) SaveWatchesForCurrentColony();
-            }
-            catch (Exception ex)
-            {
-                UnityEngine.Debug.LogWarning($"[BrutalOni.Bridge] Watch rule {rule.Id} failed: {ex.Message}");
-            }
+            if (EvaluateAndStep(rule, emitEvents: true)) SaveWatchesForCurrentColony();
         }
 
         // ---- Actions: list, add, remove ----
@@ -641,7 +635,7 @@ namespace BrutalOni.Bridge
                     {
                         string title = rule.Label ?? DescribeRule(rule);
                         string msg = $"{title}: unavailable ({eval.Reason}).";
-                        EmitWatch(rule.Id, "unavailable", title, msg, eval.World, eval.X, eval.Y);
+                        EventFeed.RecordWatch(rule.Id, "unavailable", title, msg, eval.World, eval.X, eval.Y);
                     }
                     return true;
                 }
@@ -673,7 +667,7 @@ namespace BrutalOni.Bridge
                         string extra = string.IsNullOrEmpty(eval.Detail) ? "" : $"; {eval.Detail}";
                         string unexp = eval.UnexploredTiles > 0 ? $"; {eval.UnexploredTiles} tiles unexplored" : "";
                         string msg = $"{title}: now {eval.CurrentText} ({DescribeCondition(rule)}, {DescribeRearm(rule)}{extra}{unexp}).";
-                        EmitWatch(rule.Id, "fired", title, msg, eval.World, eval.X, eval.Y);
+                        EventFeed.RecordWatch(rule.Id, "fired", title, msg, eval.World, eval.X, eval.Y);
                     }
                     return true;
                 }
@@ -716,6 +710,17 @@ namespace BrutalOni.Bridge
         // ---- Evaluators (strictly read-only) ----
 
         private static EvalResult EvaluateRule(WatchRule rule)
+        {
+            try { return Evaluate(rule); }
+            catch (Exception ex)
+            {
+                // An exception escaping here would break Global.Update. The rule turns "unavailable", which is reported as an event.
+                if (rule.State != WatchState.Unavailable) UnityEngine.Debug.LogWarning($"[BrutalOni.Bridge] Watch rule {rule.Id} failed: {ex}");
+                return EvalResult.Unavailable($"the check failed: {ex.Message}");
+            }
+        }
+
+        private static EvalResult Evaluate(WatchRule rule)
         {
             switch (rule.Kind)
             {
@@ -1411,26 +1416,6 @@ namespace BrutalOni.Bridge
             return tok.Type == JTokenType.Null ? "null" : tok.ToString(Formatting.None);
         }
 
-        // ---- EventFeed hook (resolves EventFeed.RecordWatch once added to GameLog.cs) ----
-
-        private static void EmitWatch(string ruleId, string status, string title, string message, string world, int? x, int? y)
-        {
-            if (!_emitWatchResolved)
-            {
-                _emitWatchResolved = true;
-                MethodInfo method = typeof(EventFeed).GetMethod("RecordWatch", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
-                if (method != null)
-                {
-                    _emitWatchEvent = (Action<string, string, string, string, string, int?, int?>)
-                        Delegate.CreateDelegate(typeof(Action<string, string, string, string, string, int?, int?>), method);
-                }
-            }
-            if (_emitWatchEvent != null)
-                _emitWatchEvent(ruleId, status, title, message, world, x, y);
-            else
-                UnityEngine.Debug.LogWarning($"[BrutalOni.Bridge] Watch event ({ruleId}, {status}) dropped: EventFeed.RecordWatch is not wired yet. {message}");
-        }
-
         // ---- Per-colony persistence in our own file (never in the save) ----
 
         private static string CurrentColonyUid()
@@ -1452,6 +1437,7 @@ namespace BrutalOni.Bridge
             _nextWatchTick = 0;
             WatchRules.Clear();
             _watchNextId = 1;
+            _watchFileError = null;
 
             try
             {
@@ -1471,13 +1457,22 @@ namespace BrutalOni.Bridge
             }
             catch (Exception ex)
             {
-                UnityEngine.Debug.LogWarning($"[BrutalOni.Bridge] Failed to load watch rules from {WatchFilePath}: {ex.Message}");
+                WatchFileFailed($"Saved watch rules could not be read, so none are active and nothing is saved over them ({WatchFilePath}): {ex.Message}");
             }
+        }
+
+        /// <summary>The caller sees it in every watch answer and as an event, until a save works again.</summary>
+        private static void WatchFileFailed(string message)
+        {
+            _watchFileError = message;
+            UnityEngine.Debug.LogWarning("[BrutalOni.Bridge] " + message);
+            EventFeed.RecordWatch("file", "unavailable", "Watch rule file", message, null, null, null);
         }
 
         private static void SaveWatchesForCurrentColony()
         {
             if (string.IsNullOrEmpty(_watchColonyUid)) return;
+            _watchFileError = null;
             try
             {
                 JObject root = ReadWatchFile();
@@ -1506,12 +1501,12 @@ namespace BrutalOni.Bridge
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
                 string tmp = path + ".tmp";
                 File.WriteAllText(tmp, root.ToString(Formatting.Indented));
-                if (File.Exists(path)) File.Delete(path);
-                File.Move(tmp, path);
+                if (File.Exists(path)) File.Replace(tmp, path, null);
+                else File.Move(tmp, path);
             }
             catch (Exception ex)
             {
-                UnityEngine.Debug.LogWarning($"[BrutalOni.Bridge] Failed to save watch rules to {WatchFilePath}: {ex.Message}");
+                WatchFileFailed($"Watch rules could not be saved and will be lost when the game closes ({WatchFilePath}): {ex.Message}");
             }
         }
 

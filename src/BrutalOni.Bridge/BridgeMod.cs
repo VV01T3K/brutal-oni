@@ -141,7 +141,9 @@ namespace BrutalOni.Bridge
 
         private static void Postfix()
         {
-            if (_stopped || Queue.IsEmpty || IsTransitioning()) return;
+            if (_stopped || IsTransitioning()) return;
+            Reads.TickWatches();
+            if (Queue.IsEmpty) return;
 
             long deadline = Stopwatch.GetTimestamp() + FrameBudgetTicks;
             while (Queue.TryDequeue(out Pending request))

@@ -171,7 +171,7 @@ namespace BrutalOni.Bridge
 
         private static readonly HashSet<string> ValidKinds = new HashSet<string>(StringComparer.Ordinal)
         {
-            "alert", "error", "colony_unloaded",
+            "alert", "error", "watch", "colony_unloaded",
         };
 
         private sealed class Item
@@ -249,6 +249,11 @@ namespace BrutalOni.Bridge
         internal static void RecordColonyUnloaded()
         {
             Push(new Item { Kind = "colony_unloaded", Utc = System.DateTime.UtcNow });
+        }
+
+        internal static void RecordWatch(string ruleId, string status, string title, string message, string world, int? x, int? y)
+        {
+            Push(new Item { Kind = "watch", Utc = System.DateTime.UtcNow, Type = status, Title = title, About = ruleId, World = world, X = x, Y = y, Message = message });
         }
 
         private static void RecordAlert(Notification notification)
@@ -403,12 +408,12 @@ namespace BrutalOni.Bridge
             JToken value = args["kinds"];
             if (value == null || value.Type == JTokenType.Null) return null;
             if (!(value is JArray array) || array.Count == 0)
-                throw new BridgeException("'kinds' must be a non-empty list of: alert, error, colony_unloaded.");
+                throw new BridgeException("'kinds' must be a non-empty list of: alert, error, watch, colony_unloaded.");
             var kinds = new HashSet<string>(StringComparer.Ordinal);
             foreach (JToken token in array)
             {
                 if (token.Type != JTokenType.String || !ValidKinds.Contains((string)token))
-                    throw new BridgeException("'kinds' entries must be: alert, error, colony_unloaded.");
+                    throw new BridgeException("'kinds' entries must be: alert, error, watch, colony_unloaded.");
                 kinds.Add((string)token);
             }
             return kinds;

@@ -24,6 +24,9 @@ namespace BrutalOni.Bridge
             ["rockets"] = Rockets,
             ["starmap"] = Starmap,
             ["area"] = Area,
+            ["plan"] = Plan,
+            ["watch"] = Watch,
+            ["diagnose"] = Diagnose,
             ["buildings"] = Buildings,
             ["power"] = Power,
             ["geysers"] = Geysers,
@@ -42,7 +45,7 @@ namespace BrutalOni.Bridge
             if (!ColonyReady) throw new BridgeException("No colony is loaded.");
 
             JToken result = ApplyFields(read(args), args);
-            if (method == "lookup" || method == "codex") return result;
+            if (method == "lookup" || method == "codex" || method == "watch") return result;
             return ApplySince(method, args, result, Text(args, "since"));
         }
 
