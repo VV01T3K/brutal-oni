@@ -497,7 +497,7 @@ namespace BrutalOni.Bridge
             bool hasObjects, bool hasStatusCodes, bool hasRuns)
         {
             var parts = new List<string>(5);
-            if (hasGrid) parts.Add("Rows top-to-bottom from x; = repeats previous row");
+            if (hasGrid) parts.Add("First row is y+h-1, last is y; columns start at x; = repeats previous row");
             if (wantElements) parts.Add("?=unexplored .=vacuum; legend=[id,state,cells]; RLE: nC in elements");
             if (wantTemp || wantMass)
             {

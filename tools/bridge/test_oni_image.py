@@ -337,5 +337,13 @@ class OniImageTest(unittest.TestCase):
         self.assertIn("solids", msum)
 
 
+class ExactValues(unittest.TestCase):
+    def test_at_gives_the_values_of_the_asked_tiles(self):
+        import oni_pictures
+        data = {"layer": "temperature", "x": 10, "y": 5, "w": 2, "h": 2, "unit": "C", "values": [[1.5, 2], [3, None]]}
+        self.assertEqual(oni_pictures._values_at(data, "10,6 11,6 10,5 11,5 12,5"),
+                         "at: (10,6)=1.5C, (11,6)=2C, (10,5)=3C, (11,5)=none, (12,5)=outside")
+
+
 if __name__ == "__main__":
     unittest.main()

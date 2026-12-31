@@ -27,7 +27,7 @@ from bridge_errors import BridgeConnectionError, BridgeError, BridgeTimeout
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 MAX_BATCH = 20
-CLIENT_ARGS = ("full", "picture", "metrics")  # used here, never sent to the game
+CLIENT_ARGS = ("full", "picture", "metrics", "at")  # used here, never sent to the game
 MAX_CHARS = 12_000
 MAX_BATCH_CHARS = 24_000
 CONNECT_TIMEOUT = 3.0
@@ -62,7 +62,7 @@ READS = {
     "dupe_time": "(query,cycles) what each Duplicant spends time on, who idles and why",
     "dupe_walking": "(world,top) picture: where walking time goes",
     "dupe_reach": "(world,query) picture: reachable tiles; who cannot reach bed, toilet, food, air",
-    "layer": "(layer!=temperature|materials|oxygen|germs|light|radiation|decor,world,x,y,width,height,min,max) picture of an overlay, whole world by default",
+    "layer": "(layer!=temperature|materials|oxygen|germs|light|radiation|decor,world,x,y,width,height,min,max,at='x,y x,y' for exact values) picture of an overlay, whole world by default",
     "change": "(layer,world,x,y,width,height,limit) picture: what changed since earlier looks",
     "plan": "(world,x,y,width,height,network=power|liquid|gas|rail|automation) picture: buildings and real connections",
     "history": "(world,cycles,metrics,materials) picture: charts of past cycles",
@@ -93,7 +93,7 @@ READ_HELP = {
     "dupe_time": "query (name), cycles (1-10, default 1), picture (bool).",
     "dupe_walking": "world, top (default 10, up to 30), picture (bool).",
     "dupe_reach": "world, query (name), include_map (bool), picture (bool).",
-    "layer": "layer! (temperature|materials|oxygen|germs|light|radiation|decor), world, x, y, width, height (default whole world), min, max (fix the colour scale).",
+    "layer": "layer! (temperature|materials|oxygen|germs|light|radiation|decor), world, x, y, width, height (default whole world), min, max (fix the colour scale), at ('x,y x,y': exact values of these tiles; colours only give rough ones).",
     "change": f"layer ({'|'.join(oni_pictures.CHANGE_LAYERS)}; default temperature), world, x, y, width, height, limit (value to estimate the time to). Compares with earlier layer/change looks at the same area in this session.",
     "plan": "world, x, y, width, height (default whole world; 64x64 or less shows names), network (power|liquid|gas|rail|automation), picture (bool).",
     "history": "world, cycles (default 20, up to 500), metrics (list, comma separated), materials (list, comma separated), points, picture (bool).",

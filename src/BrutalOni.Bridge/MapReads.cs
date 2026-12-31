@@ -217,7 +217,7 @@ namespace BrutalOni.Bridge
         private static readonly string[] LifeEachCols = { "id", "prefab", "w", "x", "y", "c", "status" };
         private static readonly string[] BuildingQueryCols = { "w", "prefab", "n", "at", "mat", "c", "state", "status", "size", "rot", "pri" };
         private static readonly string[] PowerCols = { "w", "id", "use_w", "max_w", "gen_w", "pot_w", "limit_w", "bat_kj", "cap_kj", "gen", "use" };
-        private static readonly string[] PowerAttentionCols = { "w", "id", "why", "use_w", "max_w", "gen_w", "pot_w", "limit_w", "bat_kj", "cap_kj", "gen", "use" };
+        private static readonly string[] PowerAttentionCols = { "w", "id", "why", "near", "use_w", "max_w", "gen_w", "pot_w", "limit_w", "bat_kj", "cap_kj", "gen", "use" };
         private static readonly string[] PowerHealthyCols = { "w", "circuits", "use_w", "gen_w", "pot_w", "bat_kj", "cap_kj", "over_max" };
         private static readonly string[] ProductionCols = { "id", "prefab", "w", "x", "y", "c", "state", "making", "queue", "status" };
 
@@ -463,6 +463,7 @@ namespace BrutalOni.Bridge
                     storageByCircuit.TryGetValue(cid, out var cur);
                     storageByCircuit[cid] = (cur.available + b.JoulesAvailable, cur.capacity + b.Capacity);
                 }
+                var spots = new Dictionary<ushort, string>();
                 var gensByCircuit = new Dictionary<ushort, Dictionary<string, int>>();
                 var transformerCircuits = new HashSet<ushort>();
                 foreach (Generator g in Components.Generators.GetWorldItems(world.id))
@@ -471,6 +472,7 @@ namespace BrutalOni.Bridge
                     if (cid == CircuitManager.INVALID_ID) continue;
                     ids.Add(cid);
                     AddCount(gensByCircuit, cid, g.PrefabID().Name);
+                    if (!spots.ContainsKey(cid)) spots[cid] = Spot(world, g);
                     if (g.GetComponent<PowerTransformer>() != null) transformerCircuits.Add(cid);
                 }
                 var unpowered = new HashSet<ushort>();
@@ -481,7 +483,8 @@ namespace BrutalOni.Bridge
                     if (cid == CircuitManager.INVALID_ID) continue;
                     ids.Add(cid);
                     AddCount(consByCircuit, cid, c.PrefabID().Name);
-                    if (!c.IsPowered) unpowered.Add(cid);
+                    if (!c.IsPowered && unpowered.Add(cid)) spots[cid] = Spot(world, c);
+                    else if (!spots.ContainsKey(cid)) spots[cid] = Spot(world, c);
                 }
 
                 if (ids.Count == 0) continue;
@@ -539,6 +542,7 @@ namespace BrutalOni.Bridge
                             world.id,
                             id,
                             string.Join(",", reasons),
+                            spots.TryGetValue(id, out string spot) ? (JToken)spot : JValue.CreateNull(),
                             Num(useW, 0),
                             Num(maxW, 0),
                             Num(genW, 0),
@@ -592,13 +596,23 @@ namespace BrutalOni.Bridge
             }
 
             var result = new JObject { ["worlds"] = worldNames };
-            if (attentionRows.Count > 0) result["attention"] = MakeTable(PowerAttentionCols, attentionRows);
+            if (attentionRows.Count > 0)
+            {
+                result["attention"] = MakeTable(PowerAttentionCols, attentionRows);
+                result["near"] = "one building on the circuit; an unpowered one if any";
+            }
             if (healthyRows.Count > 0)
             {
                 result["healthy"] = MakeTable(PowerHealthyCols, healthyRows);
                 result["hint"] = "Healthy circuits summed per world (over_max = circuits with max_w > limit_w); pass all=true for every circuit.";
             }
             return result;
+        }
+
+        private static string Spot(WorldContainer world, KMonoBehaviour building)
+        {
+            Grid.CellToXY(Grid.PosToCell(building), out int x, out int y);
+            return $"{x - world.WorldOffset.x},{y - world.WorldOffset.y}";
         }
 
         private static void AddCount(Dictionary<ushort, Dictionary<string, int>> map, ushort cid, string name)

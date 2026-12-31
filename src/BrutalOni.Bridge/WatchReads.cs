@@ -1485,9 +1485,10 @@ namespace BrutalOni.Bridge
             try
             {
                 JObject root = ReadWatchFile();
-                var colonies = root["colonies"] as JObject ?? new JObject();
                 root["version"] = 1;
-                root["colonies"] = colonies;
+                // Only when missing: assigning an object that already has a parent stores a copy of it.
+                if (!(root["colonies"] is JObject)) root["colonies"] = new JObject();
+                var colonies = (JObject)root["colonies"];
 
                 if (WatchRules.Count == 0)
                 {

@@ -36,6 +36,20 @@ def _load_real_or_fallback_grid() -> tuple[list[list[float | None]], int, int]:
     return [[20.0 for _ in range(64)] for _ in range(64)], 60, 100
 
 
+class TestShortLook(unittest.TestCase):
+    def test_a_short_look_reports_the_change_itself(self):
+        before = [[20.0] * 6 for _ in range(6)]
+        after = copy.deepcopy(before)
+        for r in (2, 3):
+            for c in (2, 3):
+                after[r][c] = 26.0
+        short = oni_change.analyze_change([(0, before), (60, after)], unit="C", render=False).text
+        self.assertIn("+6 C in 60s", short)
+        self.assertNotIn("C/cycle", short)
+        long = oni_change.analyze_change([(0, before), (600, after)], unit="C", render=False).text
+        self.assertIn("+6 C/cycle", long)
+
+
 class TestDecodeAndValidation(unittest.TestCase):
     def test_decode_rle_grid(self):
         rows = [

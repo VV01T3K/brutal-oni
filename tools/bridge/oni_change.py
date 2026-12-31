@@ -14,6 +14,7 @@ import struct
 import zlib
 
 CYCLE_SECONDS = 600.0
+MIN_CYCLES_FOR_RATE = 0.25  # looks closer together than this show the change itself
 MAX_IMAGE_SIDE = 1568
 MAX_IMAGE_PIXELS = 1_150_000
 
@@ -570,6 +571,17 @@ def _build_region(
     )
 
 
+def _shown_as(dt_cycles: float | None, unit: str) -> tuple[float, str]:
+    """(factor from a rate per cycle to the shown number, what to write after it).
+
+    A look over a small part of a cycle shows how much changed: a rate per cycle from
+    40 seconds would read as thousands of degrees.
+    """
+    if dt_cycles is None or dt_cycles >= MIN_CYCLES_FOR_RATE:
+        return 1.0, f"{unit}/cycle"
+    return dt_cycles, f"{unit} in {_fmt_num(dt_cycles * CYCLE_SECONDS)}s"
+
+
 def _format_summary(
     *,
     x: int,
@@ -590,7 +602,8 @@ def _format_summary(
     step_adjusted_tiles: int,
 ) -> str:
     u_sp = f" {unit}" if unit else ""
-    u_rate = f" {unit}/cycle" if unit else "/cycle"
+    factor, per = _shown_as(dt_cycles, unit)
+    u_rate = per if per.startswith("/") else f" {per.strip()}"
     title = f"{label} change" if label else "Change"
     header = (
         f"{title} over {_fmt_num(dt_cycles)} cycles ({_fmt_num(dt_seconds)}s, {snapshot_count} snapshots), "
@@ -605,9 +618,9 @@ def _format_summary(
         for idx, reg in enumerate(regions, 1):
             x_span = f"{reg.x_min}" if reg.x_min == reg.x_max else f"{reg.x_min}..{reg.x_max}"
             y_span = f"{reg.y_min}" if reg.y_min == reg.y_max else f"{reg.y_min}..{reg.y_max}"
-            rate_str = f"avg {_fmt_num(reg.avg_rate, signed=True)}"
+            rate_str = f"avg {_fmt_num(reg.avg_rate * factor, signed=True)}"
             if abs(reg.peak_rate - reg.avg_rate) >= 0.15 * max(abs(reg.peak_rate), 1.0):
-                rate_str += f", peak {_fmt_num(reg.peak_rate, signed=True)} at ({reg.peak_x},{reg.peak_y})"
+                rate_str += f", peak {_fmt_num(reg.peak_rate * factor, signed=True)} at ({reg.peak_x},{reg.peak_y})"
             rate_str += u_rate
 
             ext_label = "max" if reg.direction == "rising" else "min"
@@ -766,7 +779,8 @@ def analyze_change(
         if status[r][c] == STATUS_OK and rates[r][c] is not None and abs(rates[r][c]) > 1e-9
     ]
     max_mag = max(mags) if mags else 0.0
-    scale_max = _nice_scale(max_mag) if max_mag > 0.0 else 1.0
+    factor = _shown_as(dt_cycles, unit)[0]
+    scale_max = _nice_scale(max_mag * factor) / factor if max_mag > 0.0 else 1.0
 
     all_regions: list[ChangeRegion] = []
     if max_mag > 0.0:
@@ -1067,9 +1081,10 @@ def render_change_png(
     canvas = _Canvas(img_w, img_h, _BG_COLOR)
 
     # Title (above top X coordinate labels)
-    unit_lbl = f"{unit}/CYC" if unit else "/CYC"
+    factor, per = _shown_as(dt_cycles, unit)
+    unit_lbl = f"{unit}/CYC" if factor == 1.0 else per.strip()
     title_parts = [f"CHANGE: {label.upper()}" if label else "CHANGE", f"({unit_lbl})"]
-    if dt_cycles is not None:
+    if dt_cycles is not None and factor == 1.0:
         title_parts.append(f"{_fmt_num(dt_cycles)} CYC")
     title = "  ".join(title_parts)
     canvas.draw_text(margin_left, 10, title, _TEXT_COLOR, scale=2)
@@ -1187,7 +1202,7 @@ def render_change_png(
             canvas.fill_rect(cx - arm + 1, cy, arm * 2 - 1, 1, (255, 255, 255))
             canvas.fill_rect(cx, cy - arm + 1, 1, arm * 2 - 1, (255, 255, 255))
 
-            val_txt = _fmt_num(reg.peak_rate, signed=True)
+            val_txt = _fmt_num(reg.peak_rate * factor, signed=True)
             lbl_scale = 2 if tile_px >= 6 else 1
             tw = len(val_txt) * 6 * lbl_scale - lbl_scale
             th = 7 * lbl_scale
@@ -1239,11 +1254,11 @@ def render_change_png(
 
     # Key numeric ticks
     key_ticks = (
-        (0.0, _fmt_num(scale_max, signed=True)),
-        (0.25, _fmt_num(scale_max * 0.5, signed=True)),
+        (0.0, _fmt_num(scale_max * factor, signed=True)),
+        (0.25, _fmt_num(scale_max * factor * 0.5, signed=True)),
         (0.5, "0"),
-        (0.75, _fmt_num(-scale_max * 0.5, signed=True)),
-        (1.0, _fmt_num(-scale_max, signed=True)),
+        (0.75, _fmt_num(-scale_max * factor * 0.5, signed=True)),
+        (1.0, _fmt_num(-scale_max * factor, signed=True)),
     )
     for frac, txt in key_ticks:
         ty = bar_y + int(round(frac * (bar_h - 1)))

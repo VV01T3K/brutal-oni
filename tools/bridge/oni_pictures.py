@@ -12,13 +12,36 @@ from bridge_errors import BridgeError
 
 CHANGE_LAYERS = ("temperature", "oxygen", "light", "radiation", "decor")
 MAX_HISTORIES = 12
+MAX_SPOTS = 100
 _histories = collections.OrderedDict()
 
 
 def _layer(data, args, client):
     remember(data)
     png, text, _ = oni_image.render_layer(data)
+    if args.get("at") is not None:
+        text += "\n" + _values_at(data, args["at"])
     return text, png
+
+
+def _values_at(data, at):
+    """The exact values of the asked tiles, since a colour only gives a rough one."""
+    spots = re.findall(r"(-?\d+)\s*,\s*(-?\d+)", str(at))
+    if not spots:
+        raise BridgeError("'at' must be tiles such as '100,170 60,95'.")
+    layer = oni_image.decode_layer(data)
+    names = {entry[0]: entry[1] for entry in layer["palette"]}
+    found = []
+    for x, y in ((int(a), int(b)) for a, b in spots[:MAX_SPOTS]):
+        row, col = layer["y"] + layer["h"] - 1 - y, x - layer["x"]
+        if not (0 <= row < layer["h"] and 0 <= col < layer["w"]):
+            found.append(f"({x},{y})=outside")
+            continue
+        value = layer["rows"][row][col]
+        if layer["layer"] == "materials":
+            value = names.get(value)
+        found.append(f"({x},{y})=" + ("none" if value is None else value if isinstance(value, str) else f"{value:g}{layer['unit']}"))
+    return "at: " + ", ".join(found)
 
 
 def _plan(data, args, client):
