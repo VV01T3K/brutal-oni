@@ -37,10 +37,16 @@ namespace BrutalOni.Bridge
         {
             if (method == "status") return Status();
             if (method == "log") return GameLog.Read(Flag(args, "errors_only"), Text(args, "query"), Int(args, "limit", 30, 1, 200));
-            if (method == null || !Methods.TryGetValue(method, out Func<JObject, JToken> read))
-                throw new BridgeException($"Unknown method '{method}'. Known: status, log, {string.Join(", ", Methods.Keys)}.");
+            Func<JObject, JToken> read;
+            if (method == "overview") read = Overview;
+            else if (method == null || !Methods.TryGetValue(method, out read))
+                throw new BridgeException($"Unknown method '{method}'. Known: status, log, overview, {string.Join(", ", Methods.Keys)}.");
             if (!ColonyReady) throw new BridgeException("No colony is loaded.");
-            return read(args);
+
+            string since = Text(args, "since");
+            JToken result = read(args);
+            if (method == "lookup" || method == "codex") return result;
+            return ApplySince(method, args, result, since);
         }
 
         private static bool ColonyReady => Game.Instance != null && GameClock.Instance != null && ClusterManager.Instance != null
@@ -67,13 +73,24 @@ namespace BrutalOni.Bridge
 
         private static readonly Regex RichText = new Regex(@"</?(link|color|b|i|u|size|style|sprite|sub|sup|smallcaps|indent|alpha)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        private static string Clean(string text) => text == null ? null : RichText.Replace(text, "").Trim();
+        private static string Clean(string text)
+        {
+            if (text == null) return null;
+            return text.IndexOf('<') < 0 ? text.Trim() : RichText.Replace(text, "").Trim();
+        }
 
         private static string TagName(Tag tag) => Clean(tag.ProperName());
 
-        /// <summary>JSON has no infinity or NaN, so those become null.</summary>
-        private static JToken Num(float value, int digits = 1) =>
-            float.IsNaN(value) || float.IsInfinity(value) ? JValue.CreateNull() : new JValue(Math.Round((double)value, digits));
+        /// <summary>JSON has no infinity or NaN, so those become null. Whole numbers serialize without .0.</summary>
+        private static JToken Num(float value, int digits = 1)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value)) return JValue.CreateNull();
+            double rounded = Math.Round((double)value, digits);
+            if (rounded == 0.0) return new JValue(0L);
+            if (rounded == Math.Truncate(rounded) && rounded >= long.MinValue && rounded <= long.MaxValue)
+                return new JValue((long)rounded);
+            return new JValue(rounded);
+        }
 
         private static JToken Celsius(float kelvin) => Num(kelvin - 273.15f);
 
@@ -109,8 +126,18 @@ namespace BrutalOni.Bridge
 
         private static string WorldName(WorldContainer world) => Clean(world.GetProperName());
 
-        private static List<WorldContainer> KnownWorlds() =>
-            ClusterManager.Instance.WorldContainers.Where(w => w != null && w.IsDiscovered).OrderBy(w => w.id).ToList();
+        private static List<WorldContainer> KnownWorlds()
+        {
+            IList<WorldContainer> all = ClusterManager.Instance.WorldContainers;
+            var known = new List<WorldContainer>(all.Count);
+            for (int i = 0; i < all.Count; i++)
+            {
+                WorldContainer world = all[i];
+                if (world != null && world.IsDiscovered) known.Add(world);
+            }
+            known.Sort((a, b) => a.id.CompareTo(b.id));
+            return known;
+        }
 
         /// <summary>The planetoid named by the 'world' argument (id or name), or null if there is none.</summary>
         private static WorldContainer FindWorld(JObject args)
@@ -118,12 +145,21 @@ namespace BrutalOni.Bridge
             string wanted = Text(args, "world");
             if (wanted == null) return null;
             List<WorldContainer> known = KnownWorlds();
-            List<WorldContainer> found = int.TryParse(wanted, out int id)
-                ? known.Where(w => w.id == id).ToList()
-                : known.Where(w => string.Equals(WorldName(w), wanted, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (found.Count == 1) return found[0];
+            bool byId = int.TryParse(wanted, out int id);
+            WorldContainer match = null;
+            int count = 0;
+            for (int i = 0; i < known.Count; i++)
+            {
+                WorldContainer w = known[i];
+                if (byId ? w.id == id : string.Equals(WorldName(w), wanted, StringComparison.OrdinalIgnoreCase))
+                {
+                    match = w;
+                    count++;
+                }
+            }
+            if (count == 1) return match;
             string choices = string.Join(", ", known.Select(w => $"{w.id} = {WorldName(w)}"));
-            throw new BridgeException($"{(found.Count == 0 ? "No" : "More than one")} known world matches '{wanted}'. Worlds: {choices}.");
+            throw new BridgeException($"{(count == 0 ? "No" : "More than one")} known world matches '{wanted}'. Worlds: {choices}.");
         }
 
         private static List<WorldContainer> WantedWorlds(JObject args)
@@ -153,9 +189,179 @@ namespace BrutalOni.Bridge
             StatusItemGroup group = go.TryGetComponent(out KSelectable selectable) ? selectable.GetStatusItemGroup() : null;
             if (group == null) return false;
             foreach (StatusItemGroup.Entry entry in group)
-                if (entry.item.notificationType == NotificationType.Bad || entry.item.notificationType == NotificationType.BadMinor
-                    || entry.item.notificationType == NotificationType.DuplicantThreatening) return true;
+                if (IsProblemStatus(entry.item.notificationType)) return true;
             return false;
+        }
+
+        private static bool IsProblemStatus(NotificationType type) =>
+            type == NotificationType.Bad || type == NotificationType.BadMinor || type == NotificationType.DuplicantThreatening;
+
+        // ---- Change tracking (since) ----
+
+        private const int MaxSnapshots = 24;
+        private static readonly string[] ArrayIdentityKeys = { "id", "world", "name", "prefab", "title", "circuit" };
+
+        private sealed class Snapshot
+        {
+            internal int Rev;
+            internal string Key;
+            internal JToken Data;
+        }
+
+        private static Game _snapshotGame;
+        private static int _nextRev;
+        private static readonly List<Snapshot> Snapshots = new List<Snapshot>(MaxSnapshots);
+
+        private static string SnapshotKey(string method, JObject args)
+        {
+            if (args == null || args.Count == 0) return method;
+            var parts = new List<string>(args.Count);
+            foreach (JProperty prop in args.Properties())
+            {
+                if (prop.Name == "since" || prop.Value.Type == JTokenType.Null) continue;
+                parts.Add($"{prop.Name}={prop.Value.ToString(Newtonsoft.Json.Formatting.None)}");
+            }
+            if (parts.Count == 0) return method;
+            parts.Sort(StringComparer.Ordinal);
+            return method + "|" + string.Join("&", parts);
+        }
+
+        private static JToken ApplySince(string method, JObject args, JToken current, string since)
+        {
+            if (!ReferenceEquals(_snapshotGame, Game.Instance))
+            {
+                _snapshotGame = Game.Instance;
+                Snapshots.Clear();
+            }
+
+            string key = SnapshotKey(method, args);
+            Snapshot previous = null;
+            if (since != null)
+            {
+                if (string.Equals(since, "last", StringComparison.OrdinalIgnoreCase))
+                {
+                    for (int i = Snapshots.Count - 1; i >= 0; i--)
+                        if (Snapshots[i].Key == key) { previous = Snapshots[i]; break; }
+                }
+                else if (int.TryParse(since, out int rev))
+                {
+                    for (int i = Snapshots.Count - 1; i >= 0; i--)
+                        if (Snapshots[i].Rev == rev && Snapshots[i].Key == key) { previous = Snapshots[i]; break; }
+                }
+            }
+
+            int newRev = ++_nextRev;
+            if (Snapshots.Count >= MaxSnapshots) Snapshots.RemoveAt(0);
+            Snapshots.Add(new Snapshot { Rev = newRev, Key = key, Data = current });
+
+            if (since == null)
+            {
+                if (current is JObject obj && obj["rev"] == null) obj["rev"] = newRev;
+                return current;
+            }
+
+            if (previous == null)
+                return new JObject { ["rev"] = newRev, ["since_expired"] = true, ["full"] = current };
+
+            JToken diff = DiffTokens(previous.Data, current);
+            if (diff == null)
+                return new JObject { ["rev"] = newRev, ["unchanged"] = true };
+            return new JObject { ["rev"] = newRev, ["unchanged"] = false, ["changed"] = diff };
+        }
+
+        private static JToken DiffTokens(JToken prev, JToken curr)
+        {
+            if (JToken.DeepEquals(prev, curr)) return null;
+            if (prev is JObject prevObj && curr is JObject currObj)
+            {
+                var diff = new JObject();
+                var removed = new JArray();
+                foreach (JProperty prop in currObj.Properties())
+                {
+                    if (prop.Name == "rev") continue;
+                    JToken oldVal = prevObj[prop.Name];
+                    if (oldVal == null) diff[prop.Name] = prop.Value;
+                    else
+                    {
+                        JToken child = DiffTokens(oldVal, prop.Value);
+                        if (child != null) diff[prop.Name] = child;
+                    }
+                }
+                foreach (JProperty prop in prevObj.Properties())
+                    if (prop.Name != "rev" && currObj[prop.Name] == null) removed.Add(prop.Name);
+                if (removed.Count > 0) diff["_removed"] = removed;
+                return diff.Count == 0 ? null : diff;
+            }
+            if (prev is JArray prevArr && curr is JArray currArr)
+            {
+                string idKey = FindArrayIdentityKey(prevArr, currArr);
+                if (idKey != null) return DiffKeyedArray(prevArr, currArr, idKey);
+            }
+            return curr;
+        }
+
+        private static string FindArrayIdentityKey(JArray a, JArray b)
+        {
+            if (a.Count == 0 && b.Count == 0) return null;
+            for (int k = 0; k < ArrayIdentityKeys.Length; k++)
+            {
+                string key = ArrayIdentityKeys[k];
+                if (HasUniqueKey(a, key) && HasUniqueKey(b, key)) return key;
+            }
+            return null;
+        }
+
+        private static bool HasUniqueKey(JArray arr, string key)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < arr.Count; i++)
+            {
+                if (!(arr[i] is JObject obj)) return false;
+                JToken val = obj[key];
+                if (val == null || val.Type == JTokenType.Null || val.Type == JTokenType.Object || val.Type == JTokenType.Array) return false;
+                if (!seen.Add(val.ToString())) return false;
+            }
+            return true;
+        }
+
+        private static JToken DiffKeyedArray(JArray prevArr, JArray currArr, string idKey)
+        {
+            var prevById = new Dictionary<string, JObject>(prevArr.Count, StringComparer.Ordinal);
+            for (int i = 0; i < prevArr.Count; i++)
+            {
+                var obj = (JObject)prevArr[i];
+                prevById[obj[idKey].ToString()] = obj;
+            }
+            var changed = new JArray();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < currArr.Count; i++)
+            {
+                var currObj = (JObject)currArr[i];
+                string idStr = currObj[idKey].ToString();
+                seen.Add(idStr);
+                if (!prevById.TryGetValue(idStr, out JObject prevObj))
+                {
+                    changed.Add(currObj);
+                    continue;
+                }
+                if (DiffTokens(prevObj, currObj) is JObject itemDiff)
+                {
+                    var entry = new JObject { [idKey] = currObj[idKey] };
+                    foreach (JProperty prop in itemDiff.Properties()) entry[prop.Name] = prop.Value;
+                    changed.Add(entry);
+                }
+            }
+            var removed = new JArray();
+            for (int i = 0; i < prevArr.Count; i++)
+            {
+                var prevObj = (JObject)prevArr[i];
+                if (!seen.Contains(prevObj[idKey].ToString())) removed.Add(prevObj[idKey]);
+            }
+            if (changed.Count == 0 && removed.Count == 0) return null;
+            var result = new JObject();
+            if (changed.Count > 0) result["changed"] = changed;
+            if (removed.Count > 0) result["removed"] = removed;
+            return result;
         }
     }
 }

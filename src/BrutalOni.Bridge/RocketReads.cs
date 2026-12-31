@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Newtonsoft.Json.Linq;
+using UnityEngine;
 
 namespace BrutalOni.Bridge
 {
@@ -23,8 +23,10 @@ namespace BrutalOni.Bridge
             NeedSpacedOut();
             string query = Text(args, "query");
             var result = new JArray();
-            foreach (Clustercraft craft in Components.Clustercrafts)
+            var crafts = Components.Clustercrafts.Items;
+            for (int i = 0; i < crafts.Count; i++)
             {
+                Clustercraft craft = crafts[i];
                 if (craft == null || query != null && !Has(craft.Name, query)) continue;
                 CraftModuleInterface parts = craft.ModuleInterface;
                 var item = new JObject { ["name"] = Clean(craft.Name), ["status"] = craft.Status.ToString(), ["at"] = Hex(craft.Location) };
@@ -38,14 +40,15 @@ namespace BrutalOni.Bridge
                 ClusterGridEntity orbiting = craft.GetOrbitAsteroid();
                 if (parts.CurrentPad == null && orbiting != null && ClusterGrid.Instance.IsVisible(orbiting)) item["orbiting"] = Clean(orbiting.Name);
 
-                item["destination"] = Hex(craft.Destination);
+                if (craft.Destination != craft.Location) item["destination"] = Hex(craft.Destination);
                 ClusterTraveler traveler = craft.GetComponent<ClusterTraveler>();
                 if (traveler.IsTraveling())
                 {
                     item["hexes_left"] = traveler.RemainingTravelNodes();
                     item["eta_cycles"] = Cycles(traveler.TravelETA());
                 }
-                RoundTrip(item, parts);
+                ClusterDestinationSelector selector = parts.GetClusterDestinationSelector();
+                if (selector is RocketClusterDestinationSelector rocket && rocket.Repeat) item["round_trip"] = true;
                 item["range_hexes_now"] = parts.RangeInTiles;
                 RocketEngineCluster engine = parts.GetEngine();
                 if (engine != null)
@@ -56,65 +59,175 @@ namespace BrutalOni.Bridge
                     item["fuel_kg_per_hex"] = Num(parts.FuelPerHex);
                 }
                 item["height"] = parts.RocketHeight;
-                item["modules"] = new JArray(parts.ClusterModules.Select(m => Clean(m.Get().GetProperName())));
-                item["cargo"] = new JArray(craft.GetAllCargoBays().Select(bay => new JObject
+                item["modules"] = CompactModules(parts.ClusterModules);
+
+                var cargo = new JArray();
+                foreach (CargoBayCluster bay in craft.GetAllCargoBays())
                 {
-                    ["type"] = bay.storageType.ToString(),
-                    ["kg"] = Num(bay.AmountStored, 0),
-                    ["capacity_kg"] = Num(bay.UserMaxCapacity, 0),
-                    ["contents"] = Contents(bay.storage),
-                }));
+                    var bayObj = new JObject
+                    {
+                        ["type"] = bay.storageType.ToString(),
+                        ["kg"] = Num(bay.AmountStored, 0),
+                        ["capacity_kg"] = Num(bay.UserMaxCapacity, 0),
+                    };
+                    JArray contents = Contents(bay.storage);
+                    if (contents.Count > 0) bayObj["contents"] = contents;
+                    cargo.Add(bayObj);
+                }
+                if (cargo.Count > 0) item["cargo"] = cargo;
+
                 WorldContainer interior = parts.GetInteriorWorld();
                 if (interior != null)
                 {
                     item["interior_world"] = interior.id;
-                    item["aboard"] = new JArray(Components.LiveMinionIdentities.GetWorldItems(interior.id).Select(d => Clean(d.GetProperName())));
+                    List<MinionIdentity> aboardList = Components.LiveMinionIdentities.GetWorldItems(interior.id);
+                    if (aboardList.Count > 0)
+                    {
+                        var aboard = new JArray();
+                        for (int j = 0; j < aboardList.Count; j++) aboard.Add(Clean(aboardList[j].GetProperName()));
+                        item["aboard"] = aboard;
+                    }
                 }
                 PassengerRocketModule cabin = parts.GetPassengerModule();
                 if (cabin != null)
-                    item["crew_assigned"] = new JArray(cabin.GetComponent<AssignmentGroupController>().GetMembers().Select(c => Clean(c.GetProperName())));
+                {
+                    var crew = new JArray();
+                    foreach (IAssignableIdentity member in cabin.GetComponent<AssignmentGroupController>().GetMembers())
+                        crew.Add(Clean(member.GetProperName()));
+                    if (crew.Count > 0) item["crew_assigned"] = crew;
+                }
                 if (craft.Status == Clustercraft.CraftStatus.Grounded)
                 {
-                    item["launch_requested"] = craft.LaunchRequested;
-                    item["ready_to_launch"] = craft.CheckReadyToLaunch();
-                    item["not_ready"] = LaunchProblems(parts);
+                    if (craft.LaunchRequested) item["launch_requested"] = true;
+                    if (craft.CheckReadyToLaunch()) item["ready_to_launch"] = true;
+                    else
+                    {
+                        JArray notReady = LaunchProblems(parts);
+                        if (notReady.Count > 0) item["not_ready"] = notReady;
+                    }
                 }
                 result.Add(item);
             }
             return result;
         }
 
-        private static void RoundTrip(JObject item, CraftModuleInterface parts)
+        /// <summary>Preserves stack order while collapsing consecutive identical modules (e.g. "Artifact Transport Module x3").</summary>
+        private static JArray CompactModules(IList<Ref<RocketModuleCluster>> modules)
         {
-            ClusterDestinationSelector selector = parts.GetClusterDestinationSelector();
-            if (selector is RocketClusterDestinationSelector rocket) item["round_trip"] = rocket.Repeat;
+            var result = new JArray();
+            string prev = null;
+            int run = 0;
+            for (int i = 0; i < modules.Count; i++)
+            {
+                string name = Clean(modules[i].Get().GetProperName());
+                if (name == prev) { run++; continue; }
+                if (prev != null) result.Add(run > 1 ? $"{prev} x{run}" : prev);
+                prev = name;
+                run = 1;
+            }
+            if (prev != null) result.Add(run > 1 ? $"{prev} x{run}" : prev);
+            return result;
         }
 
         private static JArray LaunchProblems(CraftModuleInterface parts)
         {
             var problems = new JArray();
             var conditions = new List<ProcessCondition>();
-            foreach (ProcessCondition.ProcessConditionType type in LaunchChecks) parts.PopulateConditionSet(type, conditions);
-            foreach (ProcessCondition condition in conditions)
+            for (int i = 0; i < LaunchChecks.Length; i++) parts.PopulateConditionSet(LaunchChecks[i], conditions);
+            for (int i = 0; i < conditions.Count; i++)
             {
+                ProcessCondition condition = conditions[i];
                 ProcessCondition.Status status = condition.EvaluateCondition();
                 if (status == ProcessCondition.Status.Ready || !condition.ShowInUI()) continue;
-                problems.Add(new JObject { ["level"] = status.ToString(), ["what"] = Clean(condition.GetStatusMessage(status)) });
+                string what = Clean(condition.GetStatusMessage(status));
+                problems.Add(status == ProcessCondition.Status.Warning ? $"Warning: {what}" : what);
             }
             return problems;
         }
 
-        private static JArray Contents(Storage storage) => new JArray(storage.items.Where(i => i != null)
-            .GroupBy(i => i.PrefabID())
-            .Select(g => new JObject { ["id"] = g.Key.Name, ["kg"] = Num(g.Sum(i => i.GetComponent<PrimaryElement>().Mass)) }));
+        private static (int total, int inFlight, JArray problems) RocketOverview()
+        {
+            var problems = new JArray();
+            if (!DlcManager.IsExpansion1Active() || ClusterGrid.Instance == null) return (0, 0, problems);
+            var crafts = Components.Clustercrafts.Items;
+            int total = 0, inFlight = 0;
+            for (int i = 0; i < crafts.Count; i++)
+            {
+                Clustercraft craft = crafts[i];
+                if (craft == null) continue;
+                total++;
+                CraftModuleInterface parts = craft.ModuleInterface;
+                var reasons = new JArray();
+                if (craft.Status == Clustercraft.CraftStatus.InFlight)
+                {
+                    inFlight++;
+                    if (parts.RangeInTiles <= 0) reasons.Add("out of fuel");
+                    ClusterTraveler traveler = craft.GetComponent<ClusterTraveler>();
+                    if (!traveler.IsTraveling() && craft.GetOrbitAsteroid() == null) reasons.Add("idle in deep space");
+                }
+                else if (craft.Status == Clustercraft.CraftStatus.Grounded)
+                {
+                    if (craft.LaunchRequested && !craft.CheckReadyToLaunch())
+                    {
+                        JArray blockers = LaunchProblems(parts);
+                        reasons.Add(blockers.Count > 0 ? $"launch blocked ({string.Join(", ", blockers)})" : "launch blocked");
+                    }
+                    if (parts.CurrentPad != null && HasProblem(parts.CurrentPad.gameObject))
+                    {
+                        JArray padStatus = ProblemStatusItems(parts.CurrentPad.gameObject);
+                        reasons.Add(padStatus.Count > 0 ? $"pad: {string.Join(", ", padStatus)}" : "pad problem");
+                    }
+                }
+                WorldContainer interior = parts.GetInteriorWorld();
+                if (interior != null)
+                {
+                    JArray interiorProblems = Problems(interior);
+                    for (int p = 0; p < interiorProblems.Count; p++)
+                    {
+                        var prob = (JObject)interiorProblems[p];
+                        reasons.Add($"interior {prob["what"]}: {prob["detail"]}");
+                    }
+                }
+                if (reasons.Count > 0)
+                    problems.Add(new JObject { ["name"] = Clean(craft.Name), ["status"] = craft.Status.ToString(), ["why"] = reasons });
+            }
+            return (total, inFlight, problems);
+        }
+
+        private static JArray Contents(Storage storage)
+        {
+            var masses = new Dictionary<string, float>(StringComparer.Ordinal);
+            List<GameObject> items = storage.items;
+            for (int i = 0; i < items.Count; i++)
+            {
+                GameObject item = items[i];
+                if (item == null) continue;
+                string id = item.PrefabID().Name;
+                float mass = item.GetComponent<PrimaryElement>().Mass;
+                masses[id] = masses.TryGetValue(id, out float existing) ? existing + mass : mass;
+            }
+            var result = new JArray();
+            foreach (KeyValuePair<string, float> pair in masses)
+                result.Add(new JObject { ["id"] = pair.Key, ["kg"] = Num(pair.Value) });
+            return result;
+        }
 
         private static JObject Hex(AxialI location)
         {
             var hex = new JObject { ["q"] = location.Q, ["r"] = location.R };
-            ClusterGridEntity place = ClusterGrid.Instance.IsValidCell(location)
-                ? ClusterGrid.Instance.GetVisibleEntitiesAtCell(location).FirstOrDefault(e => e.Layer == EntityLayer.Asteroid || e.Layer == EntityLayer.POI)
-                : null;
-            if (place != null) hex["place"] = Clean(place.Name);
+            ClusterGrid grid = ClusterGrid.Instance;
+            if (grid.cellContents.TryGetValue(location, out List<ClusterGridEntity> entities) && grid.IsCellVisible(location))
+            {
+                for (int i = 0; i < entities.Count; i++)
+                {
+                    ClusterGridEntity entity = entities[i];
+                    if (entity.IsVisible && (entity.Layer == EntityLayer.Asteroid || entity.Layer == EntityLayer.POI))
+                    {
+                        hex["place"] = Clean(entity.Name);
+                        break;
+                    }
+                }
+            }
             return hex;
         }
 
@@ -123,44 +236,104 @@ namespace BrutalOni.Bridge
             NeedSpacedOut();
             WorldContainer from = FindWorld(args) ?? ClusterManager.Instance.GetStartWorld();
             AxialI origin = from.GetMyWorldLocation();
+            ClusterGrid grid = ClusterGrid.Instance;
             var places = new List<(int distance, JObject item)>();
             int revealed = 0;
-            foreach (AxialI location in ClusterGrid.Instance.cellContents.Keys)
+
+            foreach (KeyValuePair<AxialI, List<ClusterGridEntity>> cell in grid.cellContents)
             {
-                if (!ClusterGrid.Instance.IsCellVisible(location)) continue;
+                AxialI location = cell.Key;
+                if (!grid.IsCellVisible(location)) continue;
                 revealed++;
-                foreach (ClusterGridEntity entity in ClusterGrid.Instance.GetVisibleEntitiesAtCell(location))
+                List<ClusterGridEntity> entities = cell.Value;
+                if (entities == null || entities.Count == 0) continue;
+
+                int distance = AxialUtil.GetDistance(origin, location);
+                JObject primary = null;
+                JObject looseContents = null;
+                string looseName = null;
+
+                for (int i = 0; i < entities.Count; i++)
                 {
-                    if (entity.Layer == EntityLayer.Craft || entity.Layer == EntityLayer.FX || entity.Layer == EntityLayer.Telescope) continue;
-                    int distance = AxialUtil.GetDistance(origin, location);
+                    ClusterGridEntity entity = entities[i];
+                    if (!entity.IsVisible || entity.Layer == EntityLayer.Craft || entity.Layer == EntityLayer.FX || entity.Layer == EntityLayer.Telescope) continue;
+
+                    if (entity.TryGetComponent(out StarmapHexCellInventory loose))
+                    {
+                        if (loose.Items == null || loose.Items.Count == 0) continue;
+                        looseContents = SumLooseItems(loose.Items);
+                        looseName = Clean(entity.Name);
+                        continue;
+                    }
+
                     var item = new JObject
                     {
                         ["name"] = Clean(entity.Name), ["kind"] = entity.Layer.ToString(),
                         ["q"] = location.Q, ["r"] = location.R, ["hexes_away"] = distance,
                     };
-                    if (entity.TryGetComponent(out WorldContainer world)) item["world"] = world.IsDiscovered ? (JToken)world.id : "not discovered yet";
-                    if (entity.TryGetComponent(out StarmapHexCellInventory loose))
-                        item["contents_kg"] = new JObject(loose.Items.GroupBy(i => i.ID.Name).Select(g => new JProperty(g.Key, Num(g.Sum(i => i.Mass)))));
+                    if (entity.TryGetComponent(out WorldContainer world))
+                    {
+                        if (world.IsDiscovered) item["world"] = world.id;
+                        else item["undiscovered"] = true;
+                    }
                     HarvestablePOIStates.Instance harvest = entity.GetSMI<HarvestablePOIStates.Instance>();
                     if (harvest != null)
                     {
                         Dictionary<SimHashes, float> weights = harvest.configuration.GetElementsWithWeights();
-                        float total = weights.Values.Sum();
+                        float total = 0f;
+                        foreach (float w in weights.Values) total += w;
                         item["harvestable_kg_now"] = Num(harvest.poiCapacity, 0);
                         item["harvestable_kg_max"] = Num(harvest.configuration.GetMaxCapacity(), 0);
                         item["full_recharge_cycles"] = Cycles(harvest.configuration.GetRechargeTime());
-                        item["elements_percent"] = new JObject(weights.Select(w => new JProperty(w.Key.ToString(), Num(w.Value / total * 100f))));
+                        var elements = new JObject();
+                        foreach (KeyValuePair<SimHashes, float> w in weights)
+                            elements[w.Key.ToString()] = Num(total > 0f ? w.Value / total * 100f : 0f);
+                        item["elements_percent"] = elements;
                     }
                     places.Add((distance, item));
+                    if (primary == null) primary = item;
+                }
+
+                if (looseContents != null)
+                {
+                    if (primary != null) primary["loose_kg"] = looseContents;
+                    else
+                    {
+                        places.Add((distance, new JObject
+                        {
+                            ["name"] = looseName, ["kind"] = "Debri",
+                            ["q"] = location.Q, ["r"] = location.R, ["hexes_away"] = distance,
+                            ["loose_kg"] = looseContents,
+                        }));
+                    }
                 }
             }
+
+            places.Sort((a, b) => a.distance.CompareTo(b.distance));
+            var sorted = new JArray();
+            for (int i = 0; i < places.Count; i++) sorted.Add(places[i].item);
+
             return new JObject
             {
                 ["distances_from"] = WorldName(from),
                 ["revealed_hexes"] = revealed,
-                ["total_hexes"] = ClusterGrid.Instance.cellContents.Count,
-                ["places"] = new JArray(places.OrderBy(p => p.distance).Select(p => p.item)),
+                ["total_hexes"] = grid.cellContents.Count,
+                ["places"] = sorted,
             };
+        }
+
+        private static JObject SumLooseItems(List<StarmapHexCellInventory.SerializedItem> items)
+        {
+            var totals = new Dictionary<string, float>(items.Count, StringComparer.Ordinal);
+            for (int i = 0; i < items.Count; i++)
+            {
+                StarmapHexCellInventory.SerializedItem entry = items[i];
+                string id = entry.ID.Name;
+                totals[id] = totals.TryGetValue(id, out float existing) ? existing + entry.Mass : entry.Mass;
+            }
+            var result = new JObject();
+            foreach (KeyValuePair<string, float> pair in totals) result[pair.Key] = Num(pair.Value);
+            return result;
         }
     }
 }
