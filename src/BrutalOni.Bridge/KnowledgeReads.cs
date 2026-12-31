@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -9,16 +10,26 @@ namespace BrutalOni.Bridge
     internal static partial class Reads
     {
         /// <summary>Exact matches first, then names that start with the query, then the rest.</summary>
-        private static IEnumerable<T> Matching<T>(IEnumerable<T> all, string query, int limit, Func<T, string> id, Func<T, string> name)
+        private static List<T> Matching<T>(IEnumerable<T> all, string query, int limit, Func<T, string> id, Func<T, string> name)
         {
-            int Rank(T item)
+            var r0 = new List<T>();
+            var r1 = new List<T>();
+            var r2 = new List<T>();
+            foreach (T item in all)
             {
-                string itemId = id(item), itemName = Clean(name(item)) ?? "";
-                if (itemId.Equals(query, StringComparison.OrdinalIgnoreCase) || itemName.Equals(query, StringComparison.OrdinalIgnoreCase)) return 0;
-                if (itemId.StartsWith(query, StringComparison.OrdinalIgnoreCase) || itemName.StartsWith(query, StringComparison.OrdinalIgnoreCase)) return 1;
-                return Has(itemId, query) || Has(itemName, query) ? 2 : 3;
+                string itemId = id(item) ?? "";
+                if (itemId.Equals(query, StringComparison.OrdinalIgnoreCase)) { r0.Add(item); continue; }
+                bool idStarts = itemId.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+                string itemName = CleanFast(name(item)) ?? "";
+                if (itemName.Equals(query, StringComparison.OrdinalIgnoreCase)) { r0.Add(item); continue; }
+                if (idStarts || itemName.StartsWith(query, StringComparison.OrdinalIgnoreCase)) { r1.Add(item); continue; }
+                if (Has(itemId, query) || Has(itemName, query)) r2.Add(item);
             }
-            return all.Select(item => (item, rank: Rank(item))).Where(r => r.rank < 3).OrderBy(r => r.rank).Take(limit).Select(r => r.item);
+            var result = new List<T>(Math.Min(limit, r0.Count + r1.Count + r2.Count));
+            foreach (T item in r0) { if (result.Count == limit) return result; result.Add(item); }
+            foreach (T item in r1) { if (result.Count == limit) return result; result.Add(item); }
+            foreach (T item in r2) { if (result.Count == limit) return result; result.Add(item); }
+            return result;
         }
 
         private static string NeedQuery(JObject args) => Text(args, "query") ?? throw new BridgeException("Give a 'query'.");
@@ -28,77 +39,163 @@ namespace BrutalOni.Bridge
         {
             string query = NeedQuery(args);
             int limit = Int(args, "limit", 5, 1, 30);
-            IEnumerable<ComplexRecipe> recipes = ComplexRecipeManager.Get().recipes;
-            return new JObject
+
+            var elements = new JArray(Matching(ElementLoader.elements.Where(e => !e.disabled), query, limit, e => e.id.ToString(), e => e.name).Select(DescribeElement));
+            var buildings = new JArray(Matching(Assets.BuildingDefs.Where(d => !d.Deprecated), query, limit, d => d.PrefabID, d => d.Name).Select(DescribeDef));
+            var foods = new JArray(Matching(EdiblesManager.GetAllFoodTypes(), query, limit, f => f.Id, f => f.Name).Select(DescribeFood));
+
+            // A recipe matches by what it makes, what it uses or where it is made; cache TagName to avoid repeated regex work.
+            var tagNames = new Dictionary<Tag, string>();
+            bool TagMatches(Tag tag)
             {
-                ["elements"] = new JArray(Matching(ElementLoader.elements.Where(e => !e.disabled), query, limit, e => e.id.ToString(), e => e.name).Select(DescribeElement)),
-                ["buildings"] = new JArray(Matching(Assets.BuildingDefs.Where(d => !d.Deprecated), query, limit, d => d.PrefabID, d => d.Name).Select(DescribeDef)),
-                ["foods"] = new JArray(Matching(EdiblesManager.GetAllFoodTypes(), query, limit, f => f.Id, f => f.Name).Select(f => new JObject
+                if (Has(tag.Name, query)) return true;
+                if (!tagNames.TryGetValue(tag, out string proper))
+                    tagNames[tag] = proper = CleanFast(tag.ProperName());
+                return Has(proper, query);
+            }
+            var resultMatches = new List<ComplexRecipe>();
+            var otherMatches = new List<ComplexRecipe>();
+            int recipeLimit = limit * 2;
+            foreach (ComplexRecipe r in ComplexRecipeManager.Get().recipes)
+            {
+                bool inResult = false;
+                for (int i = 0; i < r.results.Length; i++)
+                    if (TagMatches(r.results[i].material)) { inResult = true; break; }
+                if (inResult) { resultMatches.Add(r); continue; }
+                if (otherMatches.Count >= recipeLimit) continue;
+                bool matched = false;
+                for (int i = 0; i < r.ingredients.Length; i++)
+                    if (TagMatches(r.ingredients[i].material)) { matched = true; break; }
+                if (!matched)
                 {
-                    ["id"] = f.Id, ["name"] = Clean(f.Name), ["kcal_per_unit"] = Num(f.CaloriesPerUnit / 1000f, 0), ["quality"] = f.Quality,
-                    ["spoils"] = f.CanRot, ["spoils_after_cycles"] = f.CanRot ? Cycles(f.SpoilTime) : null, ["keeps_below_c"] = f.CanRot ? Celsius(f.PreserveTemperature) : null,
-                })),
-                // A recipe matches by what it makes, what it uses or where it is made.
-                ["recipes"] = new JArray(recipes.Where(r => r.fabricators.Concat(r.results.Select(e => e.material)).Concat(r.ingredients.Select(e => e.material))
-                        .Any(t => Has(t.Name, query) || Has(TagName(t), query)))
-                    .OrderByDescending(r => r.results.Any(e => Has(e.material.Name, query) || Has(TagName(e.material), query))).Take(limit * 2).Select(r => new JObject
-                    {
-                        ["id"] = r.id, ["made_in"] = new JArray(r.fabricators.Select(f => f.Name)), ["seconds"] = Num(r.time, 0),
-                        ["uses"] = new JArray(r.ingredients.Select(RecipePart)), ["makes"] = new JArray(r.results.Select(RecipePart)),
-                        ["unlocked"] = r.IsRequiredTechOrPOIUnlocked(),
-                    })),
-                ["research"] = new JArray(Matching(Db.Get().Techs.resources, query, limit, t => t.Id, t => t.Name).Select(t => new JObject
-                {
-                    ["id"] = t.Id, ["name"] = Clean(t.Name), ["complete"] = t.IsComplete(), ["needs"] = new JArray(t.requiredTech.Select(r => r.Id)),
-                    ["unlocks"] = new JArray(t.unlockedItems.Select(i => i.Id)),
-                })),
-            };
+                    for (int i = 0; i < r.fabricators.Count; i++)
+                        if (TagMatches(r.fabricators[i])) { matched = true; break; }
+                }
+                if (matched) otherMatches.Add(r);
+            }
+            var recipes = new JArray();
+            foreach (ComplexRecipe r in resultMatches)
+            {
+                if (recipes.Count == recipeLimit) break;
+                recipes.Add(DescribeRecipe(r));
+            }
+            foreach (ComplexRecipe r in otherMatches)
+            {
+                if (recipes.Count == recipeLimit) break;
+                recipes.Add(DescribeRecipe(r));
+            }
+
+            var research = new JArray(Matching(Db.Get().Techs.resources, query, limit, t => t.Id, t => t.Name).Select(t =>
+            {
+                var item = new JObject { ["id"] = t.Id, ["name"] = CleanFast(t.Name), ["complete"] = t.IsComplete() };
+                if (t.requiredTech.Count > 0) item["needs"] = new JArray(t.requiredTech.Select(r => r.Id));
+                if (t.unlockedItems.Count > 0) item["unlocks"] = new JArray(t.unlockedItems.Select(i => i.Id));
+                return item;
+            }));
+
+            var result = new JObject();
+            if (elements.Count > 0) result["elements"] = elements;
+            if (buildings.Count > 0) result["buildings"] = buildings;
+            if (foods.Count > 0) result["foods"] = foods;
+            if (recipes.Count > 0) result["recipes"] = recipes;
+            if (research.Count > 0) result["research"] = research;
+            return result;
         }
 
-        private static JObject RecipePart(ComplexRecipe.RecipeElement part) => new JObject { ["id"] = part.material.Name, ["amount"] = Num(part.amount, 2) };
+        private static JObject DescribeFood(EdiblesManager.FoodInfo f)
+        {
+            var item = new JObject
+            {
+                ["id"] = f.Id,
+                ["name"] = CleanFast(f.Name),
+                ["kcal_per_unit"] = CompactNum(f.CaloriesPerUnit / 1000f, 0),
+                ["quality"] = f.Quality,
+            };
+            if (f.CanRot)
+            {
+                item["spoils_after_cycles"] = CompactCycles(f.SpoilTime, 2);
+                item["keeps_below_c"] = CompactCelsius(f.PreserveTemperature);
+            }
+            return item;
+        }
+
+        private static JObject DescribeRecipe(ComplexRecipe r)
+        {
+            var item = new JObject
+            {
+                ["id"] = r.id,
+                ["made_in"] = r.fabricators.Count == 1 ? (JToken)r.fabricators[0].Name : new JArray(r.fabricators.Select(f => f.Name)),
+                ["seconds"] = CompactNum(r.time, 0),
+                ["uses"] = RecipeParts(r.ingredients),
+                ["makes"] = RecipeParts(r.results),
+            };
+            if (!r.IsRequiredTechOrPOIUnlocked()) item["unlocked"] = false;
+            return item;
+        }
+
+        private static JObject RecipeParts(ComplexRecipe.RecipeElement[] parts)
+        {
+            var amounts = new Dictionary<string, float>(parts.Length, StringComparer.Ordinal);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string key = parts[i].material.Name;
+                amounts[key] = amounts.TryGetValue(key, out float cur) ? cur + parts[i].amount : parts[i].amount;
+            }
+            var obj = new JObject();
+            foreach (var pair in amounts) obj[pair.Key] = CompactNum(pair.Value, 2);
+            return obj;
+        }
 
         private static JObject DescribeElement(Element element)
         {
             var item = new JObject
             {
-                ["id"] = element.id.ToString(), ["name"] = Clean(element.name), ["state"] = Element.GetStateString(element.state),
-                ["specific_heat"] = Num(element.specificHeatCapacity, 3), ["thermal_conductivity"] = Num(element.thermalConductivity, 4),
-                ["molar_mass"] = Num(element.molarMass, 2), ["max_mass_kg"] = Num(element.maxMass),
+                ["id"] = element.id.ToString(), ["name"] = CleanFast(element.name), ["state"] = Element.GetStateString(element.state),
+                ["specific_heat"] = CompactNum(element.specificHeatCapacity, 3), ["thermal_conductivity"] = CompactNum(element.thermalConductivity, 4),
+                ["molar_mass"] = CompactNum(element.molarMass, 2), ["max_mass_kg"] = CompactNum(element.maxMass),
                 ["tags"] = new JArray(element.oreTags.Select(t => t.Name)),
             };
             if (element.IsSolid) item["hardness"] = element.hardness;
             if (element.lowTempTransition != null) item["colder"] = Transition(element.lowTemp, element.lowTempTransition, element.lowTempTransitionOreID, element.lowTempTransitionOreMassConversion);
             if (element.highTempTransition != null) item["hotter"] = Transition(element.highTemp, element.highTempTransition, element.highTempTransitionOreID, element.highTempTransitionOreMassConversion);
-            if (element.radiationAbsorptionFactor > 0f) item["radiation_absorption"] = Num(element.radiationAbsorptionFactor, 2);
-            if (element.attributeModifiers.Count > 0) item["building_effects"] = new JObject(element.attributeModifiers.GroupBy(m => m.AttributeId).Select(g => new JProperty(g.Key, Num(g.Sum(m => m.Value), 2))));
+            if (element.radiationAbsorptionFactor > 0f) item["radiation_absorption"] = CompactNum(element.radiationAbsorptionFactor, 2);
+            if (element.attributeModifiers.Count > 0) item["building_effects"] = new JObject(element.attributeModifiers.GroupBy(m => m.AttributeId).Select(g => new JProperty(g.Key, CompactNum(g.Sum(m => m.Value), 2))));
             return item;
         }
 
         private static JObject Transition(float kelvin, Element into, SimHashes byproduct, float share)
         {
-            var item = new JObject { ["at_c"] = Celsius(kelvin), ["becomes"] = into.id.ToString() };
-            if (share > 0f && byproduct != SimHashes.Vacuum) { item["byproduct"] = byproduct.ToString(); item["byproduct_share"] = Num(share, 3); }
+            var item = new JObject { ["at_c"] = CompactCelsius(kelvin), ["becomes"] = into.id.ToString() };
+            if (share > 0f && byproduct != SimHashes.Vacuum) { item["byproduct"] = byproduct.ToString(); item["byproduct_share"] = CompactNum(share, 3); }
             return item;
         }
 
         private static JObject DescribeDef(BuildingDef def)
         {
+            var materials = new JObject();
+            for (int i = 0; i < def.MaterialCategory.Length; i++)
+            {
+                string cat = def.MaterialCategory[i];
+                materials[cat] = i < def.Mass.Length ? CompactNum(def.Mass[i]) : JValue.CreateNull();
+            }
             var item = new JObject
             {
-                ["id"] = def.PrefabID, ["name"] = Clean(def.Name), ["effect"] = Clean(def.Effect), ["size"] = $"{def.WidthInCells}x{def.HeightInCells}",
-                ["placement"] = def.BuildLocationRule.ToString(), ["rotation"] = def.PermittedRotations.ToString(), ["in_build_menu"] = def.ShowInBuildMenu,
-                ["materials"] = new JArray(def.MaterialCategory.Select((m, i) => new JObject { ["any_of"] = m, ["kg"] = i < def.Mass.Length ? Num(def.Mass[i]) : null })),
-                ["heat_kw"] = Num(def.ExhaustKilowattsWhenActive + def.SelfHeatKilowattsWhenActive, 3),
+                ["id"] = def.PrefabID, ["name"] = CleanFast(def.Name), ["effect"] = CollapseSpace(def.Effect), ["size"] = $"{def.WidthInCells}x{def.HeightInCells}",
+                ["placement"] = def.BuildLocationRule.ToString(), ["rotation"] = def.PermittedRotations.ToString(),
+                ["materials"] = materials,
             };
+            if (!def.ShowInBuildMenu) item["in_build_menu"] = false;
+            float heat = def.ExhaustKilowattsWhenActive + def.SelfHeatKilowattsWhenActive;
+            if (heat != 0f) item["heat_kw"] = CompactNum(heat, 3);
             // Offsets are from the bottom cell the building is placed on, before any rotation.
-            if (def.RequiresPowerInput) { item["uses_w"] = Num(def.EnergyConsumptionWhenActive, 0); item["power_input_at"] = Offset(def.PowerInputOffset); }
+            if (def.RequiresPowerInput) { item["uses_w"] = CompactNum(def.EnergyConsumptionWhenActive, 0); item["power_input_at"] = Offset(def.PowerInputOffset); }
             if (def.RequiresPowerOutput) item["power_output_at"] = Offset(def.PowerOutputOffset);
-            if (def.GeneratorWattageRating > 0f) item["generates_w"] = Num(def.GeneratorWattageRating, 0);
+            if (def.GeneratorWattageRating > 0f) item["generates_w"] = CompactNum(def.GeneratorWattageRating, 0);
             if (def.InputConduitType != ConduitType.None) { item["pipe_input"] = def.InputConduitType.ToString(); item["pipe_input_at"] = Offset(def.UtilityInputOffset); }
             if (def.OutputConduitType != ConduitType.None) { item["pipe_output"] = def.OutputConduitType.ToString(); item["pipe_output_at"] = Offset(def.UtilityOutputOffset); }
             if (def.LogicInputPorts?.Count > 0) item["automation_inputs_at"] = new JArray(def.LogicInputPorts.Select(p => Offset(p.cellOffset)));
             if (def.LogicOutputPorts?.Count > 0) item["automation_outputs_at"] = new JArray(def.LogicOutputPorts.Select(p => Offset(p.cellOffset)));
-            if (def.Overheatable) item["overheats_c"] = Celsius(def.OverheatTemperature);
+            if (def.Overheatable) item["overheats_c"] = CompactCelsius(def.OverheatTemperature);
             if (def.Floodable) item["floods"] = true;
             Tech tech = Db.Get().TechItems.TryGet(def.PrefabID)?.ParentTech;
             if (tech != null) item["research"] = new JObject { ["id"] = tech.Id, ["complete"] = tech.IsComplete() };
@@ -122,42 +219,107 @@ namespace BrutalOni.Bridge
 
             string query = NeedQuery(args);
             int limit = Int(args, "limit", 20, 1, 100);
-            var all = CodexCache.entries.Where(e => !e.Value.disabled).Select(e => (id: e.Key, name: e.Value.name, text: (Func<string>)(() => PlainText(e.Value.contentContainers))))
-                .Concat(CodexCache.subEntries.Where(e => !e.Value.disabled && Unlocked(e.Value.lockID)).Select(e => (id: e.Key, name: e.Value.name, text: (Func<string>)(() => PlainText(e.Value.contentContainers)))))
-                .ToList();
-            var byName = Matching(all, query, limit, e => e.id, e => e.name).ToList();
-            var ids = new HashSet<string>(byName.Select(e => e.id));
-            var byText = all.Where(e => !ids.Contains(e.id) && Has(e.text(), query)).Take(limit - byName.Count);
-            return new JObject
+
+            var candidates = new List<(string id, string name, List<ContentContainer> containers)>(CodexCache.entries.Count + CodexCache.subEntries.Count);
+            foreach (var e in CodexCache.entries)
+                if (!e.Value.disabled) candidates.Add((e.Key, e.Value.name, e.Value.contentContainers));
+            foreach (var e in CodexCache.subEntries)
+                if (!e.Value.disabled && Unlocked(e.Value.lockID)) candidates.Add((e.Key, e.Value.name, e.Value.contentContainers));
+
+            var byNameList = Matching(candidates, query, limit, e => e.id, e => e.name);
+            var byName = new JObject();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var e in byNameList)
             {
-                ["by_name"] = new JArray(byName.Select(e => new JObject { ["id"] = e.id, ["name"] = Clean(e.name) })),
-                ["mentioned_in"] = new JArray(byText.Select(e => new JObject { ["id"] = e.id, ["name"] = Clean(e.name) })),
-            };
+                seen.Add(e.id);
+                byName[e.id] = CleanFast(e.name);
+            }
+
+            var mentioned = new JObject();
+            int remaining = limit - byNameList.Count;
+            if (remaining > 0)
+            {
+                foreach (var e in candidates)
+                {
+                    if (seen.Contains(e.id)) continue;
+                    if (!ContainersHaveText(e.containers, query)) continue;
+                    mentioned[e.id] = CleanFast(e.name);
+                    if (mentioned.Count >= remaining) break;
+                }
+            }
+
+            var result = new JObject();
+            if (byName.Count > 0) result["by_name"] = byName;
+            if (mentioned.Count > 0) result["mentioned_in"] = mentioned;
+            return result;
         }
 
-        private static JObject Article(string id, string name, List<ContentContainer> content, List<SubEntry> parts) => new JObject
+        private static JObject Article(string id, string name, List<ContentContainer> content, List<SubEntry> parts)
         {
-            ["id"] = id,
-            ["name"] = Clean(name),
-            ["text"] = PlainText(content),
-            ["parts"] = new JArray((parts ?? new List<SubEntry>()).Where(p => !p.disabled && Unlocked(p.lockID))
-                .Select(p => new JObject { ["id"] = p.id, ["name"] = Clean(p.name), ["text"] = PlainText(p.contentContainers) })),
-        };
+            var result = new JObject
+            {
+                ["id"] = id,
+                ["name"] = CleanFast(name),
+                ["text"] = PlainText(content),
+            };
+            if (parts != null && parts.Count > 0)
+            {
+                var partArr = new JArray();
+                foreach (SubEntry p in parts)
+                {
+                    if (p.disabled || !Unlocked(p.lockID)) continue;
+                    partArr.Add(new JObject { ["id"] = p.id, ["name"] = CleanFast(p.name), ["text"] = PlainText(p.contentContainers) });
+                }
+                if (partArr.Count > 0) result["parts"] = partArr;
+            }
+            return result;
+        }
 
         private static bool Unlocked(string lockId) => string.IsNullOrEmpty(lockId) || Game.Instance.unlocks.IsUnlocked(lockId);
+
+        private static string WidgetText(ICodexWidget widget) => widget switch
+        {
+            CodexText text => text.text,
+            CodexTextWithTooltip text => text.text,
+            CodexLabelWithIcon label => label.label?.text,
+            CodexIndentedLabelWithIcon label => label.label?.text,
+            _ => null,
+        };
+
+        private static bool ContainersHaveText(List<ContentContainer> containers, string query)
+        {
+            if (containers == null) return false;
+            for (int i = 0; i < containers.Count; i++)
+            {
+                ContentContainer c = containers[i];
+                if (c.content == null || !Unlocked(c.lockID)) continue;
+                for (int j = 0; j < c.content.Count; j++)
+                {
+                    string raw = WidgetText(c.content[j]);
+                    if (string.IsNullOrEmpty(raw)) continue;
+                    if (Has(CleanFast(raw), query)) return true;
+                }
+            }
+            return false;
+        }
 
         private static string PlainText(List<ContentContainer> containers)
         {
             if (containers == null) return "";
-            IEnumerable<string> lines = containers.Where(c => c.content != null && Unlocked(c.lockID)).SelectMany(c => c.content).Select(widget => widget switch
+            var sb = new StringBuilder();
+            for (int i = 0; i < containers.Count; i++)
             {
-                CodexText text => text.text,
-                CodexTextWithTooltip text => text.text,
-                CodexLabelWithIcon label => label.label?.text,
-                CodexIndentedLabelWithIcon label => label.label?.text,
-                _ => null,
-            });
-            return string.Join("\n", lines.Select(Clean).Where(l => !string.IsNullOrEmpty(l)));
+                ContentContainer c = containers[i];
+                if (c.content == null || !Unlocked(c.lockID)) continue;
+                for (int j = 0; j < c.content.Count; j++)
+                {
+                    string line = CleanFast(WidgetText(c.content[j]));
+                    if (string.IsNullOrEmpty(line)) continue;
+                    if (sb.Length > 0) sb.Append('\n');
+                    sb.Append(line);
+                }
+            }
+            return sb.ToString();
         }
     }
 }

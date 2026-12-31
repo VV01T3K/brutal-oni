@@ -43,22 +43,36 @@ namespace BrutalOni.Bridge
 
             JObject item = DescribeObject(go, world);
             item["world"] = world.id;
-            if (go.TryGetComponent(out PrimaryElement material)) item["mass_kg"] = Num(material.Mass, 2);
-            item["tags"] = new JArray(target.Tags.Select(t => t.Name).OrderBy(t => t, StringComparer.Ordinal));
+            if (go.TryGetComponent(out PrimaryElement material)) item["mass_kg"] = CompactNum(material.Mass, 2);
+            if (target.Tags.Count > 0)
+                item["tags"] = new JArray(target.Tags.Select(t => t.Name).OrderBy(t => t, StringComparer.Ordinal));
             if (go.TryGetComponent(out Klei.AI.Modifiers modifiers))
             {
-                item["amounts"] = new JObject(modifiers.amounts.ModifierList.Select(a => new JProperty(a.amount.Id,
-                    new JObject { ["value"] = Num(a.value, 2), ["max"] = Num(a.GetMax(), 2), ["per_cycle"] = Num(a.GetDelta() * 600f, 2) })));
-                item["attributes"] = new JObject(modifiers.attributes.AttributeTable.Select(a => new JProperty(a.Attribute.Id, Num(a.GetTotalValue(), 2))));
+                if (modifiers.amounts.ModifierList.Count > 0)
+                    item["amounts"] = new JObject(modifiers.amounts.ModifierList.Select(a => new JProperty(a.amount.Id,
+                        new JObject { ["value"] = CompactNum(a.value, 2), ["max"] = CompactNum(a.GetMax(), 2), ["per_cycle"] = CompactNum(a.GetDelta() * 600f, 2) })));
+                if (modifiers.attributes.AttributeTable.Count > 0)
+                    item["attributes"] = new JObject(modifiers.attributes.AttributeTable.Select(a => new JProperty(a.Attribute.Id, CompactNum(a.GetTotalValue(), 2))));
             }
             Storage[] storages = go.GetComponents<Storage>();
             if (storages.Length > 0)
-                item["storage"] = new JArray(storages.Select(s => new JObject { ["kg"] = Num(s.MassStored(), 2), ["capacity_kg"] = Num(s.capacityKg, 0), ["contents"] = Contents(s) }));
+            {
+                var stArr = new JArray();
+                foreach (Storage s in storages)
+                {
+                    if (s.capacityKg <= 0f && s.items.Count == 0) continue;
+                    var stObj = new JObject { ["kg"] = CompactNum(s.MassStored(), 2), ["capacity_kg"] = CompactNum(s.capacityKg, 0) };
+                    JArray contents = Contents(s);
+                    if (contents.Count > 0) stObj["contents"] = contents;
+                    stArr.Add(stObj);
+                }
+                if (stArr.Count > 0) item["storage"] = stArr;
+            }
             if (go.TryGetComponent(out StateMachineController machines))
             {
                 var states = new JObject();
                 foreach (StateMachine.Instance machine in machines) states[machine.GetType().FullName] = machine.GetCurrentState()?.name;
-                item["states"] = states;
+                if (states.Count > 0) item["states"] = states;
             }
             item["components"] = new JArray(ComponentNames(go));
             return item;
@@ -69,9 +83,12 @@ namespace BrutalOni.Bridge
             Element element = Grid.Element[cell];
             var result = new JObject
             {
-                ["element"] = element.id.ToString(), ["mass_kg"] = Num(Grid.Mass[cell], 3), ["temperature_c"] = element.IsVacuum ? null : Celsius(Grid.Temperature[cell]),
-                ["radiation"] = Num(Grid.Radiation[cell]),
+                ["element"] = element.id.ToString(),
+                ["mass_kg"] = CompactNum(Grid.Mass[cell], 3),
+                ["temperature_c"] = element.IsVacuum ? JValue.CreateNull() : CompactCelsius(Grid.Temperature[cell]),
             };
+            float rad = Grid.Radiation[cell];
+            if (rad > 0f) result["radiation"] = CompactNum(rad);
             if (Grid.DiseaseIdx[cell] != byte.MaxValue)
                 result["germs"] = new JObject { ["kind"] = Db.Get().Diseases[Grid.DiseaseIdx[cell]].Id, ["count"] = Grid.DiseaseCount[cell] };
 
@@ -81,12 +98,30 @@ namespace BrutalOni.Bridge
                 GameObject go = Grid.Objects[cell, layer];
                 if (go != null) found.Add(go);
             }
-            // The grid only keeps the first loose item of a pile, and no creatures.
-            foreach (Pickupable loose in Components.Pickupables)
-                if (loose != null && loose.storage == null && Grid.PosToCell(loose) == cell) found.Add(loose.gameObject);
-            foreach (Brain brain in Components.Brains)
+            // Walk the cell's pickupable linked list directly instead of scanning every pickupable in the colony.
+            GameObject pileHead = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
+            if (pileHead != null && pileHead.TryGetComponent(out Pickupable first))
+            {
+                for (ObjectLayerListItem node = first.objectLayerListItem; node != null; node = node.nextItem)
+                    if (node.gameObject != null) found.Add(node.gameObject);
+            }
+            foreach (Brain brain in Components.Brains.GetWorldItems(world.id))
                 if (brain != null && Grid.PosToCell(brain) == cell) found.Add(brain.gameObject);
-            result["objects"] = new JArray(found.Where(go => go.TryGetComponent(out KPrefabID _)).Select(go => DescribeObject(go, world)));
+
+            var rows = new JArray();
+            int total = 0;
+            foreach (GameObject go in found)
+            {
+                if (!go.TryGetComponent(out KPrefabID _)) continue;
+                total++;
+                if (rows.Count < MaxListed) rows.Add(ObjectRow(go, world, false));
+            }
+            if (rows.Count > 0) result["objects"] = MakeTable(ObjectCols, rows);
+            if (total > rows.Count)
+            {
+                result["objects_total"] = total;
+                result["objects_shown"] = rows.Count;
+            }
             return result;
         }
 
@@ -111,14 +146,14 @@ namespace BrutalOni.Bridge
             switch (value)
             {
                 case null: return JValue.CreateNull();
-                case string text: return Clean(text);
-                case float number: return Num(number, 4);
-                case double number: return Num((float)number, 4);
+                case string text: return CleanFast(text);
+                case float number: return CompactNum(number, 4);
+                case double number: return CompactNum((float)number, 4);
                 case bool flag: return flag;
                 case Enum choice: return choice.ToString();
                 case Tag tag: return tag.Name;
-                case UnityEngine.Object unity: return unity == null ? "(destroyed)" : $"({unity.GetType().Name}) {Clean(unity.name)}";
-                case Klei.AI.AmountInstance amount: return Num(amount.value, 2);
+                case UnityEngine.Object unity: return unity == null ? "(destroyed)" : $"({unity.GetType().Name}) {CleanFast(unity.name)}";
+                case Klei.AI.AmountInstance amount: return CompactNum(amount.value, 2);
                 case Resource resource: return resource.Id;
             }
             if (value.GetType().IsPrimitive) return JToken.FromObject(value);
