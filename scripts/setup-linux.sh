@@ -90,7 +90,7 @@ echo "=== [5/5] Building C# Harmony mods ==="
 
 if [ "$INSTALL_MODS" = "1" ]; then
   MODS_LOCAL="$HOME/.config/unity3d/Klei/Oxygen Not Included/mods/Local"
-  for mod in BrutalOni.TurboSpeed BrutalOni.Perf BrutalOni.Sweepy BrutalOni.Flydo BrutalOni.MiniFridge BrutalOni.QuietPens; do
+  for mod in BrutalOni.TurboSpeed BrutalOni.Perf BrutalOni.Sweepy BrutalOni.Bionics BrutalOni.MiniFridge BrutalOni.QuietPens; do
     mkdir -p "$MODS_LOCAL/$mod"
     cp "$ROOT/src/$mod/bin/Release/netstandard2.1/"{"$mod.dll",mod.yaml,mod_info.yaml} "$MODS_LOCAL/$mod/"
     echo "  -> Installed $mod to $MODS_LOCAL/$mod"
