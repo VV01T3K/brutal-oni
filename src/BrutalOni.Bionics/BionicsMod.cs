@@ -165,6 +165,38 @@ namespace BrutalOni.Bionics
         }
     }
 
+    // One "Move To" marker can hold items and critters. The game checks the wrangling skill only when
+    // it creates the chore for the first target, then the same worker goes on to the rest. A Flydo that
+    // delivered an item would go on to wrangle a critter and crash the game on its missing "capture"
+    // animation. Ending the chore here makes CancellableMove create a new one with the right checks.
+    [HarmonyPatch(typeof(MovePickupableChore.States), "IsDeliveryComplete")]
+    internal static class MoveCritterSkillPatch
+    {
+        private static void Postfix(MovePickupableChore.StatesInstance smi, ref bool __result)
+        {
+            if (__result)
+            {
+                return;
+            }
+
+            // Same choice of next target as the game makes when the delivery is not complete.
+            GameObject marker = smi.sm.deliverypoint.Get(smi);
+            GameObject next = smi.sm.pickupablesource.Get(smi);
+            if (next == null || Grid.PosToCell(next) == Grid.PosToCell(marker))
+            {
+                next = marker.GetComponent<CancellableMove>().GetNextTarget();
+            }
+
+            if (next == null || !Movable.IsCritterPickupable(next))
+            {
+                return;
+            }
+
+            MinionResume resume = smi.sm.deliverer.Get(smi).GetComponent<MinionResume>();
+            __result = resume == null || !resume.HasPerk(Db.Get().SkillPerks.CanWrangleCreatures);
+        }
+    }
+
     // Tracks live Eco Power Banks (full and empty) so On-Demand Production can count the spare pool
     // in O(power banks) without scanning all Pickupables or touching WorldInventory/Resources panel.
     internal static class EcoPowerBankTracker
