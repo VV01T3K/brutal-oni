@@ -9,17 +9,19 @@ namespace BrutalOni.Sweepy
         public override void OnLoad(Harmony harmony)
         {
             base.OnLoad(harmony);
-            Debug.Log("[BrutalOni.Sweepy] Loaded (Eggs + Empty Eco Power Banks).");
+            Debug.Log("[BrutalOni.Sweepy] Loaded (Eggs + Portable Power Banks).");
         }
     }
 
     // Vanilla SweepStates.TryStore only picks up items with pickupable.absorbable == true
     // (stackable chunks/entities with ElementSplitterComponents or EntitySplitter).
-    // Critter eggs and Empty Eco Power Banks are unitMass items (absorbable == false),
+    // Critter eggs and portable power banks are unitMass items (absorbable == false),
     // so we handle them here without calling EntitySplitter.Split.
     [HarmonyPatch(typeof(SweepStates), "TryStore")]
     internal static class SweepStatesTryStorePatch
     {
+        private static readonly Tag GarbageElectrobankTag = new Tag(GarbageElectrobankConfig.ID);
+
         private static void Postfix(GameObject go, SweepStates.Instance smi, ref bool __result)
         {
             if (__result || go == null || smi == null)
@@ -76,7 +78,10 @@ namespace BrutalOni.Sweepy
             }
 
             return prefabId.HasTag(GameTags.Egg) ||
-                   prefabId.HasTag(GameTags.EmptyPortableBattery);
+                   prefabId.HasTag(GameTags.ChargedPortableBattery) ||
+                   prefabId.HasTag(GameTags.EmptyPortableBattery) ||
+                   prefabId.HasTag(GameTags.DisposablePortableBattery) ||
+                   prefabId.PrefabTag == GarbageElectrobankTag;
         }
     }
 }
