@@ -94,6 +94,23 @@ namespace BrutalOni.Perf
         }
     }
 
+    // Stability fix (not a perf change): Visual Fixes and Tweaks (Workshop 3455710156) draws the charger's first stored
+    // item after every UpdateMeter without the null check the game's own QueueElectrobank has, so a destroyed power
+    // bank left in Storage.items throws NullReferenceException. A prefix runs before its postfix.
+    [HarmonyPatch(typeof(ElectrobankCharger.Instance), nameof(ElectrobankCharger.Instance.UpdateMeter))]
+    internal static class ChargerDestroyedBankGuardPatch
+    {
+        private static void Prefix(ElectrobankCharger.Instance __instance)
+        {
+            var items = __instance.Storage.items;
+            for (int i = items.Count - 1; i >= 0; i--)
+            {
+                if (items[i] == null)
+                    items.RemoveAt(i);
+            }
+        }
+    }
+
     // Stability fix (not a perf change): on load, a stored duplicant found outside any storage is respawned
     // (StoredMinionIdentity.CleanupLimboMinions), which queues the "Changed Outfit" effect. WearableAccessorizer.Update
     // can then run before the new colony's LockerNavigator activates, while the static still points at the previous
