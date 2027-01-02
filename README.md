@@ -39,7 +39,7 @@ Prerequisites: **Git**, **.NET 10 SDK** (`dotnet`), and **Rust stable** (`cargo`
 
 ### Linux
 ```bash
-git clone https://github.com/VV01T3K/brutal-oni.git
+git clone https://github.com/voitechy/brutal-oni.git
 cd brutal-oni
 ./scripts/setup-linux.sh --install-mods
 ./scripts/play-moono.sh
@@ -48,7 +48,7 @@ cd brutal-oni
 
 ### Windows (PowerShell)
 ```powershell
-git clone https://github.com/VV01T3K/brutal-oni.git
+git clone https://github.com/voitechy/brutal-oni.git
 cd brutal-oni
 .\scripts\setup-windows.ps1 -InstallMods
 .\scripts\play-moono.ps1
