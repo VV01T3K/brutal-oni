@@ -111,6 +111,26 @@ namespace BrutalOni.Perf
         }
     }
 
+    // Stability fix (not a perf change): the charger picks its bank when charging starts and never checks it again, so
+    // a bank that is destroyed meanwhile throws NullReferenceException when the charge completes, and one that was
+    // moved is converted wherever it is, destroying it under its new owner. Without its bank, the charger starts over;
+    // noBattery queues another bank if one is stored.
+    [HarmonyPatch(typeof(ElectrobankCharger.Instance), nameof(ElectrobankCharger.Instance.ChargeInternal))]
+    internal static class ChargerLostBankPatch
+    {
+        private static bool Prefix(ElectrobankCharger.Instance __instance)
+        {
+            var bank = __instance.targetElectrobank;
+            if (bank != null && __instance.Storage.items.Contains(bank))
+                return true;
+
+            UnityEngine.Debug.LogWarning($"[BrutalOni.Perf] Power Bank Charger at {Grid.CellToXY(Grid.PosToCell(__instance.gameObject))} lost its power bank while charging ({(bank == null ? "destroyed" : "moved")}); starting over.");
+            __instance.DequeueElectrobank();
+            __instance.GoTo(__instance.sm.noBattery);
+            return false;
+        }
+    }
+
     // Stability fix (not a perf change): on load, a stored duplicant found outside any storage is respawned
     // (StoredMinionIdentity.CleanupLimboMinions), which queues the "Changed Outfit" effect. WearableAccessorizer.Update
     // can then run before the new colony's LockerNavigator activates, while the static still points at the previous
