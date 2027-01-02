@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.30.03 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
+  Fresh-machine Windows bootstrap for brutal-oni (ONI build 766861 + Moono v2027.01.01.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
   Prerequisites: Git, .NET 10 SDK (dotnet), Rust stable (cargo + MSVC build tools), Python 3 (benchmark Steam stub).
 .EXAMPLE
   .\scripts\setup-windows.ps1
@@ -13,10 +13,10 @@ param(
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$MoonoVer = "2026.12.30.03"
+$MoonoVer = "2027.01.01.01"
 # Bump these with $MoonoVer, once `gh attestation verify <zip> -R tigin-backwards/oni-moono` passes.
-$MoonoCommit = "1c82cb5f40ae492468432a17c021ca39111ccadf"
-$MoonoZipSha256 = "c39c8215eded05f2766b10a08be2e76b92fdfa564b57f169c262aaa96c1b86d0"
+$MoonoCommit = "a71ae5cbe548ea97203bc4b14be04c79474adf09"
+$MoonoZipSha256 = "f08ec4d054910cf6441e2a9c40437850056efab1294bb7abe2fc1cb5bdfbdde1"
 $SimDllRepo = "https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 $SimDllCommit = "1f222992bde3f85dc6980d55c0a0acfd67909b83"
 $PatchFile = Join-Path $Root "patches\simdll-rust-rc44-opt0006-0035.patch"

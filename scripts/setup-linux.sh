@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2026.12.30.03 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
+# Fresh-machine Linux bootstrap for brutal-oni (ONI build 766861 + Moono v2027.01.01.01 + SimDLL_Rust RC-4.4 + OPT-0001..0035).
 # Prerequisites: git, curl, python3, C compiler (cc), dotnet SDK (10+), rust/cargo (stable).
 # Usage:
 #   ./scripts/setup-linux.sh [--install-mods] [--oni-dir /path/to/OxygenNotIncluded]
@@ -7,10 +7,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ONI_GAME_DIR="${ONI_GAME_DIR:-$HOME/.local/share/Steam/steamapps/common/OxygenNotIncluded}"
-MOONO_VER="2026.12.30.03"
+MOONO_VER="2027.01.01.01"
 # Bump these with MOONO_VER, once `gh attestation verify <zip> -R tigin-backwards/oni-moono` passes.
-MOONO_COMMIT="1c82cb5f40ae492468432a17c021ca39111ccadf"
-MOONO_ZIP_SHA256="7bb98dc23ace9689ac7ab998113f92a0edeaae2528c6999264c253e8211fdaa1"
+MOONO_COMMIT="a71ae5cbe548ea97203bc4b14be04c79474adf09"
+MOONO_ZIP_SHA256="978a4e97edf5a21c4f1a6d0691a58848d84b7513ac285dcb28672730f32b7269"
 SIMDLL_REPO="https://github.com/KeringFa/ONI-SimDLL_Rust.git"
 SIMDLL_COMMIT="1f222992bde3f85dc6980d55c0a0acfd67909b83"
 PATCH_FILE="$ROOT/patches/simdll-rust-rc44-opt0006-0035.patch"

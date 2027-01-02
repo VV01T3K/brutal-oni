@@ -1,12 +1,11 @@
-# U60 + Moono Compatibility Audit of Your 68 Workshop Mods
+# U60 + Moono Compatibility Audit of Your 69 Workshop Mods
 
-Checked all 68 installed Workshop IDs on 2026-12-31 against [Moono v2026.12.30.03's compatibility table](https://github.com/tigin-backwards/oni-moono/blob/v2026.12.30.03/docs/MOD_COMPATIBILITY.md). More Plants (`2819853217`) now passes on U60 (`6d8fe9ea`). These are upstream U60 results across several builds. The isolated 766861 benchmarks load only the three BrutalOni mods.
+Checked all 69 installed Workshop IDs on 2027-01-02 against [Moono v2027.01.01.01's compatibility table](https://github.com/tigin-backwards/oni-moono/blob/v2027.01.01.01/docs/MOD_COMPATIBILITY.md). More Plants (`2819853217`) now passes on U60 (`6d8fe9ea`). These are upstream U60 results across several builds. The isolated 766861 benchmarks load only the three BrutalOni mods.
 
-- **Total subscribed:** 68
-- **✅ Clean on U60 + Moono:** 56
+- **Total subscribed:** 69
+- **✅ Clean on U60 + Moono:** 58
 - **⚠️ Minor warning:** 6
 - **❌ Broken on U60 / upstream:** 5
-- **⬜ Not in Moono's table:** 1
 
 ## ❌ Broken on U60 / Upstream (Disable These First)
 
@@ -28,12 +27,6 @@ Checked all 68 installed Workshop IDs on 2026-12-31 against [Moono v2026.12.30.0
 | Pip Plant Overlay | [2493100777](https://steamcommunity.com/sharedfiles/filedetails/?id=2493100777) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/2493100777-pip-plant-overlay.yaml: the Pip Planting overlay from its overlay-bar button: mode, legend and world view match (shots within 1 %); fails on the legend's scrollbar, value 1 in ours, 0 in the original (content fits; the Scrollbar side of scroll-normalized-position); known findings: `scroll-normalized-position` |
 | Smart Pumps | [1887986467](https://steamcommunity.com/sharedfiles/filedetails/?id=1887986467) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/1887986467-smart-pumps.yaml: a Filtered Gas Pump built from copper and a plastic gasket gets the element filter side screen; Oxygen chosen there becomes what the pump takes in; the side screen's layout and pixels match; known findings: `unused-input-caret-layout` |
 | Sweep By Type | [1863428350](https://steamcommunity.com/sharedfiles/filedetails/?id=1863428350) | ✅ | ✅ | ⚠️ | spec tests/e2e/mods/1863428350-sweep-by-type.yaml: the filtered sweep marks only the checked material, and its list looks as in the original (no pixel differs); its layout dump does not match: a nested canvas reports scaleFactor 1 (0.86 in the original), its scroll view normalizedPosition x 1 (0), and an unused input field has laid out its caret |
-
-## ⬜ Not Listed in Moono's Compatibility Table
-
-| Mod | ID | Static ID |
-| --- | --- | --- |
-| Fluid Shipping | [1794548334](https://steamcommunity.com/sharedfiles/filedetails/?id=1794548334) | `1794548334.Steam` |
 
 ## ✅ Clean on U60 + Moono
 
@@ -69,6 +62,7 @@ Checked all 68 installed Workshop IDs on 2026-12-31 against [Moono v2026.12.30.0
 | No Manual Delivery | [2047308624](https://steamcommunity.com/sharedfiles/filedetails/?id=2047308624) | ✅ | ✅ | ✅ |
 | No Sensor Limits | [2277619848](https://steamcommunity.com/sharedfiles/filedetails/?id=2277619848) | ✅ | ✅ | ✅ |
 | Nuclear Processing | [2614715953](https://steamcommunity.com/sharedfiles/filedetails/?id=2614715953) | ✅ | ✅ | ✅ |
+| On-Demand Production | [3797420331](https://steamcommunity.com/sharedfiles/filedetails/?id=3797420331) | ✅ | ✅ | ✅ |
 | Overjoy Chance Rebalanced | [3207798260](https://steamcommunity.com/sharedfiles/filedetails/?id=3207798260) | ✅ | ✅ | ✅ |
 | Plan Buildings Without Materials | [1717526174](https://steamcommunity.com/sharedfiles/filedetails/?id=1717526174) | ✅ | ✅ | ✅ |
 | Queue For Sinks | [1881925531](https://steamcommunity.com/sharedfiles/filedetails/?id=1881925531) | ✅ | ✅ | ✅ |
@@ -94,4 +88,5 @@ Checked all 68 installed Workshop IDs on 2026-12-31 against [Moono v2026.12.30.0
 | True Spices | [3303976854](https://steamcommunity.com/sharedfiles/filedetails/?id=3303976854) | ✅ | ✅ | ✅ |
 | Visual Fixes and Tweaks | [3455710156](https://steamcommunity.com/sharedfiles/filedetails/?id=3455710156) | ✅ | ✅ | ✅ |
 | Waste Not, Want Not | [2567122431](https://steamcommunity.com/sharedfiles/filedetails/?id=2567122431) | ✅ | ✅ | ✅ |
+| Where's Flydo | [3479234230](https://steamcommunity.com/sharedfiles/filedetails/?id=3479234230) | ✅ | ✅ | ✅ |
 | 自然种植盒（Natural Plant Box） | [3243440327](https://steamcommunity.com/sharedfiles/filedetails/?id=3243440327) | ✅ | ✅ | ✅ |
