@@ -746,6 +746,11 @@ namespace BrutalOni.BenchMod
     [HarmonyPatch(typeof(JobManager), "Run")]
     internal static class JobHotspotPatch
     {
+        // Only with hotspots on: Moono turns its fast-jobs tweak off while a mod patches JobManager.Run, so a
+        // plain benchmark would run without a tweak that real play has.
+        [HarmonyPrepare]
+        private static bool Prepare() => BenchState.HotspotsEnabled;
+
         private static void Prefix(out long __state)
         {
             __state = BenchState.HotspotsEnabled ? Stopwatch.GetTimestamp() : 0;
